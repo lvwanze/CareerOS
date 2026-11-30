@@ -73,7 +73,7 @@ ruff PASS / mypy PASS / architecture **4 passed** / pytest **147 passed**（`147
 
 - **真实后端模式**（仓库内自带 `packages/service`，或设 `CAREEROS_ROOT`）：
   接口与端到端用例正常执行 → **90 passed / 0 skipped**。
-- **自检模式**（无后端，独立数据包）：依赖 `client` 的接口/端到端用例**一律 skip** → **59 passed / 30 skipped**。
+- **自检模式**（无后端，独立数据包）：依赖 `client` 的接口/端到端用例**一律 skip** → **59 passed / 31 skipped**（TC-EX-10 加入后由 30 增至 31）。
   这是组长清单 P0-2「关闭假绿灯」的要求：不再退回 `reference/stub_app.py` 对自身断言产出通过状态。
   stub 只作参考实现保留，不作为验收通过依据；数据版本/映射/契约/算法/推荐层仍对 M1 真实数据执行。
 
