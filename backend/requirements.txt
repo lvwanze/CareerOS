@@ -4,8 +4,12 @@
 # 为什么不分两个文件：最终单服务部署，service 会 import training。
 # 分段只为标明归属，merge 时不要拆开。
 #
-# 版本写法：运行时依赖给「区间」，保证不出破坏性大版本；文件末尾给出
-# 一份实测基线，需要完全复现时按那份锁定（pip install -r 后再 pip freeze 比对）。
+# 版本写法：运行时依赖给「区间」，保证不出破坏性大版本；文件末尾给出实测基线。
+# 开发工具（ruff/mypy/coverage）不在本文件里，见 requirements-dev.txt——
+# 它们进 Docker 镜像只会让体积多几十 MB，生产镜像不该带 linter。
+#
+# pytest / httpx 仍留在这里：CI（.github/workflows/ci.yml）直接装本文件后跑测试，
+# 移出去会让 CI 缺包。要彻底分离得先改 ci.yml，属 M5 范围，先不动。
 
 # ---- 算法侧（M2，backend/packages/training）----
 pandas>=2.0
@@ -20,14 +24,11 @@ pydantic>=2.7,<3.0
 pytest>=8.0,<9.0
 httpx>=0.27,<1.0
 
-# ---- 开发工具（scripts/ci.py 要用；此前缺失，照上面装完 ci.py 五步会全部
-#      ModuleNotFoundError: ruff / mypy / coverage 都不在清单里）----
-ruff>=0.6,<1.0
-mypy>=1.11
-coverage>=7.0,<8.0
-
 # ---- 实测基线（2026-11-30，careeros/.venv，Python 3.13.14）----
 #   fastapi==0.163.1  starlette==1.10.0  uvicorn==0.54.0  pydantic==2.14.3
 #   pandas==3.1.1     numpy==2.5.5
 #   pytest==8.4.2     httpx==0.28.1
-#   ruff==0.17.6      mypy==2.4.1        coverage==7.17.5
+#
+# ⚠️ 注意 Python 版本差异：CI 与 Dockerfile 都是 3.11，那里 numpy 最高只能到 2.4.x
+#    （numpy 2.5 的 Requires-Python 是 >=3.12），pandas 3.1.1 仍可装（>=3.11）。
+#    所以对照"本地与镜像版本是否一致"之前，先看 python -V，别拿 3.13 的 freeze 去核 3.11。
