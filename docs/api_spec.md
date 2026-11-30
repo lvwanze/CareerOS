@@ -50,6 +50,29 @@
 - 已统一：参数校验 422、未匹配路由 404、方法不允许 405、未捕获异常 500 均返回上述信封，不再出现 `{"detail": ...}`。例外只有探针 `/health` 与 `/ready`，它们按运维约定保持裸结构（见 3.4、3.8）。
 - 校验失败时 `data.errors` 为数组，每项形如 `{"field": "profile.skills.0.skill_id", "message": "..."}`。`field` 使用点分路径，数组下标单独作为一段。
 
+### 2.1 日志与 request_id 的分工
+
+服务启动时给 root logger 挂一个 JSON 行 handler（`backend/packages/service/logging_conf.py`）。终端里同时出现两类输出，职责不同，不能混着读：
+
+| 输出 | 来源 | 一行长什么样 | 提供什么 | 不提供什么 |
+| --- | --- | --- | --- | --- |
+| 业务 JSON 行 | 业务代码 `logging.getLogger(__name__)` | `{"ts","level","logger","request_id","msg"}` | 本次请求输入几项技能、返回几个职业、最高分多少 | 路径、状态码、耗时 |
+| 访问行 | uvicorn 自带 `uvicorn.access` | `INFO:     127.0.0.1:51258 - "POST /api/v1/recommendations HTTP/1.1" 200 OK` | 客户端地址、方法 + 路径 + 协议版本、状态码 | request_id、耗时 |
+
+这样分工的理由：业务行只写业务语义；路径和状态码 uvicorn 本来就打，再抄一份只会出现两处对不上。uvicorn 的访问日志格式由它自己管，我们不接管它的 logger（理由见 `logging_conf.py` 顶部说明）。
+
+**耗时目前没有任何一行提供**：uvicorn 默认 access 格式是 `%(client_addr)s - "%(request_line)s" %(status_code)s`，不含耗时字段。现场估时用访问行时间戳的差值；要逐请求耗时需另配 access log 格式或中间件计时，本期不做——那会引入第二条日志来源，口径不一致的风险大于收益。
+
+两类输出靠 `request_id` 关联。实测样例（2026-11-30，8010 端口，一次 2 项技能的请求）：
+
+```text
+{"ts": "2026-11-30T11:12:30", "level": "INFO", "logger": "packages.service.logging_conf", "request_id": "-", "msg": "日志已初始化 level=INFO"}
+{"ts": "2026-11-30T11:12:36", "level": "INFO", "logger": "packages.training.matcher", "request_id": "req_15a22eec", "msg": "推荐完成：输入 2 项技能，返回 5 个职业，最高分 0.138"}
+INFO:     127.0.0.1:51258 - "POST /api/v1/recommendations HTTP/1.1" 200 OK
+```
+
+启动行 `request_id` 是 `-`，表示不在请求上下文里（默认值见 `core/request_context.py`），不是漏打。同一次请求的三处必须一致：响应头 `X-Request-ID`、响应体顶层 `request_id`、业务行 `request_id`，实测均为 `req_15a22eec`；入站自带 `X-Request-ID` 时原样复用而不是新生成（实测 `req_customtest01` 三处一致）。这条一致性由 `backend/tests/test_request_id_trace.py` 守着。
+
 ## 3. 第一阶段核心接口
 
 ### 3.1 职业推荐
