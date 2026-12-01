@@ -21,6 +21,7 @@ recommend(profile, top_k=5, diversity_theta=0.90) -> list[dict]
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,23 @@ logger = logging.getLogger(__name__)
 # parents[0]=training  parents[1]=packages  parents[2]=backend
 # 不硬编码绝对路径，换机器或换人 clone 都能跑
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "processed"
+
+# 数据目录覆盖开关。默认不设置 → 用上面的 DATA_DIR（生产行为不变）；
+# 测试要用 tmp_path 里的三张小表时，设 KNOWLEDGE_DATA_DIR=<含三张 csv 的目录>。
+# 注意：这里不新增第二处 parents[...] 推算——架构测试 test_data_dir_not_scattered
+# 锁定推算点总数，覆盖逻辑必须复用 DATA_DIR 这个已登记的基线常量。
+DATA_DIR_ENV = "KNOWLEDGE_DATA_DIR"
+
+
+def resolve_data_dir() -> Path:
+    """运行时解析三张冻结表所在目录（环境变量优先，未设则回退基线常量）。
+
+    之所以要做成函数而不是模块级常量：pytest 的 monkeypatch.setenv 发生在
+    import 之后，若目录在 import 时就固定，测试注入的小表根本读不到。
+    """
+    override = os.environ.get(DATA_DIR_ENV, "").strip()
+    return Path(override) if override else DATA_DIR
+
 
 # 模型版本号，供 service 层写入 RecommendResponse.model_version
 MODEL_VERSION = "matcher-v1"
@@ -67,8 +85,10 @@ EVIDENCE_LEVELS = frozenset(
     }
 )
 
-# 模块级缓存：首次调用时装载，之后直接复用，避免每个请求都读盘
-_CACHE: dict | None = None
+# 模块级缓存：首次调用时装载，之后直接复用，避免每个请求都读盘。
+# 按数据目录分键：KNOWLEDGE_DATA_DIR 在不同测试里指向不同 tmp_path，
+# 单值缓存会让后一份小表命中前一份的索引，golden 断言全部错位。
+_CACHE: dict[str, dict] = {}
 
 
 # --------------------------------------------------------------------------
@@ -120,10 +140,11 @@ def _build_index(relations: pd.DataFrame, names: dict, skill_names: dict) -> dic
 
 
 def _load_data() -> dict:
-    """读入三张表并完成权重预计算，结果缓存在模块级变量 _CACHE 中。
+    """读入三张表并完成权重预计算，按数据目录分键缓存在 _CACHE 中。
 
-    必须声明 global，否则函数内对 _CACHE 的赋值只会创建一个局部变量，
-    模块级的 _CACHE 永远是 None，缓存形同虚设（且不会报错）。
+    同为一份目录的重复调用返回同一对象（缓存命中）；不同目录（如各测试
+    的 tmp_path 小表）各存各的，不会串数据。写入用 _CACHE[key] = ... 原地
+    改字典，不需要 global——只有对变量整体重新赋值才需要声明。
 
     返回 dict：
         occupations  DataFrame  职业表
@@ -134,19 +155,20 @@ def _load_data() -> dict:
         names        dict[str, str]         occupation_id -> 职业名
         skill_names  dict[str, str]         skill_id -> 技能名
     """
-    global _CACHE
-    if _CACHE is not None:
-        return _CACHE
+    data_dir = resolve_data_dir()
+    cache_key = str(data_dir)
+    if cache_key in _CACHE:
+        return _CACHE[cache_key]
 
-    logger.info("首次加载职业技能知识库：%s", DATA_DIR)
+    logger.info("首次加载职业技能知识库：%s", data_dir)
 
     # 职业表和技能表整表按字符串读，避免 SOC 码、ElementID 被数值化
-    occupations = pd.read_csv(DATA_DIR / "occupations.csv", dtype=str)
-    skills = pd.read_csv(DATA_DIR / "skills.csv", dtype=str)
+    occupations = pd.read_csv(data_dir / "occupations.csv", dtype=str)
+    skills = pd.read_csv(data_dir / "skills.csv", dtype=str)
 
     # 关联表只把两个 ID 列设为 str，数值列让 pandas 自行推断
     relations = pd.read_csv(
-        DATA_DIR / "occupation_skills.csv",
+        data_dir / "occupation_skills.csv",
         dtype={"occupation_id": str, "skill_id": str},
     )
     relations["importance"] = relations["importance"].astype(float)
@@ -156,18 +178,19 @@ def _load_data() -> dict:
     skill_name_map = dict(zip(skills["skill_id"], skills["name"]))
     names_map = dict(zip(occupations["occupation_id"], occupations["name"]))
 
-    _CACHE = _build_index(relations, names_map, skill_name_map)
+    index = _build_index(relations, names_map, skill_name_map)
     # 这两张原始表只有冒烟测试用来看 shape，算法本身不依赖，补在索引上
-    _CACHE["occupations"] = occupations
-    _CACHE["skills"] = skills
+    index["occupations"] = occupations
+    index["skills"] = skills
 
     logger.info(
         "知识库加载完成：%d 个职业 / %d 个技能 / %d 条关联",
         len(occupations),
         len(skills),
-        len(_CACHE["relations"]),
+        len(index["relations"]),
     )
-    return _CACHE
+    _CACHE[cache_key] = index
+    return index
 
 
 # --------------------------------------------------------------------------

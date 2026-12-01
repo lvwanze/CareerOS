@@ -25,6 +25,7 @@
 
 import csv
 import logging
+import os
 from pathlib import Path
 
 from packages.core.name_text import clean_name
@@ -36,6 +37,48 @@ logger = logging.getLogger(__name__)
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 PROCESSED_DIR = DATA_DIR / "processed"
 REFERENCE_DIR = DATA_DIR / "reference"
+
+# 数据目录覆盖开关，与 training.matcher 共用同一个变量名。
+# 未设置时三段常量保持原值，生产行为与冻结表路径完全不变；
+# 测试设 KNOWLEDGE_DATA_DIR=<含三张 csv 的目录> 后，读取函数运行时解析。
+#
+# 这里刻意不新增第二处 parents[...] 推算：架构测试
+# test_data_dir_not_scattered 锁定推算点总数，覆盖逻辑复用已登记的常量。
+# 另外 DATA_DIR 常量本身被 prediction_log.py 依赖（DATA_DIR.parent / predictions.jsonl），
+# 必须保持可导入，故只叠加动态解析函数、不删除常量。
+DATA_DIR_ENV = "KNOWLEDGE_DATA_DIR"
+
+
+def _override_dir() -> Path | None:
+    """返回覆盖目录；未设置或空白时返回 None（不把空串当成有效路径）。"""
+    value = os.environ.get(DATA_DIR_ENV, "").strip()
+    return Path(value) if value else None
+
+
+def resolve_processed_dir() -> Path:
+    """三张冻结表所在目录。
+
+    覆盖语义与 training.matcher.DATA_DIR 一致：KNOWLEDGE_DATA_DIR 直接指向
+    **含 occupations.csv / skills.csv / occupation_skills.csv 的目录**（即
+    processed 语义），不在此处再拼接 "processed"。两边同名同义，
+    高帅龙的 e2e 只需设一次变量，service 与 training 同时生效。
+    """
+    override = _override_dir()
+    return override if override is not None else PROCESSED_DIR
+
+
+def resolve_reference_dir() -> Path:
+    """参考层目录（中文名映射、技能说明）。
+
+    小表 fixture 只含三张冻结 csv，没有 reference/。覆盖时把参考目录推到
+    覆盖目录的同级（<override 的父>/reference）：既保留"若测试连参考表一起
+    拷贝则能读到"的可能，也不影响缺失时的 is_file 回退（回退英文名/空说明）。
+    """
+    override = _override_dir()
+    if override is None:
+        return REFERENCE_DIR
+    return override.parent / "reference"
+
 
 # 发展树的第一层分组。用 O*NET 自己的两分法（2.A 基本技能 / 2.B 跨职能技能），
 # 不自造"初级/中级/高级"——那需要难度数据，我们没有，硬分会变成编数据。
@@ -57,7 +100,7 @@ CATEGORY_STAGES = (
 def load_name_mapping(filename: str, id_field: str) -> dict[str, str]:
     """读参考中文名映射。文件缺失或某行没中文名时返回空表，调用方回退英文名，
     不让服务因为少一个翻译文件就整体 500。清洗口径见 core.name_text。"""
-    path = REFERENCE_DIR / filename
+    path = resolve_reference_dir() / filename
     if not path.is_file():
         logger.warning("中文名映射缺失，回退英文名：%s", path)
         return {}
@@ -73,7 +116,7 @@ def load_name_mapping(filename: str, id_field: str) -> dict[str, str]:
 
 def load_skill_rows() -> dict[str, dict]:
     """技能词表 35 条，{skill_id: 原始行}。"""
-    with (PROCESSED_DIR / "skills.csv").open(encoding="utf-8", newline="") as file:
+    with (resolve_processed_dir() / "skills.csv").open(encoding="utf-8", newline="") as file:
         return {row["skill_id"]: row for row in csv.DictReader(file)}
 
 
@@ -94,7 +137,7 @@ def load_skill_descriptions() -> dict[str, str]:
     冻结表不再改动。说明改由参考层提供，做法与中文名映射一致——
     reference 是"维护型参考数据"，processed 是"冻结契约表"，两者不混。
     """
-    path = REFERENCE_DIR / "skill_description.csv"
+    path = resolve_reference_dir() / "skill_description.csv"
     if not path.is_file():
         logger.warning("技能说明参考表缺失，description 回退空串：%s", path)
         return {}
@@ -110,7 +153,7 @@ def load_skill_descriptions() -> dict[str, str]:
 
 def load_occupation_skill_rows() -> list[dict]:
     """职业-技能关联 492 条（原样，未排序）。"""
-    with (PROCESSED_DIR / "occupation_skills.csv").open(encoding="utf-8", newline="") as file:
+    with (resolve_processed_dir() / "occupation_skills.csv").open(encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))
 
 
@@ -118,7 +161,7 @@ def load_occupations() -> dict[str, dict]:
     """职业基础信息，{occupation_id: {name, name_zh, description, category}}。"""
     names_zh = load_name_mapping("occupation_name_zh.csv", "occupation_id")
     occupations: dict[str, dict] = {}
-    with (PROCESSED_DIR / "occupations.csv").open(encoding="utf-8", newline="") as file:
+    with (resolve_processed_dir() / "occupations.csv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
             occupation_id = row["occupation_id"]
             occupations[occupation_id] = {
