@@ -86,6 +86,7 @@ learning_stage：
 | education_level | str | 学历阶段 |
 | major | str | 当前专业 |
 | current_stage | str | 当前学习或工作阶段 |
+| experience | str | 实践经历档位，前端固定三档：`刚刚起步` / `有项目经验` / `有工作经验`；缺省 `刚刚起步`。当前仅前端采集、随请求发送（`learning_stage.experience`），算法尚未读取，仅作画像留档 |
 
 preferences：
 
@@ -116,6 +117,10 @@ career_goals：
 |---|---|---|
 | target_occupations | list[str] | 用户主动选择的职业方向 |
 | goal_description | str | 个人目标描述 |
+
+2026-12-01 起 `target_occupations` 参与推荐链路：命中职业保证出现在 Top-5 并置顶、
+推荐理由首位追加「目标方向」，`match_score` 公式与数值不变；未知 ID 静默忽略。
+详见 `api_spec.md` §3.1。
 
 注意：以上为 MVP 建议字段；推荐链路的最终必填规则已定（`skills` 至少 1 项、`user_id` 可选缺省 anonymous），结论见 §8。
 
