@@ -289,16 +289,25 @@ CareerOS/
 │   │   ├── core/
 │   │   ├── service/routers/
 │   │   └── training/
+│   ├── models/                   # 模型包：model.pkl + bundle_meta.json + samples.csv（入库，开箱可推理）
+│   ├── reports/                  # 训练与评估报告（json + md，入库，供核对）
 │   ├── configs/
-│   ├── data/
-│   ├── scripts/
+│   ├── data/                     # 三张冻结表 + manifest.json（sha256 登记）
+│   ├── scripts/                  # 训练 / 推理 / 解释 / 数据构建脚本
 │   ├── tests/
 │   ├── .venv/                    # 本地环境，不提交 Git
-│   └── requirements.txt
+│   ├── requirements.txt          # 区间号：CI 与 Docker 装它
+│   └── requirements-dev.txt      # 开发工具（ruff/mypy/coverage/pytest）
 ├── docs/
+├── scripts/                      # ci.py（唯一质量门）/ snapshot_openapi.py / docker_evidence.sh
+├── pyproject.toml                # 质量门配置 + [project] 包元数据
+├── requirements.lock             # 运行时精确版本（uv pip compile 生成，干净环境复现用）
+├── .python-version               # 3.11（与 CI / Dockerfile 对齐）
 ├── .gitignore
 └── README.md
 ```
+
+安装路径记住一句：**要复现数字，用 `requirements.lock`；要跟随上游补丁，用 `requirements.txt`。**
 
 ### 本地启动
 
@@ -331,6 +340,173 @@ flutter run
 它不在 `flutter test` 与 CI 里的原因：用例要连真实后端（`setUpAll` 会用 `backend/.venv`
 的 python 自起自停 uvicorn，若 8000 端口已有服务则直接复用），而 CI 未装 Flutter SDK；
 答辩现场请在 `backend/.venv` 装好依赖后再跑这一条。
+
+### 从零复现（干净环境 → 跑出结果）
+
+这一节给"换台机器重新走一遍"用：五步、每步的期望输出都写在下面。对不上先看第 5 节的
+「常见失败」，别急着改代码。**所有命令都在仓库根目录执行**（不是 `backend/` 里）。
+
+**第 0 步 · 前提**
+
+- Python **3.11 或以上**。仓库根有 `.python-version`（内容 `3.11`），CI 与 `backend/Dockerfile`
+  也都是 3.11；本机用 3.13 能跑，但依赖锁按 3.11 解析，保证镜像装得上。
+- Git。**不需要 Docker**，**不需要联网下载数据**：三张冻结表随仓库分发（共约 38 KB）。
+
+**第 1 步 · 克隆**
+
+```powershell
+git clone git@github.com:lvwanze/CareerOS.git
+cd CareerOS
+```
+
+期望：`ls` 能看到 `backend/ docs/ scripts/ pyproject.toml requirements.lock`。
+克隆完成时三张 CSV 是 **LF 行尾**（`.gitattributes` 强制），这一点后面校验 sha256 时要用。
+
+**第 2 步 · 建环境并装依赖（一条命令）**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.lock -r backend/requirements-dev.txt
+```
+
+期望输出（版本号必须与锁文件一致，节选）：
+
+```
+Successfully installed fastapi-0.165.0 numpy-2.4.6 pandas-3.1.2 pydantic-2.14.4
+  scikit-learn-1.9.1 shap-0.51.0 uvicorn-0.55.0 ... coverage-7.x ruff-0.17.x mypy-2.x
+```
+
+- `requirements.lock` 是**运行时精确版本**（`uv pip compile` 生成，目标 3.11）；
+- `backend/requirements-dev.txt` 补 `ruff / mypy / coverage / pytest`（质量门要用）。
+
+`pyproject.toml` 里有 `[project]`，所以也可以 `pip install -e ".[dev]"` 把 `backend/packages`
+装进环境；但**跑质量门不需要**——`scripts/ci.py` 自己会设 `PYTHONPATH=backend`。
+
+**第 3 步 · 质量门（约 3 分钟）**
+
+```powershell
+python scripts/ci.py
+```
+
+期望输出（末尾汇总必须六项全 PASS）：
+
+```
+289 passed, 5 warnings in 137.49s
+TOTAL                                                  1861    160    484    65    89%
+  PASS  ruff-lint (exit=0)
+  PASS  ruff-format (exit=0)
+  PASS  mypy (exit=0)
+  PASS  architecture (exit=0)
+  PASS  pytest (exit=0)
+  PASS  coverage (exit=0)
+质量门全绿
+```
+
+`5 warnings` 是 `StarletteDeprecationWarning` 与 mlflow 的 sqlalchemy 提示，不影响结果。
+
+**第 4 步 · 训练模型包（约 30 秒）**
+
+```powershell
+python backend/scripts/train_distill.py
+```
+
+期望输出：
+
+```
+训练完成：4200 条合成画像，训练/验证/测试 = 2926/617/657
+测试集：Top-1 一致率 0.6621，Hit@5 0.9696，MRR 0.7938，NDCG@5 0.9636
+对比（决策树）：Top-1 一致率 0.516，Hit@5 0.6104，MRR 0.5743，NDCG@5 0.6299
+决策规则：K=5（验证集选定）
+报告：backend/reports/train_report.json
+报告：backend/reports/train_report.md
+模型包：backend/models/model.pkl
+模型包：backend/models/bundle_meta.json
+```
+
+**四个指标必须逐位相同**（固定种子，`DEFAULT_SEED`）。但"报告文件逐字节相同"只在
+**同环境**下成立，跨环境会差两段：
+
+| 会变的部分 | 为什么 | 怎么做到一致 |
+|---|---|---|
+| `dependencies`（python / numpy / pandas 版本） | 换机器、换 Python 版本必然变 | 用 `requirements.lock` + 同 Python 版本 |
+| `data.fingerprint.sha256_computed` | 工作区 CSV 若是 CRLF，算出的哈希与 LF 不同 | 见第 5 节「sha256 说明」；全新 clone 是 LF，不会变 |
+| 有无 `explanation` 段 | 默认不生成，加 `--explain` 才有 | 复现入库那份报告要带 `--explain` |
+
+**第 5 步 · 推理与单条解释**
+
+```powershell
+python backend/scripts/predict.py --input backend/models/samples.csv
+python backend/scripts/explain.py --sample-id sample-1
+```
+
+期望输出（节选，前者是 JSON、后者是表格）：
+
+```
+{"model_version": "distill-v1.0.0", "decision_rule": {"type": "top_k", "k": 5}, "sample_count": 3,
+ "predictions": [{"sample_id": "sample-1", "predictions": [
+   {"occupation_id": "OCC-ONET-15-1254.00", "occupation_name": "Web Developers", "probability": 0.8484},
+   {"occupation_id": "OCC-ONET-15-1251.00", "occupation_name": "Computer Programmers", "probability": 0.0764}, ...]}]}
+
+样本 sample-1 → OCC-ONET-15-1254.00  Web Developers
+基准值 base = +2.475102
+  +5.025565  Programming / 编程
+  ...
+base + Σ贡献 = +11.896882 ；模型原始输出 = +11.896882
+残差 = 1.776e-15（容差 1e-09，清单要求 < 1e-6）→ 等式闭合 ✅
+```
+
+想跑在线服务，再补一条（`/ready` 要看到 `engine: real` 与 28/35/492 三个数）：
+
+```powershell
+$env:PYTHONPATH="backend"; python -m uvicorn packages.service.main:app --port 8010
+```
+
+### 数据来源与 sha256
+
+- **来源**：O*NET 31.0（2026-08 发布），`https://www.onetcenter.org/dl_files/database/db_31_0_csv/`
+- **许可**：CC BY 4.0，需标注来源；美国就业市场数据，不代表中国就业市场
+- **数据集版本**：`0.5.0`，冻结于 2026-11-18，登记在 `backend/data/manifest.json`
+- **口径**：职业白名单 28 个、技能 35 条、关联 492 条；只收 `importance ≥ 3.0`，
+  不新增列，`required_level = round(LV×4/7)`
+
+| 文件 | 行数 | sha256（LF 字节） |
+|---|---|---|
+| `backend/data/processed/occupations.csv` | 28 | `087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512` |
+| `backend/data/processed/skills.csv` | 35 | `59ca8b64bb1c295cc6fb4a5e84ba3429cb21e20d3a6d09c671132e19825a12db` |
+| `backend/data/processed/occupation_skills.csv` | 492 | `00044bd0943fd019b7805633f0b6412258c71dd4c1fa6b11997020e75e02f8bb` |
+
+**这三个哈希算的是"LF 换行"的字节**，这是最容易踩的一处：
+
+- 仓库里存的就是 LF（`.gitattributes`：`backend/data/**/*.csv text eol=lf`），所以新克隆的
+  工作区文件算出来应当与上表一致；
+- 若你在 Windows 上用 `Get-FileHash` 算出**不一样**的值，通常不是数据被改了，而是这份工作区
+  的文件被检出成 CRLF（老克隆、或有人用 Excel 打开后另存过）。字节变了，哈希自然变；
+- 因此架构测试 `test_data_fingerprint_intact` **不读工作区文件**，而是用
+  `git show HEAD:<path>` 取规范字节再算（见 `backend/tests/architecture/test_architecture.py`
+  的 `_canonical_bytes`）——这样 Windows 的 CRLF 不会把质量门弄红；
+- 校验正确姿势：
+
+```powershell
+git show HEAD:backend/data/processed/occupations.csv > occ.lf.csv
+python -c "import hashlib,pathlib;print(hashlib.sha256(pathlib.Path('occ.lf.csv').read_bytes()).hexdigest())"
+# 087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512
+```
+
+原始 O*NET CSV 不在仓库里（`backend/data/raw/` 已忽略）。要重建三表，按
+`backend/scripts/build_dataset.py` 头部说明下载三份原始文件并核对哈希，再运行该脚本，
+产出应与上表逐字节一致。
+
+### 常见失败
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `ModuleNotFoundError: No module named uvicorn` | 没装依赖，或用的不是 `.venv` 里的解释器 | 确认已激活 `.venv`；`python -m pip install -r requirements.lock` |
+| `ModuleNotFoundError: No module named packages` | 不在仓库根执行，或没设 `PYTHONPATH` | 脚本一律在仓库根跑；`scripts/ci.py` 会自己设 |
+| 训练时报 `数据文件 sha256 与 manifest 不一致` | 工作区 CSV 是 CRLF（见上一节） | 新克隆应为 LF；老克隆用 `git show HEAD:...` 校验，或重新检出这三份 CSV |
+| Python 3.11 装 numpy 失败 | 用了 `requirements.txt` 且源里解析到 numpy 2.5（要求 ≥3.12） | 用 `requirements.lock`（按 3.11 解析到 2.4.x） |
+| `mlflow` 相关的 3 条测试 skip | 未装 mlflow（它在 dev 清单里，生产镜像不装） | 预期行为，不算漏测 |
+| `python scripts/ci.py` 报 `ruff format` 失败 | 改了代码没格式化 | `.\.venv\Scripts\python -m ruff format backend scripts/ci.py` |
 
 ### 模块边界
 
