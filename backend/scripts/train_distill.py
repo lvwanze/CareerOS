@@ -149,7 +149,9 @@ def main(argv=None) -> int:
     if args.explain:
         from packages.training import explain as explain_mod
 
-        background = matrix[train_idx][: min(400, len(train_idx))]
+        # X4：背景取全训练集——基准值 = 训练人群平均（各特征在训练样本上的期望值），
+        # 与随包导出的 background_mean_scaled 同源，单条解释可逐位复算。
+        background = matrix[train_idx]
         comps = explain_mod.explain_samples(model, background, matrix[val_idx])
         feature_names = [f"{skill_id}（{assets.skill_names[skill_id]}）" for skill_id in assets.skill_ids]
         shap_top = explain_mod.mean_abs_shap(comps, feature_names)
@@ -165,7 +167,7 @@ def main(argv=None) -> int:
         explain_mod.save_beeswarm(comps, matrix[val_idx], feature_names, figure_path)
         report["explanation"] = {
             "unit": "logit（预测类的对数几率）",
-            "background": f"训练集前 {len(background)} 条",
+            "background": f"训练集全量 {len(background)} 条（人群平均 = 各特征在训练样本上的期望值）",
             "max_additivity_residual": round(comps["max_residual"], 10),
             "top_features": merged,
             "comparison": comparison,

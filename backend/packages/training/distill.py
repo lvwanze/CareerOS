@@ -465,6 +465,8 @@ def render_markdown(report: dict) -> str:
                 "",
                 "## 7. 特征解释摘要（SHAP，top-1 预测类的对数几率）",
                 "",
+                f"> 背景：{explanation['background']}；单位 logit（预测类的对数几率）。",
+                "",
                 "| 排名 | 特征 | mean\\|SHAP\\| | 置换重要性排名 |",
                 "|---|---|---|---|",
             ]

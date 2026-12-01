@@ -318,7 +318,7 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 
 | 类别 | 位置 | 数量 | 理由与归属 |
 |---|---|---|---|
-| `# noqa: E402` | `backend/scripts/`（drill / predict / train / train_distill / build_profile_baseline）与 `backend/tests/`（architecture / smoke_test / test_monitor_training_baseline） | 21 | 脚本被直接运行时，必须在导入包之前补 `sys.path`（`sys.path.insert` 语句本身也在导入区），属结构性原因而非风格问题；测试进程同理。M2/M5/组长脚本，无业务逻辑豁免 |
+| `# noqa: E402` | `backend/scripts/`（drill / predict / train / train_distill / build_profile_baseline / evaluate_deep）与 `backend/tests/`（architecture / smoke_test / test_monitor_training_baseline） | 24 | 脚本被直接运行时，必须在导入包之前补 `sys.path`（`sys.path.insert` 语句本身也在导入区），属结构性原因而非风格问题；测试进程同理。M2/M5/组长脚本，无业务逻辑豁免。2026-12-01 B 档新增 `evaluate_deep.py` 3 处（21→24） |
 | `# noqa: BLE001` | `backend/scripts/check_feature_catalog.py` | 1 | YAML 解析入口的兜底：捕获后统一打印诊断并以退出码 2 结束，重抛会淹没现场。M1 数据校验脚本 |
 | `# noqa: SLF001` | `backend/tests/test_artifact_freshness.py` | 1 | 访问稳定内部函数做产物新鲜度比对，行内已注明。M5 测试 |
 | `pytest.mark.skip` | `backend/tests/acceptance/conftest.py`（`_STUB_SKIP_REASON`） | 1 处机制 | 自检模式（无后端）下依赖 `client` 的接口/端到端用例统一 skip，属 AGENTS.md §4 的"关闭假绿灯"政策：自检模式结论为 59 passed / 31 skipped，验收口径以真实后端 90 passed 为准。不掩盖失败，只跳过"无法验" |
@@ -346,6 +346,7 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 | v5 | 2026-11-26 | 新增 ADR-012（evidence_level 冻结为 7 值枚举，M2） |
 | v6 | 2026-11-26 | 新增 ADR-013（漂移监控口径反转：最小监控落地，完整成长记录仍在第二阶段，M2/M5） |
 | v7 | 2026-12-01 | 新增 ADR-014（静态检查豁免的集中登记与复审口径，组长） |
+| v8 | 2026-12-01 | ADR-014 登记数更新：E402 21→24（B 档 `evaluate_deep.py` 新增 3 处，属同一结构性原因） |
 
 
 说明：

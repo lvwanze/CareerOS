@@ -1,0 +1,580 @@
+{
+  "bootstrap": {
+    "hit_at_5": {
+      "ci95": [
+        0.9559,
+        0.9817
+      ],
+      "mean": 0.9694,
+      "point": 0.9696
+    },
+    "mrr": {
+      "ci95": [
+        0.7698,
+        0.8161
+      ],
+      "mean": 0.7938,
+      "point": 0.7938
+    },
+    "n_boot": 1000,
+    "ndcg_at_5": {
+      "ci95": [
+        0.9609,
+        0.966
+      ],
+      "mean": 0.9635,
+      "point": 0.9636
+    },
+    "resampled": "测试样本（成对重抽），模型不重训",
+    "seed": 42,
+    "top1_agreement": {
+      "ci95": [
+        0.624,
+        0.6986
+      ],
+      "mean": 0.6622,
+      "point": 0.6621
+    }
+  },
+  "calibration": {
+    "bins": [
+      {
+        "accuracy": null,
+        "avg_confidence": null,
+        "count": 0,
+        "range": [
+          0.0,
+          0.1
+        ]
+      },
+      {
+        "accuracy": null,
+        "avg_confidence": null,
+        "count": 0,
+        "range": [
+          0.1,
+          0.2
+        ]
+      },
+      {
+        "accuracy": 0.3,
+        "avg_confidence": 0.2684,
+        "count": 10,
+        "range": [
+          0.2,
+          0.3
+        ]
+      },
+      {
+        "accuracy": 0.2571,
+        "avg_confidence": 0.3549,
+        "count": 35,
+        "range": [
+          0.3,
+          0.4
+        ]
+      },
+      {
+        "accuracy": 0.3623,
+        "avg_confidence": 0.4495,
+        "count": 69,
+        "range": [
+          0.4,
+          0.5
+        ]
+      },
+      {
+        "accuracy": 0.4512,
+        "avg_confidence": 0.5472,
+        "count": 82,
+        "range": [
+          0.5,
+          0.6
+        ]
+      },
+      {
+        "accuracy": 0.6119,
+        "avg_confidence": 0.6552,
+        "count": 67,
+        "range": [
+          0.6,
+          0.7
+        ]
+      },
+      {
+        "accuracy": 0.5844,
+        "avg_confidence": 0.7457,
+        "count": 77,
+        "range": [
+          0.7,
+          0.8
+        ]
+      },
+      {
+        "accuracy": 0.8163,
+        "avg_confidence": 0.8551,
+        "count": 98,
+        "range": [
+          0.8,
+          0.9
+        ]
+      },
+      {
+        "accuracy": 0.8904,
+        "avg_confidence": 0.9621,
+        "count": 219,
+        "range": [
+          0.9,
+          1.0
+        ]
+      }
+    ],
+    "brier_multiclass": 0.461454,
+    "ece_top1": 0.079808,
+    "n_bins": 10,
+    "note": "Brier 为多分类 one-hot 口径；ECE 按 top-1 置信度等宽分箱加权"
+  },
+  "confidence_by_slice": {
+    "10+": {
+      "accuracy": 0.6616,
+      "avg_confidence": 0.7406,
+      "size": 656
+    },
+    "7-9": {
+      "accuracy": 1.0,
+      "avg_confidence": 0.9626,
+      "size": 1
+    }
+  },
+  "errors": {
+    "error_count": 222,
+    "error_rate": 0.3379,
+    "note": "teacher_label=教师排序第一；model_label=模型预测第一；examples 为画像 user_id",
+    "top_confusions": [
+      {
+        "count": 6,
+        "examples": [
+          "syn-OCC-ONET-15-1242.00-11",
+          "syn-OCC-ONET-15-1244.00-84",
+          "syn-OCC-ONET-15-1251.00-28"
+        ],
+        "model_label": "OCC-ONET-15-1254.00",
+        "share_of_errors": 0.027,
+        "teacher_label": "OCC-ONET-15-1255.00"
+      },
+      {
+        "count": 5,
+        "examples": [
+          "syn-OCC-ONET-15-1221.00-2",
+          "syn-OCC-ONET-15-1242.00-33",
+          "syn-OCC-ONET-15-1242.00-94"
+        ],
+        "model_label": "OCC-ONET-15-1255.00",
+        "share_of_errors": 0.0225,
+        "teacher_label": "OCC-ONET-15-1254.00"
+      },
+      {
+        "count": 4,
+        "examples": [
+          "syn-OCC-ONET-15-1211.00-9",
+          "syn-OCC-ONET-15-2051.00-31",
+          "syn-OCC-ONET-15-2051.00-143"
+        ],
+        "model_label": "OCC-ONET-15-1255.00",
+        "share_of_errors": 0.018,
+        "teacher_label": "OCC-ONET-15-2051.00"
+      },
+      {
+        "count": 4,
+        "examples": [
+          "syn-OCC-ONET-15-1231.00-85",
+          "syn-OCC-ONET-15-1241.00-110",
+          "syn-OCC-ONET-15-1299.08-83"
+        ],
+        "model_label": "OCC-ONET-15-1299.04",
+        "share_of_errors": 0.018,
+        "teacher_label": "OCC-ONET-15-1212.00"
+      },
+      {
+        "count": 4,
+        "examples": [
+          "syn-OCC-ONET-15-1242.00-92",
+          "syn-OCC-ONET-15-2031.00-88",
+          "syn-OCC-ONET-15-2051.01-5"
+        ],
+        "model_label": "OCC-ONET-15-1255.00",
+        "share_of_errors": 0.018,
+        "teacher_label": "OCC-ONET-15-2051.01"
+      }
+    ],
+    "total_samples": 657
+  },
+  "explain_audit": {
+    "background": "全训练集 2926 条（人群平均 = 各特征在训练样本上的期望值）",
+    "knowledge_alignment": {
+      "mean_hit_rate": 0.51,
+      "note": "预测职业要求技能（required_level≥阈值，默认 2=冻结包主导等级）在该条正贡献 top-k 中的平均占比",
+      "required_level_min": 2,
+      "samples": 200,
+      "top_k": 10
+    },
+    "slice_diff": {
+      "note": "各切片与整体 mean|SHAP| top-k 的 Jaccard 重合度；低重合=主要因素随人群切片变化",
+      "overall_top": [
+        "SKILL-ONET-2.A.1.e",
+        "SKILL-ONET-2.A.2.c",
+        "SKILL-ONET-2.B.1.a",
+        "SKILL-ONET-2.B.1.b",
+        "SKILL-ONET-2.B.1.e",
+        "SKILL-ONET-2.B.3.a",
+        "SKILL-ONET-2.B.3.e",
+        "SKILL-ONET-2.B.3.g",
+        "SKILL-ONET-2.B.3.k",
+        "SKILL-ONET-2.B.3.m"
+      ],
+      "slices": {
+        "10+": {
+          "size": 199,
+          "top_overlap": 1.0
+        },
+        "7-9": {
+          "size": 1,
+          "top_overlap": 0.6667
+        }
+      },
+      "top_k": 10
+    },
+    "stability": {
+      "note": "换背景子集的贡献漂移；越小说明解释对背景抽样越不敏感（单位 logit）",
+      "reference_background_size": 2926,
+      "runs": [
+        {
+          "background_size": 800,
+          "max_abs_delta_base": 0.318178,
+          "max_abs_delta_phi": 0.149456,
+          "seed": 7
+        },
+        {
+          "background_size": 800,
+          "max_abs_delta_base": 0.256805,
+          "max_abs_delta_phi": 0.111214,
+          "seed": 27
+        },
+        {
+          "background_size": 800,
+          "max_abs_delta_base": 0.188291,
+          "max_abs_delta_phi": 0.10556,
+          "seed": 47
+        }
+      ],
+      "worst_max_abs_delta_phi": 0.149456
+    }
+  },
+  "limitations": [
+    "标签来自 matcher-v1 规则打分（蒸馏），四项评估衡量的都是对教师排序的拟合质量，不代表真实用户效果。",
+    "bootstrap 只重抽测试样本、不重训模型，区间反映的是测试集有限样本的不确定性，不含训练随机性。",
+    "校准指标（Brier/ECE）针对的是「模型预测类与教师 Top-1 一致」这一事件，不是真实用户偏好概率。",
+    "合成画像的技能数高度同质（几乎全部落在 10+ 分箱），技能数切片接近退化；守门主力维度是「匹配难度三分位」（按教师最高分切三组，各约 219 条）。",
+    "职业分组多数不足 30 条，只报告、不进守门；样本量门槛与差距阈值见 deep_eval.SLICE_MIN_SIZE / SLICE_GAP_MAX。"
+  ],
+  "meta": {
+    "generated_by": "backend/scripts/evaluate_deep.py",
+    "label_source": "matcher-v1 规则打分（行为克隆 / 蒸馏），非真实用户数据",
+    "n_profiles": 4200,
+    "per_occupation": 150,
+    "seed": 42,
+    "splits": {
+      "test": 657,
+      "train": 2926,
+      "validation": 617
+    }
+  },
+  "slice_guard": {
+    "difficulty": {
+      "checked": [
+        {
+          "gap": 0.0016,
+          "size": 219,
+          "slice": "中匹配"
+        },
+        {
+          "gap": 0.0061,
+          "size": 219,
+          "slice": "低匹配"
+        },
+        {
+          "gap": -0.0076,
+          "size": 219,
+          "slice": "高匹配"
+        }
+      ],
+      "max_gap_allowed": 0.3,
+      "metric": "hit_at_5",
+      "min_slice_size": 30,
+      "skipped_small": []
+    },
+    "skill_count": {
+      "checked": [
+        {
+          "gap": 0.0001,
+          "size": 656,
+          "slice": "10+"
+        }
+      ],
+      "max_gap_allowed": 0.3,
+      "metric": "hit_at_5",
+      "min_slice_size": 30,
+      "skipped_small": [
+        "7-9"
+      ]
+    }
+  },
+  "slices": {
+    "difficulty": {
+      "中匹配": {
+        "hit_at_5": 0.968,
+        "mrr": 0.8088,
+        "ndcg_at_5": 0.965,
+        "size": 219,
+        "top1_agreement": 0.6849
+      },
+      "低匹配": {
+        "hit_at_5": 0.9635,
+        "mrr": 0.7868,
+        "ndcg_at_5": 0.962,
+        "size": 219,
+        "top1_agreement": 0.6575
+      },
+      "高匹配": {
+        "hit_at_5": 0.9772,
+        "mrr": 0.7857,
+        "ndcg_at_5": 0.9637,
+        "size": 219,
+        "top1_agreement": 0.6438
+      }
+    },
+    "occupation": {
+      "OCC-ONET-13-1082.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.8194,
+        "ndcg_at_5": 0.9535,
+        "size": 12,
+        "top1_agreement": 0.6667
+      },
+      "OCC-ONET-13-1111.00": {
+        "hit_at_5": 0.875,
+        "mrr": 0.7614,
+        "ndcg_at_5": 0.9639,
+        "size": 8,
+        "top1_agreement": 0.625
+      },
+      "OCC-ONET-13-1161.00": {
+        "hit_at_5": 0.9737,
+        "mrr": 0.7943,
+        "ndcg_at_5": 0.9532,
+        "size": 38,
+        "top1_agreement": 0.6842
+      },
+      "OCC-ONET-13-2031.00": {
+        "hit_at_5": 0.9211,
+        "mrr": 0.8056,
+        "ndcg_at_5": 0.9676,
+        "size": 38,
+        "top1_agreement": 0.6842
+      },
+      "OCC-ONET-13-2099.01": {
+        "hit_at_5": 0.7143,
+        "mrr": 0.3238,
+        "ndcg_at_5": 0.9395,
+        "size": 7,
+        "top1_agreement": 0.0
+      },
+      "OCC-ONET-15-1211.00": {
+        "hit_at_5": 1.0,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.9451,
+        "size": 4,
+        "top1_agreement": 1.0
+      },
+      "OCC-ONET-15-1212.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.7722,
+        "ndcg_at_5": 0.9736,
+        "size": 39,
+        "top1_agreement": 0.5897
+      },
+      "OCC-ONET-15-1221.00": {
+        "hit_at_5": 0.0,
+        "mrr": 0.0769,
+        "ndcg_at_5": 0.922,
+        "size": 1,
+        "top1_agreement": 0.0
+      },
+      "OCC-ONET-15-1231.00": {
+        "hit_at_5": 0.9778,
+        "mrr": 0.8504,
+        "ndcg_at_5": 0.9689,
+        "size": 45,
+        "top1_agreement": 0.7333
+      },
+      "OCC-ONET-15-1232.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.9219,
+        "ndcg_at_5": 0.9679,
+        "size": 16,
+        "top1_agreement": 0.875
+      },
+      "OCC-ONET-15-1241.00": {
+        "hit_at_5": 1.0,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.9478,
+        "size": 7,
+        "top1_agreement": 1.0
+      },
+      "OCC-ONET-15-1242.00": {
+        "hit_at_5": 0.9412,
+        "mrr": 0.7696,
+        "ndcg_at_5": 0.9686,
+        "size": 17,
+        "top1_agreement": 0.6471
+      },
+      "OCC-ONET-15-1243.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.7222,
+        "ndcg_at_5": 0.9698,
+        "size": 6,
+        "top1_agreement": 0.5
+      },
+      "OCC-ONET-15-1244.00": {
+        "hit_at_5": 0.8,
+        "mrr": 0.5389,
+        "ndcg_at_5": 0.971,
+        "size": 5,
+        "top1_agreement": 0.4
+      },
+      "OCC-ONET-15-1251.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.85,
+        "ndcg_at_5": 0.9591,
+        "size": 10,
+        "top1_agreement": 0.7
+      },
+      "OCC-ONET-15-1252.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.8036,
+        "ndcg_at_5": 0.9718,
+        "size": 28,
+        "top1_agreement": 0.6786
+      },
+      "OCC-ONET-15-1253.00": {
+        "hit_at_5": 0.9333,
+        "mrr": 0.7151,
+        "ndcg_at_5": 0.9584,
+        "size": 15,
+        "top1_agreement": 0.5333
+      },
+      "OCC-ONET-15-1254.00": {
+        "hit_at_5": 0.9714,
+        "mrr": 0.7288,
+        "ndcg_at_5": 0.9683,
+        "size": 35,
+        "top1_agreement": 0.5714
+      },
+      "OCC-ONET-15-1255.00": {
+        "hit_at_5": 0.9912,
+        "mrr": 0.8648,
+        "ndcg_at_5": 0.9659,
+        "size": 114,
+        "top1_agreement": 0.7719
+      },
+      "OCC-ONET-15-1299.04": {
+        "hit_at_5": 1.0,
+        "mrr": 0.8345,
+        "ndcg_at_5": 0.9735,
+        "size": 29,
+        "top1_agreement": 0.7241
+      },
+      "OCC-ONET-15-1299.07": {
+        "hit_at_5": 1.0,
+        "mrr": 0.7262,
+        "ndcg_at_5": 0.9547,
+        "size": 14,
+        "top1_agreement": 0.5714
+      },
+      "OCC-ONET-15-1299.08": {
+        "hit_at_5": 1.0,
+        "mrr": 0.6667,
+        "ndcg_at_5": 0.9166,
+        "size": 3,
+        "top1_agreement": 0.3333
+      },
+      "OCC-ONET-15-2011.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.6288,
+        "ndcg_at_5": 0.9498,
+        "size": 11,
+        "top1_agreement": 0.3636
+      },
+      "OCC-ONET-15-2031.00": {
+        "hit_at_5": 1.0,
+        "mrr": 0.7628,
+        "ndcg_at_5": 0.9656,
+        "size": 13,
+        "top1_agreement": 0.6154
+      },
+      "OCC-ONET-15-2041.00": {
+        "hit_at_5": 0.7273,
+        "mrr": 0.599,
+        "ndcg_at_5": 0.963,
+        "size": 11,
+        "top1_agreement": 0.4545
+      },
+      "OCC-ONET-15-2051.00": {
+        "hit_at_5": 0.9697,
+        "mrr": 0.7662,
+        "ndcg_at_5": 0.9718,
+        "size": 33,
+        "top1_agreement": 0.6061
+      },
+      "OCC-ONET-15-2051.01": {
+        "hit_at_5": 0.9818,
+        "mrr": 0.7794,
+        "ndcg_at_5": 0.9483,
+        "size": 55,
+        "top1_agreement": 0.6364
+      },
+      "OCC-ONET-15-2099.01": {
+        "hit_at_5": 0.9767,
+        "mrr": 0.8014,
+        "ndcg_at_5": 0.9644,
+        "size": 43,
+        "top1_agreement": 0.6744
+      }
+    },
+    "skill_count": {
+      "10+": {
+        "hit_at_5": 0.9695,
+        "mrr": 0.7935,
+        "ndcg_at_5": 0.9635,
+        "size": 656,
+        "top1_agreement": 0.6616
+      },
+      "7-9": {
+        "hit_at_5": 1.0,
+        "mrr": 1.0,
+        "ndcg_at_5": 0.9835,
+        "size": 1,
+        "top1_agreement": 1.0
+      }
+    }
+  },
+  "test_set": {
+    "metrics": {
+      "hit_at_5": 0.9696,
+      "mrr": 0.7938,
+      "ndcg_at_5": 0.9636,
+      "top1_agreement": 0.6621
+    },
+    "size": 657
+  }
+}

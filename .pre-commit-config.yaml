@@ -1,0 +1,26 @@
+# 提交前快速检查（X18）：与 scripts/ci.py 同一套命令的「秒级子集」。
+# 全量质量门（架构测试 + pytest + coverage）仍在提交前手动跑 python scripts/ci.py（AGENTS.md §3）。
+# 启用：先激活 backend/.venv（或把 backend/.venv/Scripts 加进 PATH），再执行
+#   backend/.venv/Scripts/pre-commit install
+# 手动全量检查：backend/.venv/Scripts/pre-commit run --all-files
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-lint
+        name: ruff lint（与 ci.py 步骤 1 同命令）
+        language: system
+        entry: python -m ruff check backend scripts/ci.py
+        pass_filenames: false
+        files: ^(backend|scripts)/
+      - id: ruff-format-check
+        name: ruff format --check（与 ci.py 步骤 1 同命令）
+        language: system
+        entry: python -m ruff format --check backend scripts/ci.py
+        pass_filenames: false
+        files: ^(backend|scripts)/
+      - id: mypy-packages
+        name: mypy（与 ci.py 步骤 2 同命令）
+        language: system
+        entry: python -m mypy backend/packages
+        pass_filenames: false
+        files: ^backend/packages/

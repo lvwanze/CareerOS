@@ -156,15 +156,18 @@ def main(argv=None) -> int:
                     "base_value": round(float(comps["base"][i]), 4),
                     "logit": round(float(comps["logit"][i]), 4),
                     "unit": "logit（预测类的对数几率）",
-                    "contributions_top8": [
+                    # X4：全部特征的贡献，不只 top-N；排序在后端完成（按 |贡献| 降序），
+                    # 前端只按给定顺序展示，不自行重排或截断。
+                    "contributions": [
                         {
                             "skill_id": feature_list[j],
                             "skill_name": skill_names.get(feature_list[j], feature_list[j]),
                             "skill_name_zh": skill_names_zh.get(feature_list[j], ""),
                             "contribution_logit": round(float(row[j]), 4),
                         }
-                        for j in order[:8]
+                        for j in order
                     ],
+                    "contributions_note": "全部特征按 |贡献| 降序；base_value + Σ贡献 = logit（对数几率）",
                 }
             )
 

@@ -1,8 +1,9 @@
-# CareerOS 自评表（M5–M9 + A 档扩展项）
+# CareerOS 自评表（M5–M9 + A/B 档扩展项）
 
-> 口径：本表覆盖 M5–M9 全部 32 分，以及扩展项 A 档（X1 / X8 / X12 / X22，共 25 分）的申报证据；
-> 其余 X 项未申报。全部命令在仓库根实测（2026-12-01；基线为 PR #30 合并后的 main `ae08984`，
-> X12 相关为同一日 `feat/deductions-x12` 工作区），输出为原文摘录。
+> 口径：本表覆盖 M5–M9 全部 32 分，以及扩展项 A 档（X1 / X8 / X12 / X22，共 25 分）
+> 与 B 档（X2 / X4 / X16 / X18，共 30 分）的申报证据；其余 X 项未申报。
+> 全部命令在仓库根实测（2026-12-01；基线为 PR #30 合并后的 main `ae08984`，
+> X12/B 档相关为同一日 `feat/deductions-x12` 工作区），输出为原文摘录。
 > 诚实性总声明：M5–M7 的训练标签来自 **matcher-v1 规则打分（行为克隆 / 蒸馏）**，不是真实用户数据；
 > 模型卡、训练报告、模型包元数据、预测器输出四处均有同一句声明，不把拟合指标当线上效果。
 
@@ -21,7 +22,7 @@
 | 验收点 | 证据 | 实测输出 |
 | --- | --- | --- |
 | 全局解释 | `backend/reports/figures/shap_beeswarm.png`（190KB，蜂群图）；`train_report.md` §7 top 特征表 + 与置换重要性对照 | 前 10 特征重合 7/10，报告内并列表 |
-| 单条解释 | `python backend/scripts/predict.py --input backend/models/samples.csv --explain` | 每条含 base_value、logit、按 |贡献| 排序的技能（中英文名），单位 "logit（预测类的对数几率）" |
+| 单条解释 | `python backend/scripts/predict.py --input backend/models/samples.csv --explain` | 每条含 base_value、logit、**全部 35 项**技能贡献（非 top-N，按 \|贡献\| 降序、带中英文名），单位 "logit（预测类的对数几率）"；背景=全量训练集（人群平均），随包导出 `background_mean_scaled` |
 | 解释加和测试 | `backend/tests/test_training_pipeline.py::test_shap_additivity_holds`；`test_shap_matches_library` | 残差 `< 1e-6`；与 `shap.LinearExplainer` 全量背景对照 atol=1e-8 |
 | 局限说明 | `docs/distill_model_card.md` §四/§五 | 线性模型边界、logit 单位、背景=训练集（非子采样）、解释不构成因果 |
 
@@ -38,7 +39,7 @@
 
 | 验收点 | 证据 | 实测输出 |
 | --- | --- | --- |
-| 一条命令跑 lint + format + 测试 | `python scripts/ci.py`（`scripts/ci.py` 步骤 1 同时跑 `ruff check` 与 `ruff format --check`） | 六项全 PASS："质量门全绿"；pytest **244 passed**，coverage **87%**（1515 stmts，观测值不设阈值；含 X12 新增 8 条） |
+| 一条命令跑 lint + format + 测试 | `python scripts/ci.py`（`scripts/ci.py` 步骤 1 同时跑 `ruff check` 与 `ruff format --check`） | 六项全 PASS："质量门全绿"；pytest **267 passed**，coverage **89%**（1691 stmts，观测值不设阈值；含 X12 新增 8 条与 B 档新增 23 条） |
 | 纯函数单测含解释加和 | `backend/tests/test_training_pipeline.py`（6 条） | `6 passed` |
 | 合成数据 e2e | `backend/tests/test_e2e_synthetic.py`（2 条，subprocess 跑 prepare→train→predict 全链路） | `2 passed`；两条测试均在 tmp 目录现造 3 技能/3 职业小数据，不读真实 CSV |
 | 验证质量门可触发失败 | 破坏实验（见下） | 先见红、复原后转绿、哈希逐字节一致 |
@@ -73,6 +74,19 @@
 | X12 漂移检测 | 10 | 参考分布来自训练数据：`backend/scripts/build_profile_baseline.py` → `backend/models/baseline_profile_dist.json`（4200 条训练画像、manifest 0.5.0、三表 sha256 指纹）；`backend/scripts/monitor.py --baseline training` 读取时重算指纹，不符即拒绝；阈值进配置 `backend/configs/monitor.json`（psi_stable / psi_warn / baseline 模式）；注入必报/对照不报：`backend/scripts/drill.py`（A 无漂移 / B 轻度 / C 显著，一正两反）；测试 `backend/tests/test_monitor.py`（8 函数）+ `backend/tests/test_monitor_training_baseline.py`（8 函数，质量门内） | 训练基线实测原文：`基线来源：训练画像 4200 条（manifest 0.5.0，指纹已核对） / 当前 <记录数> 条` → 三项均判"显著漂移"（真实联调记录与合成训练分布确有差异，如实报；当前记录数随接口调用增长，以现场运行值为准）。对照不报：`python backend/scripts/monitor.py`（records 模式）→ 自评等级 PSI 0.0033 稳定；`python backend/scripts/drill.py` → 3 条断言 PASS。拒绝篡改：改动 data/processed 任一表后 `--baseline training` 退出码 1 并点名文件（测试锁定）。确定性：基线 JSON 连续生成 sha256 一致 |
 | X22 架构与接口文档 | 5 | 组件/契约：`docs/data_contract.md`（谁写谁读哪些字段）、`docs/architecture_development_path.png`（数据流与模块图）；ADR：`docs/decisions.md` ADR-001…014 共 **14 条**；接口快照：`scripts/snapshot_openapi.py` 把 `/openapi.json` 渲染为 `docs/interfaces.md`，`backend/tests/test_artifact_freshness.py::test_openapi_snapshot_not_stale` 断言快照必须等于当前 app 渲染结果（质量门内） | 演示：改动任一接口 → 该测试立即红 → 重跑 `python scripts/snapshot_openapi.py` 转绿（快照与代码强同步，不会出现"文档写着旧接口"） |
 
+## 扩展项（B 档申报：X2 / X4 / X16 / X18，共 30 分）
+
+> 申报口径：同 A 档——有测试且进质量门 + 本表有证据 + 当场可演示。
+> X4 / X2 按任务书「5+5 两档全做」申报满分 10；X16 / X18 各 5。
+> 新增报告产物均可一键重生成（固定种子），JSON/MD 两次重跑逐字节一致（已实测）。
+
+| 项 | 分值 | 证据（文件 / 命令） | 实测输出与演示 |
+| --- | --- | --- | --- |
+| X4 解释做深 | 10 | ①全部贡献：`backend/scripts/predict.py --explain` 对每条预测返回 base_value + **全部 35 项**技能贡献（非 top-N，后端按 \|贡献\| 降序排好，带中英文名）；e2e 断言见 `test_e2e_synthetic.py`（贡献条数==特征数、降序）。②基准值=人群平均并进包：`train_distill.py` 背景=**全量训练集 2926 条**，`bundle_meta.json.background_mean_scaled` 同源导出。③三件审计（+5 档）：`backend/packages/training/explain_audit.py`——稳定性（换 3 个背景子集 seeds 7/27/47，各 800/2926 条）、领域合理性（预测职业要求技能 required_level≥2 vs 正贡献 top-10）、切片差异（按技能数分箱的 mean\|SHAP\| top-10 Jaccard）；测试 `backend/tests/test_explain_audit.py`（7 条，质量门内） | 报告 `backend/reports/deep_eval.md` §5：换背景最大贡献漂移 **0.149456 logit**；领域对齐率 **0.51**（200 条验证样本）；切片重合度见 §5.3。演示：`python backend/scripts/predict.py --input backend/models/samples.csv --explain`（实测 sample-1：base 2.4751 / logit 11.8969，首项"编程 5.0256"，共 35 项）；`python backend/scripts/evaluate_deep.py` 后看 deep_eval.md §5 |
+| X2 深入评估 | 10 | ①bootstrap 置信区间：`deep_eval.bootstrap_interval`（1000 次重抽测试样本，固定种子）。②切片评估与守门：难度三分位（教师最高分切 3×219 条）+ 技能数分箱 + 职业 28 分组；`slice_gap_guard` 任一切片（≥30 条）Hit@5 差距 >0.30 抛 `SliceGapError`、脚本非零退出（**自动检查**，+5 档要求）。③校准：多分类 Brier + top-1 ECE（10 箱）+ 校准曲线表。④错误分析：混淆对归类（教师第一 vs 模型第一，含样例 user_id）。入口 `backend/scripts/evaluate_deep.py` → `backend/reports/deep_eval.{json,md}`；测试 `backend/tests/test_deep_eval.py`（10 条）+ e2e `test_e2e_synthetic.py::test_e2e_deep_eval_report`（tmp 数据跑通 + 两次逐字节一致），均质量门内 | Hit@5 **0.9696**，bootstrap 95% CI **[0.9559, 0.9817]**；切片守门 4 片全过（难度三片差距 ≤0.0076、技能数 10+ 片 0.0001）；Brier **0.461454**、ECE **0.079808**；错误率 **0.3379**，最高混淆对（Web/Digital Interface 类相邻职业）6 条。守门触发演示（临时阈值 0.0001，原文）：`SliceGapError: hit_at_5 切片差距超限（阈值 0.0001）：中匹配（n=219）差距 +0.0016; ...`。演示：`python backend/scripts/evaluate_deep.py` |
+| X16 守门测试 | 5 | `backend/tests/architecture/test_guardrails.py`（5 条，质量门内）：①质量门 8 条关键命令逐字存在（AST 解析 ci.py，删改即红）；②六道 results 步骤不缺（道数不减）；③ruff 规则组 E4/E7/E9/F/I 不被放宽（tomllib 读 pyproject）；④per-file-ignores / mypy overrides ⊆ ADR-014 登记快照 + decisions.md 含 ADR-014（新增未登记豁免即红）；⑤契约类 11 个 + 关键字段快照不被删。"不许改 sys.path" 由既有 `test_production_no_syspath_or_chdir` 守护。**四条破坏实验**（全部"改→红→复原→绿"，脚本断言复原后 sha256 一致） | 实验原文：E1 删 ci.py 的 ruff-format 行 → `2 failed`（命令清单+道数双红），复原 `2 passed`；E2 pyproject 加未登记 per-file-ignore → `1 failed`；E3 schemas.py 删字段 evidence_level → `1 failed`；E4 name_text.py 加 `sys.path.insert` → `1 failed`（既有架构测试）。演示：`python -m pytest backend/tests/architecture -q` → **9 passed**；当场任选一条改掉即红 |
+| X18 CI 与提交前检查 | 5 | ①CI 与本地同一条质量门：`.github/workflows/ci.yml` 调用 `scripts/ci.py`（已有，未变）。②`.pre-commit-config.yaml`（local hooks 三条：`ruff check backend scripts/ci.py`、`ruff format --check backend scripts/ci.py`、`mypy backend/packages`，与质量门步骤 1–2 逐字一致）；pre-commit **4.7.0** 已装入 `backend/.venv` 并执行 `pre-commit install`（钩子生效于每次 git commit）。③CI 变绿链接（PR #32，quality-gate success）：https://github.com/lvwanze/CareerOS/actions/runs/46640206694 | `backend/.venv/Scripts/pre-commit run --all-files` → 三钩子 **Passed**（原文）；拦截演示：放入含未用导入的探针文件 → `Found 1 error` 钩子 Failed，删除后全过。演示：`backend/.venv/Scripts/pre-commit run --all-files` |
+
 ## 复用与边界声明
 
 - **复用**：数据冻结包 v0.5.0（28/35/492，sha256 未动）、matcher-v1（教师 + 线上 API）、既有质量门框架。
@@ -81,6 +95,12 @@
   `docs/distill_model_card.md`、`docs/ai-log.md`、本表；X12 新增 `scripts/build_profile_baseline.py`、
   `backend/models/baseline_profile_dist.json`、`backend/configs/monitor.json`、`backend/tests/test_monitor_training_baseline.py`（8 函数），
   并扩展 `scripts/monitor.py`（训练基线模式 + 阈值配置，默认行为不变）。
+- **B 档新交付**：`backend/packages/training/deep_eval.py`（X2 四项 + 切片守门）、
+  `explain_audit.py`（X4 稳定性/领域/切片三审计）、`backend/scripts/evaluate_deep.py`、
+  `backend/reports/deep_eval.{json,md}`、测试 23 条（`test_deep_eval.py` 10 + `test_explain_audit.py` 7 +
+  `test_e2e_synthetic.py` +1 + `architecture/test_guardrails.py` 5）、`.pre-commit-config.yaml`；
+  `predict.py` 改为返回全部贡献、`train_distill.py` 背景改为全训练集——
+  训练路径与模型包字节未变（`model.pkl` / `bundle_meta.json` 改前后 git 无 diff，仅报告与 CLI 解释内容变化）。
 - **边界**：蒸馏模型为**离线资产**（CLI 推理入口），线上推荐仍由 matcher-v1 规则 API 服务，两者明确分开。
 - **两条训练脚本并存（合并后口径）**：`scripts/train.py` 为 main 侧 M2 收尾的 pointwise 实现
   （产物 `reports/train_metrics.*`，见 model_card 6.6）；本表 M5 证据对应的蒸馏链路入口是

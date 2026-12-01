@@ -48,10 +48,14 @@
   （测试实测最大残差 < 1e-6，实跑为 0.0）。
 - 全局：`mean|SHAP|` + 蜂群图（`backend/reports/figures/shap_beeswarm.png`），与置换重要性前 10 重合 7 项，
   差异项多来自相关特征的贡献分摊。
-- 单条：`predict.py --explain` 输出每条样本的基准值、top-8 技能贡献（带中文名）。
+- 单条：`predict.py --explain` 输出每条样本的基准值与**全部 35 项**技能贡献（非 top-N，按 |贡献| 降序、带中英文名，
+  排序在后端完成；X4 交付口径）。
 - 实现说明：`StandardScaler + LogisticRegression` 是线性链，Shapley 值有精确闭式解
   `phi = coef × (z − E_bg[z])`；测试里用 `shap.LinearExplainer` 对同一输入做数值对照（`allclose atol=1e-8`），
-  保证「说的是 SHAP，算的就是 SHAP」。背景数据只来自训练集（前 400 条），不以验证/测试集作背景。
+  保证「说的是 SHAP、算的就是 SHAP」。背景数据只取训练集，且为**全量训练集**（人群平均 = 各特征在训练样本上的期望值），
+  与随包导出的 `background_mean_scaled` 同源；不以验证/测试集作背景。稳定性（换背景子集）、
+  领域合理性（要求技能 vs 正贡献 top-k）与切片差异三件审计见 `backend/reports/deep_eval.md` §5 与
+  `backend/packages/training/explain_audit.py`。
 
 ## 五、局限（验收文档，逐条可核对）
 
