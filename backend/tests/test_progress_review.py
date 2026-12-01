@@ -3,6 +3,7 @@
 LLM 路径用 monkeypatch 伪造，不发真实网络请求；
 未配置密钥时的降级路径（source=fallback + 三段规则总结）必须始终可用。
 """
+
 from pathlib import Path
 
 import pytest
@@ -103,17 +104,13 @@ def test_cache_keyed_by_entries(monkeypatch):
     client.post("/api/v1/progress-review", json=_payload())
     assert len(calls) == 1
 
-    changed = _payload(
-        entries=[{"date": "2026-12-01", "minutes": 60, "activity": "项目实践"}]
-    )
+    changed = _payload(entries=[{"date": "2026-12-01", "minutes": 60, "activity": "项目实践"}])
     client.post("/api/v1/progress-review", json=changed)
     assert len(calls) == 2
 
 
 def test_unknown_occupation_returns_404_envelope():
-    response = client.post(
-        "/api/v1/progress-review", json=_payload(occupation_id="OCC-NOT-EXIST")
-    )
+    response = client.post("/api/v1/progress-review", json=_payload(occupation_id="OCC-NOT-EXIST"))
 
     assert response.status_code == 404
     body = response.json()
@@ -122,9 +119,7 @@ def test_unknown_occupation_returns_404_envelope():
 
 
 def test_unknown_skill_returns_422_with_field():
-    response = client.post(
-        "/api/v1/progress-review", json=_payload(skill_id="SKILL-NOT-EXIST")
-    )
+    response = client.post("/api/v1/progress-review", json=_payload(skill_id="SKILL-NOT-EXIST"))
 
     assert response.status_code == 422
     body = response.json()

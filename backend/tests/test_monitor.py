@@ -8,6 +8,7 @@
     backend/scripts 不是包，也没有 __init__.py；与 test_artifact_freshness.py
     加载校验脚本的做法保持一致。
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -36,9 +37,7 @@ def _record(count: int, level: int, evidence: str) -> dict:
         "profile": {
             "skill_count": count,
             "skills": {f"SKILL-{index:03d}": level for index in range(count)},
-            "evidence_levels": {
-                f"SKILL-{index:03d}": evidence for index in range(count)
-            },
+            "evidence_levels": {f"SKILL-{index:03d}": evidence for index in range(count)},
         }
     }
 
@@ -107,9 +106,6 @@ def test_evaluate_rejects_single_record():
 
 def test_legacy_record_without_evidence_field_reports_zero():
     """旧记录没有 evidence_levels 字段：该项 PSI 为 0，不得抛异常。"""
-    legacy = [
-        {"profile": {"skill_count": 3, "skills": {"a": 2, "b": 2, "c": 1}}}
-        for _ in range(10)
-    ]
+    legacy = [{"profile": {"skill_count": 3, "skills": {"a": 2, "b": 2, "c": 1}}} for _ in range(10)]
     result = monitor.evaluate(legacy)
     assert result["dimensions"]["evidence_level"]["psi"] == 0.0

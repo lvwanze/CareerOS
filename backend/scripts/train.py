@@ -88,12 +88,8 @@ def load_tables() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 def build_matrices(relations: pd.DataFrame, skill_ids: Sequence[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """把长表转成「职业 × 技能」的 required_level 与 importance 矩阵，缺失填 0。"""
-    level = relations.pivot_table(
-        index="occupation_id", columns="skill_id", values="required_level", aggfunc="max"
-    )
-    weight = relations.pivot_table(
-        index="occupation_id", columns="skill_id", values="importance", aggfunc="max"
-    )
+    level = relations.pivot_table(index="occupation_id", columns="skill_id", values="required_level", aggfunc="max")
+    weight = relations.pivot_table(index="occupation_id", columns="skill_id", values="importance", aggfunc="max")
     level = level.reindex(columns=list(skill_ids)).fillna(0.0)
     weight = weight.reindex(columns=list(skill_ids)).fillna(0.0)
     return level, weight
@@ -288,10 +284,7 @@ def ndcg_at_k(ranked: Sequence[str], teacher_order: Sequence[str], k: int) -> fl
     相关度 rel = 教师排名越靠前越大（第 1 名 rel=K，第 K 名 rel=1，第 k 名之外为 0），
     增益取 ``2**rel - 1``，与标准 NDCG 一致。学生顺序若与教师完全一致则为 1.0。
     """
-    gain = {
-        occupation_id: float(2 ** (len(teacher_order) - i) - 1)
-        for i, occupation_id in enumerate(teacher_order)
-    }
+    gain = {occupation_id: float(2 ** (len(teacher_order) - i) - 1) for i, occupation_id in enumerate(teacher_order)}
 
     def dcg(items: Sequence[str]) -> float:
         total = 0.0
@@ -395,8 +388,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
     for k in EVAL_KS:
         item = payload["model"][str(k)]
         lines.append(
-            f"| {k} | {item['hit'] * 100:.1f}% | {item['recall'] * 100:.1f}% | "
-            f"{item['mrr']:.4f} | {item['ndcg']:.4f} |"
+            f"| {k} | {item['hit'] * 100:.1f}% | {item['recall'] * 100:.1f}% | {item['mrr']:.4f} | {item['ndcg']:.4f} |"
         )
     lines += [
         "",
@@ -422,12 +414,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="合成画像 → matcher 伪标签 → Pipeline 训练与评估")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="报告输出目录")
     parser.add_argument("--seed", type=int, default=SEED, help="随机种子")
-    parser.add_argument(
-        "--per-occupation", type=int, default=PER_OCCUPATION_TRAIN, help="每个职业生成的训练画像数"
-    )
-    parser.add_argument(
-        "--val-per-occupation", type=int, default=PER_OCCUPATION_VAL, help="每个职业的验证画像数"
-    )
+    parser.add_argument("--per-occupation", type=int, default=PER_OCCUPATION_TRAIN, help="每个职业生成的训练画像数")
+    parser.add_argument("--val-per-occupation", type=int, default=PER_OCCUPATION_VAL, help="每个职业的验证画像数")
     parser.add_argument("--max-iter", type=int, default=1000, help="LogisticRegression 迭代上限")
     parser.add_argument("--quiet", action="store_true", help="只写文件，不打印")
     return parser
@@ -449,9 +437,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not train_profiles or not val_profiles:
         raise RuntimeError("合成画像为空，检查 data/processed 三张表")
 
-    features, labels = build_dataset(
-        rng_train, train_profiles, occupations, skill_ids, level_matrix, weight_matrix
-    )
+    features, labels = build_dataset(rng_train, train_profiles, occupations, skill_ids, level_matrix, weight_matrix)
     if len(set(labels.tolist())) < 2:
         raise RuntimeError("训练样本只有单一类别，教师标签失效，拒绝产出模型")
 

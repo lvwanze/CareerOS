@@ -31,6 +31,7 @@ def _body(response):
 
 # ---------------- 接口正常流程 ----------------
 
+
 @pytest.mark.api
 def test_TC_API_01_health_check(client):
     """GET /health 应返回 status=ok。"""
@@ -60,8 +61,13 @@ def test_TC_API_03_top5_count_and_fields(client, recommend_path):
     scores = [item["match_score"] for item in recs]
     assert scores == sorted(scores, reverse=True)
     required = {
-        "occupation_id", "occupation_name", "match_score", "matched_skills",
-        "skills_to_improve", "skills_to_verify", "recommendation_reasons",
+        "occupation_id",
+        "occupation_name",
+        "match_score",
+        "matched_skills",
+        "skills_to_improve",
+        "skills_to_verify",
+        "recommendation_reasons",
     }
     for item in recs:
         assert required <= set(item.keys())
@@ -82,12 +88,11 @@ def test_TC_API_04_unified_response_fields(client, recommend_path):
         assert field in body
     request_id = body["request_id"]
     assert request_id, "request_id 不得为空"
-    assert request_id.startswith("req_"), (
-        f"request_id 须为 req_ 前缀（api_spec.md），实际为 {request_id!r}"
-    )
+    assert request_id.startswith("req_"), f"request_id 须为 req_ 前缀（api_spec.md），实际为 {request_id!r}"
 
 
 # ---------------- 发展树结构（后端 2026-11-20 口径：责任归后端，可实测）----------------
+
 
 @pytest.mark.api
 def test_TC_API_05_development_paths_structure(client, recommend_path):
@@ -162,8 +167,16 @@ def test_TC_API_06_tree_is_real_structured_and_versioned(client, api_mode):
     assert len(by_id) == len(nodes), "node_id 重复"
     for n in nodes:
         for field in (
-            "node_id", "parent_id", "node_type", "level", "order", "skill_id",
-            "skill_name", "description", "status", "priority",
+            "node_id",
+            "parent_id",
+            "node_type",
+            "level",
+            "order",
+            "skill_id",
+            "skill_name",
+            "description",
+            "status",
+            "priority",
         ):
             assert field in n, f"树节点缺字段 {field}"
         assert n["node_type"] in ("occupation", "category", "skill")
@@ -179,18 +192,16 @@ def test_TC_API_06_tree_is_real_structured_and_versioned(client, api_mode):
             continue
         parent = by_id[n["parent_id"]]
         assert n["level"] == parent["level"] + 1, f"{n['node_id']} 层级跳级"
-        assert n["node_type"] == {"occupation": "category", "category": "skill"}.get(
-            parent["node_type"]
-        ), f"{n['node_id']} 父子类型不匹配"
+        assert n["node_type"] == {"occupation": "category", "category": "skill"}.get(parent["node_type"]), (
+            f"{n['node_id']} 父子类型不匹配"
+        )
         if n["node_type"] == "skill":
             assert n["skill_id"], "技能节点必须有 skill_id"
         else:
             assert n["skill_id"] is None, "非技能节点 skill_id 应为 null"
         siblings.setdefault(n["parent_id"], []).append(n["order"])
     for parent_id, orders in siblings.items():
-        assert sorted(orders) == list(range(1, len(orders) + 1)), (
-            f"{parent_id} 下 order 不连续"
-        )
+        assert sorted(orders) == list(range(1, len(orders) + 1)), f"{parent_id} 下 order 不连续"
     for n in nodes:
         cursor, steps = n, 0
         while cursor["parent_id"] is not None:
@@ -217,6 +228,7 @@ def test_TC_API_06_tree_is_real_structured_and_versioned(client, api_mode):
 
 
 # ---------------- 异常与边界（编号对齐报告骨架表 5-3）----------------
+
 
 @pytest.mark.api
 @pytest.mark.exception

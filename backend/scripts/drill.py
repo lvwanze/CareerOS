@@ -18,6 +18,7 @@
     python backend/scripts/drill.py
     python backend/scripts/drill.py --out docs/漂移监控演练报告.md
 """
+
 from __future__ import annotations
 
 import argparse
@@ -75,14 +76,8 @@ def synthesize(
             {
                 "profile": {
                     "skill_count": count,
-                    "skills": {
-                        f"SKILL-{index:03d}": level
-                        for index, level in enumerate(levels)
-                    },
-                    "evidence_levels": {
-                        f"SKILL-{index:03d}": evidence
-                        for index, evidence in enumerate(evidences)
-                    },
+                    "skills": {f"SKILL-{index:03d}": level for index, level in enumerate(levels)},
+                    "evidence_levels": {f"SKILL-{index:03d}": evidence for index, evidence in enumerate(evidences)},
                 }
             }
         )
@@ -145,9 +140,7 @@ def build_report(scenarios: list[tuple[str, dict]], assertions: list[str]) -> st
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="用合成数据演练 PSI 漂移监控的判定档位（ADR-013）"
-    )
+    parser = argparse.ArgumentParser(description="用合成数据演练 PSI 漂移监控的判定档位（ADR-013）")
     parser.add_argument("--out", help="把 markdown 报告写到指定文件")
     args = parser.parse_args(argv)
 

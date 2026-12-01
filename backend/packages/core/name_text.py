@@ -17,6 +17,7 @@ Excel 导出的 `nan` 时，`/api/v1/occupations` 回退英文名，`/api/v1/ski
 
 两份实现已经偏差过一次，这里收成一份，两边 import，不再各写各的。
 """
+
 from typing import Any
 
 # Excel 另存 CSV 的常见残留值，统一当作「没有中文名」

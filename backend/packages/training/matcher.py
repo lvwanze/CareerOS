@@ -17,6 +17,7 @@ recommend(profile, top_k=5, diversity_theta=0.90) -> list[dict]
     3.6 SkillGap：skill_id / current_level / required_level / gap / status
         （额外附带 skill_name，仅为前端展示，不改变契约）
 """
+
 from __future__ import annotations
 
 import logging
@@ -37,9 +38,9 @@ MODEL_VERSION = "matcher-v1"
 
 # ---- 算法超参：集中在这里，方便回归实验时调 ----
 TOP_K_DEFAULT = 5
-DIVERSITY_THETA = 0.90   # 两职业技能集合 Jaccard 超过该值，只保留分数高的那个
-LEVEL_MIN = 0            # 用户自评等级下限
-LEVEL_MAX = 4            # 用户自评等级上限（data_contract 2.2）
+DIVERSITY_THETA = 0.90  # 两职业技能集合 Jaccard 超过该值，只保留分数高的那个
+LEVEL_MIN = 0  # 用户自评等级下限
+LEVEL_MAX = 4  # 用户自评等级上限（data_contract 2.2）
 
 # 状态枚举，与 data_contract.md 3.6 一致
 STATUS_MASTERED = "mastered"
@@ -56,13 +57,13 @@ STATUS_VERIFY = "needs_verification"
 EVIDENCE_NONE = "none"
 EVIDENCE_LEVELS = frozenset(
     {
-        EVIDENCE_NONE,   # 无证据（默认）
-        "self",          # 用户自述
-        "course",        # 课程 / 培训
-        "project",       # 项目经历
-        "work",          # 工作 / 实习
-        "certificate",   # 证书 / 认证
-        "test",          # 客观测试
+        EVIDENCE_NONE,  # 无证据（默认）
+        "self",  # 用户自述
+        "course",  # 课程 / 培训
+        "project",  # 项目经历
+        "work",  # 工作 / 实习
+        "certificate",  # 证书 / 认证
+        "test",  # 客观测试
     }
 )
 
@@ -104,9 +105,7 @@ def _build_index(relations: pd.DataFrame, names: dict, skill_names: dict) -> dic
     relations["weight"] = relations["importance_norm"] * idf
 
     # 按重要度降序排一次，保证 reasons 优先取重要的技能
-    relations = relations.sort_values(
-        ["occupation_id", "weight"], ascending=[True, False]
-    ).reset_index(drop=True)
+    relations = relations.sort_values(["occupation_id", "weight"], ascending=[True, False]).reset_index(drop=True)
 
     by_occupation = {oid: g for oid, g in relations.groupby("occupation_id")}
     skill_sets = {oid: set(g["skill_id"]) for oid, g in by_occupation.items()}
@@ -118,6 +117,7 @@ def _build_index(relations: pd.DataFrame, names: dict, skill_names: dict) -> dic
         "names": names,
         "skill_names": skill_names,
     }
+
 
 def _load_data() -> dict:
     """读入三张表并完成权重预计算，结果缓存在模块级变量 _CACHE 中。
@@ -316,10 +316,7 @@ def _normalize_profile(profile: dict, index: dict | None = None) -> dict:
 
         self_level = int(item.get("self_level", 0))
         if not LEVEL_MIN <= self_level <= LEVEL_MAX:
-            raise ValueError(
-                f"技能 {skill_id} 的自评等级 {self_level} 超出允许范围 "
-                f"[{LEVEL_MIN}, {LEVEL_MAX}]"
-            )
+            raise ValueError(f"技能 {skill_id} 的自评等级 {self_level} 超出允许范围 [{LEVEL_MIN}, {LEVEL_MAX}]")
         user_skills[skill_id] = (
             self_level,
             _normalize_evidence(item.get("evidence_level")),
@@ -361,10 +358,7 @@ def recommend_from_index(
             break
         # 相似职业去重：与已入选的任一职业 Jaccard 过高则跳过，
         # 否则 Software Developers 与 Blockchain Engineers 会同时占据前二
-        if any(
-            _jaccard(occupation_id, picked, data["skill_sets"]) > diversity_theta
-            for picked in picked_ids
-        ):
+        if any(_jaccard(occupation_id, picked, data["skill_sets"]) > diversity_theta for picked in picked_ids):
             continue
 
         picked_ids.append(occupation_id)
@@ -373,15 +367,9 @@ def recommend_from_index(
                 "occupation_id": occupation_id,
                 "occupation_name": data["names"][occupation_id],
                 "match_score": round(float(score), 3),
-                "matched_skills": [
-                    g["skill_id"] for g in gaps if g["status"] == STATUS_MASTERED
-                ],
-                "skills_to_improve": [
-                    g["skill_id"] for g in gaps if g["status"] == STATUS_IMPROVE
-                ],
-                "skills_to_verify": [
-                    g["skill_id"] for g in gaps if g["status"] == STATUS_VERIFY
-                ],
+                "matched_skills": [g["skill_id"] for g in gaps if g["status"] == STATUS_MASTERED],
+                "skills_to_improve": [g["skill_id"] for g in gaps if g["status"] == STATUS_IMPROVE],
+                "skills_to_verify": [g["skill_id"] for g in gaps if g["status"] == STATUS_VERIFY],
                 "recommendation_reasons": _build_reasons(gaps),
                 "skill_gaps": gaps,
             }

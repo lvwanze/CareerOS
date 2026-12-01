@@ -26,6 +26,7 @@
     python backend/scripts/monitor.py
     python backend/scripts/monitor.py --records backend/predictions.jsonl --json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -131,9 +132,7 @@ def classify(value: float) -> str:
 def evaluate(records: list[dict], baseline_ratio: float = 0.5) -> dict:
     """按时间切分基线与当前，返回三个维度的 PSI 与判定。"""
     if len(records) < 2:
-        raise ValueError(
-            f"记录数不足：至少需要 2 条才能切分基线与当前，实际 {len(records)} 条"
-        )
+        raise ValueError(f"记录数不足：至少需要 2 条才能切分基线与当前，实际 {len(records)} 条")
     cut = int(len(records) * baseline_ratio)
     cut = max(1, min(cut, len(records) - 1))
     baseline = _collect(records[:cut])
@@ -170,34 +169,23 @@ def format_report(result: dict) -> str:
         if not item["baseline"] or not item["current"]:
             note = "  ← 缺数据（该维度未记录或为空）"
         # 不用 f-string 定宽对齐：中文标签按字符数填充会歪，冒号分隔更稳
-        lines.append(
-            f"  {DIMENSION_LABELS[name]}：PSI {item['psi']:.4f}，{item['level']}{note}"
-        )
+        lines.append(f"  {DIMENSION_LABELS[name]}：PSI {item['psi']:.4f}，{item['level']}{note}")
     lines.append("")
     lines.append("阈值：< 0.1 稳定 / 0.1~0.25 轻微漂移 / ≥ 0.25 显著漂移")
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="对预测记录计算 PSI 漂移指标（ADR-013 最小实现）"
-    )
-    parser.add_argument(
-        "--records", default=str(DEFAULT_RECORDS), help="预测记录 JSONL 路径"
-    )
-    parser.add_argument(
-        "--baseline-ratio", type=float, default=0.5, help="基线占比，默认前 50%%"
-    )
+    parser = argparse.ArgumentParser(description="对预测记录计算 PSI 漂移指标（ADR-013 最小实现）")
+    parser.add_argument("--records", default=str(DEFAULT_RECORDS), help="预测记录 JSONL 路径")
+    parser.add_argument("--baseline-ratio", type=float, default=0.5, help="基线占比，默认前 50%%")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出，供脚本消费")
     args = parser.parse_args(argv)
 
     path = Path(args.records)
     if not path.exists():
         print(f"[monitor] 未找到预测记录：{path}")
-        print(
-            "[monitor] 先跑几次 /api/v1/recommendations，"
-            "或执行 backend/scripts/drill.py 生成演练数据"
-        )
+        print("[monitor] 先跑几次 /api/v1/recommendations，或执行 backend/scripts/drill.py 生成演练数据")
         return 1
 
     records = load_records(path)

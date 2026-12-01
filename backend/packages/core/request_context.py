@@ -21,6 +21,7 @@
 注意：contextvar 是「按协程隔离」的，不要在后台线程里取——uvicorn 是单进程
 多协程，同步路由跑在线程池里时上下文会自动传递，这一点在 FastAPI 中是成立的。
 """
+
 from contextvars import ContextVar, Token
 
 # 默认值 "-"：不在请求里（如启动阶段、脚本里）打日志时，字段仍存在，

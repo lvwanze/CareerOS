@@ -27,6 +27,7 @@
     backend/predictions.jsonl，已在 .gitignore 第 18 行预留（不提交，属运行时产物）。
     演示与验收时删掉重来即可，不影响任何冻结数据。
 """
+
 import json
 import logging
 from datetime import datetime
@@ -60,9 +61,7 @@ def _profile_digest(profile) -> dict:
         "skills": {item.skill_id: item.self_level for item in skills},
         # 证据等级是 ADR-013 三项监控里的第三项；不记的话 monitor.py 永远只能算两项。
         # 未传时记 "none"，与 training.matcher._normalize_evidence 的归一结果一致。
-        "evidence_levels": {
-            item.skill_id: item.evidence_level or "none" for item in skills
-        },
+        "evidence_levels": {item.skill_id: item.evidence_level or "none" for item in skills},
     }
     extra = getattr(profile, "model_extra", None) or {}
     for key in _WEEKLY_HOUR_KEYS:
