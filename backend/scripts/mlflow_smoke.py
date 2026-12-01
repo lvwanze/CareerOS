@@ -24,11 +24,11 @@ Hit@5 / MRR / Top-1 需要一份人工标注的「画像 → 期望职业」标�
 
 用法（仓库根目录）
 ------------------
-    python backend/scripts/mlflow_smoke.py          # 首次会建 backend/mlflow/mlflow.db
-    mlflow ui --backend-store-uri sqlite:///backend/mlflow/mlflow.db
+    python backend/scripts/mlflow_smoke.py          # 首次会建 backend/.mlflow/mlflow.db
+    mlflow ui --backend-store-uri sqlite:///backend/.mlflow/mlflow.db
     # 浏览器打开 http://127.0.0.1:5000 ，实验 careeros-evaluation 下应有 ≥2 个 run
 
-注意：backend/mlflow/ 已在 .gitignore 第 19 行预留，属本地实验目录，不入库。
+注意：backend/.mlflow/ 已在 .gitignore 预留，属本地实验目录，不入库。
 """
 
 from __future__ import annotations

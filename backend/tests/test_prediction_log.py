@@ -34,9 +34,8 @@ import pytest
 from fastapi.testclient import TestClient
 from packages.core.request_context import reset_request_id, set_request_id
 from packages.core.schemas import CareerRecommendation, ProfileInput, SkillGap, SkillInput
-from packages.service.main import app
-
 from packages.service import prediction_log
+from packages.service.main import app
 
 client = TestClient(app)
 

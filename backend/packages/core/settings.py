@@ -117,8 +117,16 @@ class Settings(BaseSettings):
 
     @property
     def mlflow_dir(self) -> Path:
-        """MLflow 本地实验目录（离线评估用，服务侧不接）。已在 .gitignore 预留。"""
-        return self.data_dir.parent / "mlflow"
+        """MLflow 本地实验目录（离线评估用，服务侧不接）。
+
+        为什么目录名以点开头（`.mlflow` 而不是 `mlflow`）：
+            它位于 backend/ 下，而 backend/ 经常被加进 PYTHONPATH（scripts/ci.py 与
+            CI 都这么做）。此时一个叫 `mlflow` 的目录会作为**命名空间包**抢先命中
+            `import mlflow`，把真的 mlflow 包遮住——症状是
+            `AttributeError: module 'mlflow' has no attribute 'set_tracking_uri'`。
+            2026-12-01 实测踩到过。点开头的目录不是合法模块名，从根上避开这个坑。
+        """
+        return self.data_dir.parent / ".mlflow"
 
     @model_validator(mode="after")
     def _reject_unknown_keys(self) -> Settings:

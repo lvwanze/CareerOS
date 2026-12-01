@@ -52,7 +52,7 @@ def test_default_settings_point_to_backend_data():
     assert settings.processed_dir == settings.data_dir / "processed"
     assert settings.reference_dir == settings.data_dir / "reference"
     assert settings.predictions_path == settings.data_dir.parent / "predictions.jsonl"
-    assert settings.mlflow_dir == settings.data_dir.parent / "mlflow"
+    assert settings.mlflow_dir == settings.data_dir.parent / ".mlflow"
     # 默认路径必须真的能用，否则"默认值对"只是字面上的对
     assert (settings.processed_dir / "occupations.csv").is_file()
 

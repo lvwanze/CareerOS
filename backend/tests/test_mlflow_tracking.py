@@ -57,7 +57,7 @@ def test_tracking_uri_is_absolute_sqlite(temp_tracking):
     db_path = Path(uri.removeprefix("sqlite:///"))
     assert db_path.is_absolute()
     assert db_path.parent.is_dir()
-    assert db_path.parent == temp_tracking / "mlflow"
+    assert db_path.parent == temp_tracking / ".mlflow"
 
 
 def test_two_runs_params_and_metrics_are_comparable(temp_tracking):

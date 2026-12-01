@@ -29,7 +29,7 @@ requirements.txt 装、根本没有它。模块顶层 import 会让 `import pack
 ----------------------------------------------
 MLflow 3 已把 file store 标为不推荐（并发写会坏、某些命令报错信息难懂）。
 sqlite 是单文件、零配置、`mlflow ui` 直接能看，本地实验完全够用。
-位置固定 backend/mlflow/mlflow.db（.gitignore 第 19 行已预留 backend/mlflow/，
+位置固定 backend/.mlflow/mlflow.db（.gitignore 已预留 backend/.mlflow/，
 它是本地实验目录，不入库）。
 
 对外入口
@@ -76,7 +76,7 @@ def _import_mlflow() -> Any:
 
 
 def resolve_tracking_uri() -> str:
-    """tracking URI：backend/mlflow/mlflow.db（绝对路径）。
+    """tracking URI：backend/.mlflow/mlflow.db（绝对路径）。
 
     必须是绝对路径：mlflow 对相对的 sqlite 路径按**当前工作目录**展开，
     从 backend/ 起和从仓库根起会落到两个不同的库里，run 看起来"凭空消失"。
@@ -87,7 +87,7 @@ def resolve_tracking_uri() -> str:
 
 
 def _ensure_experiment(mlflow: Any) -> None:
-    """建实验时就把 artifact_location 钉在 backend/mlflow/artifacts 下。
+    """建实验时就把 artifact_location 钉在 backend/.mlflow/artifacts 下。
 
     不钉的后果（2026-12-01 实测踩到）：实验的 artifact_location 默认按**创建时的
     工作目录**算成 `mlruns/<id>`，于是在仓库根跑一次就在仓库根留下一个 mlruns/ 目录，

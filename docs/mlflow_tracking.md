@@ -22,19 +22,19 @@
 # 1) 装开发依赖（mlflow 在 requirements-dev.txt，不在生产清单里）
 ./.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt
 
-# 2) 记 2 个 run（首次会自动建 backend/mlflow/mlflow.db 与实验 careeros-evaluation）
+# 2) 记 2 个 run（首次会自动建 backend/.mlflow/mlflow.db 与实验 careeros-evaluation）
 ./.venv/Scripts/python.exe backend/scripts/mlflow_smoke.py
 
 # 3) 看
 ./.venv/Scripts/python.exe -m mlflow ui \
-  --backend-store-uri sqlite:///backend/mlflow/mlflow.db
+  --backend-store-uri sqlite:///backend/.mlflow/mlflow.db
 # 浏览器打开 http://127.0.0.1:5000 → 实验 careeros-evaluation
 ```
 
 2026-12-01 本机实测（Python 3.13.14 / mlflow 3.18.0）：
 
 ```
-tracking 目标：backend/mlflow/mlflow.db
+tracking 目标：backend/.mlflow/mlflow.db
 数据版本：0.5.0（28 个职业）
 
   profile-single-skill   run_id=8f836ce8…  {'distribution_returned_count': 5.0, 'distribution_top1_score': 0.092, 'distribution_mean_top5_score': 0.0728}
@@ -86,12 +86,12 @@ run_id = log_evaluation_run(
 
 - **param 一律按字符串存**，读回来 `'0.8'` 不是 `0.8`；metric 才是数值。做比较时自己 `float()`。
 - **tracking URI 必须是绝对路径**（`resolve_tracking_uri()` 已经处理好）。相对的 sqlite 路径按**当前工作目录**展开，从 `backend/` 起和从仓库根起会落到两个不同的库，症状是"我刚记的 run 不见了"。
-- **artifact_location 在建实验时就钉死**在 `backend/mlflow/artifacts`。不钉的话默认按建实验时的工作目录算成 `mlruns/<id>`，会在仓库里长出一个谁都不敢删的目录。
+- **artifact_location 在建实验时就钉死**在 `backend/.mlflow/artifacts`。不钉的话默认按建实验时的工作目录算成 `mlruns/<id>`，会在仓库里长出一个谁都不敢删的目录。
 - **不写 artifact 也能用**：本项目的 run 只记 params/metrics，没有模型文件要存。
 
 ## 5. 边界与待办
 
 - 真实指标：等 M2 第 5 条 `evaluation.py` + 20 例标注集；届时用第 4 节的片段接入，本模块不改。
 - CI：`.github/workflows/ci.yml` 只装 `requirements.txt`，所以 `test_mlflow_tracking.py` 的三条用例在 CI 里 skip。这是设计如此（不在 CI 里装几十 MB 的实验框架），本地装了 mlflow 就必须真跑。
-- `backend/mlflow/` 与仓库根的 `mlruns/` 都已进 `.gitignore`，属本地实验目录，不入库。
+- `backend/.mlflow/` 与仓库根的 `mlruns/` 都已进 `.gitignore`，属本地实验目录，不入库。
 - 答辩口径：不能说"我们用 MLflow 做了模型追踪"，准确说法是"**离线评估的模型谱系可追溯到 run**，服务侧不接追踪"。

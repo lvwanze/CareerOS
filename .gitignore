@@ -24,9 +24,9 @@ backend/models/*.tmp
 build/
 dist/
 # MLflow 本地实验目录（离线评估的 run 存这里）。2026-12-01 起 artifact_location
-# 由 training/tracking.py 钉死在 backend/mlflow/artifacts，正常情况下不会再生成
+# 由 training/tracking.py 钉死在 backend/.mlflow/artifacts，正常情况下不会再生成
 # 仓库根的 mlruns/；下一行是兜底：谁用默认参数跑了一次 mlflow，也不会误提交。
-backend/mlflow/
+backend/.mlflow/
 mlruns/
 .pytest_cache/
 .mypy_cache/
