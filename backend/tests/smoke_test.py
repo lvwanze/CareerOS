@@ -6,6 +6,7 @@
 
 不做 pytest 依赖，直接跑，失败即抛 AssertionError。
 """
+
 import sys
 from pathlib import Path
 
@@ -23,18 +24,18 @@ from packages.training.matcher import (  # noqa: E402
 PROFILE_HIGH = {
     "user_id": "user_high",
     "skills": [
-        {"skill_id": "SKILL-ONET-2.B.3.e", "self_level": 4, "evidence_level": "project"},   # Programming
-        {"skill_id": "SKILL-ONET-2.A.1.e", "self_level": 4, "evidence_level": "project"},   # Mathematics
-        {"skill_id": "SKILL-ONET-2.A.2.a", "self_level": 3, "evidence_level": "course"},    # Critical Thinking
-        {"skill_id": "SKILL-ONET-2.B.4.g", "self_level": 3, "evidence_level": "course"},    # Systems Analysis
-        {"skill_id": "SKILL-ONET-2.B.4.h", "self_level": 3, "evidence_level": "course"},    # Systems Evaluation
-        {"skill_id": "SKILL-ONET-2.B.2.i", "self_level": 3, "evidence_level": "project"},   # Complex Problem Solving
-        {"skill_id": "SKILL-ONET-2.B.3.b", "self_level": 3, "evidence_level": "project"},   # Technology Design
-        {"skill_id": "SKILL-ONET-2.B.3.a", "self_level": 2, "evidence_level": "course"},    # Operations Analysis
-        {"skill_id": "SKILL-ONET-2.B.4.e", "self_level": 2, "evidence_level": "course"},    # Judgment and Decision Making
-        {"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 3, "evidence_level": "course"},    # Reading Comprehension
-        {"skill_id": "SKILL-ONET-2.A.2.b", "self_level": 3, "evidence_level": "self"},      # Active Learning
-        {"skill_id": "SKILL-ONET-2.B.5.a", "self_level": 3, "evidence_level": "self"},      # Time Management
+        {"skill_id": "SKILL-ONET-2.B.3.e", "self_level": 4, "evidence_level": "project"},  # Programming
+        {"skill_id": "SKILL-ONET-2.A.1.e", "self_level": 4, "evidence_level": "project"},  # Mathematics
+        {"skill_id": "SKILL-ONET-2.A.2.a", "self_level": 3, "evidence_level": "course"},  # Critical Thinking
+        {"skill_id": "SKILL-ONET-2.B.4.g", "self_level": 3, "evidence_level": "course"},  # Systems Analysis
+        {"skill_id": "SKILL-ONET-2.B.4.h", "self_level": 3, "evidence_level": "course"},  # Systems Evaluation
+        {"skill_id": "SKILL-ONET-2.B.2.i", "self_level": 3, "evidence_level": "project"},  # Complex Problem Solving
+        {"skill_id": "SKILL-ONET-2.B.3.b", "self_level": 3, "evidence_level": "project"},  # Technology Design
+        {"skill_id": "SKILL-ONET-2.B.3.a", "self_level": 2, "evidence_level": "course"},  # Operations Analysis
+        {"skill_id": "SKILL-ONET-2.B.4.e", "self_level": 2, "evidence_level": "course"},  # Judgment and Decision Making
+        {"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 3, "evidence_level": "course"},  # Reading Comprehension
+        {"skill_id": "SKILL-ONET-2.A.2.b", "self_level": 3, "evidence_level": "self"},  # Active Learning
+        {"skill_id": "SKILL-ONET-2.B.5.a", "self_level": 3, "evidence_level": "self"},  # Time Management
     ],
 }
 
@@ -42,11 +43,11 @@ PROFILE_HIGH = {
 PROFILE_LOW = {
     "user_id": "user_low",
     "skills": [
-        {"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2, "evidence_level": "course"},    # Reading Comprehension
-        {"skill_id": "SKILL-ONET-2.A.1.d", "self_level": 2, "evidence_level": "none"},      # Speaking
-        {"skill_id": "SKILL-ONET-2.A.1.c", "self_level": 2, "evidence_level": "course"},    # Writing
-        {"skill_id": "SKILL-ONET-2.A.1.b", "self_level": 2, "evidence_level": "self"},      # Active Listening
-        {"skill_id": "SKILL-ONET-2.B.5.a", "self_level": 2, "evidence_level": "self"},      # Time Management
+        {"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2, "evidence_level": "course"},  # Reading Comprehension
+        {"skill_id": "SKILL-ONET-2.A.1.d", "self_level": 2, "evidence_level": "none"},  # Speaking
+        {"skill_id": "SKILL-ONET-2.A.1.c", "self_level": 2, "evidence_level": "course"},  # Writing
+        {"skill_id": "SKILL-ONET-2.A.1.b", "self_level": 2, "evidence_level": "self"},  # Active Listening
+        {"skill_id": "SKILL-ONET-2.B.5.a", "self_level": 2, "evidence_level": "self"},  # Time Management
     ],
 }
 
@@ -65,18 +66,18 @@ GAP_FIELDS = {"skill_id", "current_level", "required_level", "gap", "status"}
 # 数据或算法变更导致分数漂移时，这里必须同步更新并说明原因。
 TOLERANCE = 0.01
 EXPECTED_HIGH = [
-    ("OCC-ONET-15-1252.00", 0.751),   # Software Developers
-    ("OCC-ONET-15-2051.00", 0.714),   # Data Scientists
-    ("OCC-ONET-15-1255.00", 0.705),   # Web and Digital Interface Designers
-    ("OCC-ONET-15-1243.00", 0.647),   # Database Architects
-    ("OCC-ONET-15-2099.01", 0.631),   # Bioinformatics Technicians
+    ("OCC-ONET-15-1252.00", 0.751),  # Software Developers
+    ("OCC-ONET-15-2051.00", 0.714),  # Data Scientists
+    ("OCC-ONET-15-1255.00", 0.705),  # Web and Digital Interface Designers
+    ("OCC-ONET-15-1243.00", 0.647),  # Database Architects
+    ("OCC-ONET-15-2099.01", 0.631),  # Bioinformatics Technicians
 ]
 EXPECTED_LOW = [
-    ("OCC-ONET-15-1255.00", 0.383),   # Web and Digital Interface Designers
-    ("OCC-ONET-15-2051.00", 0.334),   # Data Scientists
-    ("OCC-ONET-15-1212.00", 0.312),   # Information Security Analysts
-    ("OCC-ONET-15-2051.01", 0.307),   # Business Intelligence Analysts
-    ("OCC-ONET-15-2099.01", 0.297),   # Bioinformatics Technicians
+    ("OCC-ONET-15-1255.00", 0.383),  # Web and Digital Interface Designers
+    ("OCC-ONET-15-2051.00", 0.334),  # Data Scientists
+    ("OCC-ONET-15-1212.00", 0.312),  # Information Security Analysts
+    ("OCC-ONET-15-2051.01", 0.307),  # Business Intelligence Analysts
+    ("OCC-ONET-15-2099.01", 0.297),  # Bioinformatics Technicians
 ]
 
 
@@ -138,21 +139,17 @@ def main():
     scores_high = [x["match_score"] for x in high]
     assert scores_high == sorted(scores_high, reverse=True), "未按分数降序"
     again = recommend(PROFILE_HIGH, top_k=5)
-    assert [x["occupation_id"] for x in again] == [x["occupation_id"] for x in high], \
-        "同一输入两次推荐结果不一致"
+    assert [x["occupation_id"] for x in again] == [x["occupation_id"] for x in high], "同一输入两次推荐结果不一致"
     print(f"   降序正确、两次调用完全一致  ✓")
 
     print("=" * 72)
     print("6. D4 回归基线（容差 ±%.2f）" % TOLERANCE)
     for label, actual, expected in (("高匹配", high, EXPECTED_HIGH), ("低匹配", low, EXPECTED_LOW)):
         for got, (exp_id, exp_score) in zip(actual, expected):
-            assert got["occupation_id"] == exp_id, (
-                f"{label}职业顺序变了：期望 {exp_id}，实际 {got['occupation_id']}"
-            )
+            assert got["occupation_id"] == exp_id, f"{label}职业顺序变了：期望 {exp_id}，实际 {got['occupation_id']}"
             delta = abs(got["match_score"] - exp_score)
             assert delta <= TOLERANCE, (
-                f"{label} {exp_id} 分数漂移：期望 {exp_score}，实际 {got['match_score']}，"
-                f"差 {delta:.3f} 超出容差"
+                f"{label} {exp_id} 分数漂移：期望 {exp_score}，实际 {got['match_score']}，差 {delta:.3f} 超出容差"
             )
         print(f"   {label}：5 项职业与分数全部落在容差内  ✓")
 
@@ -162,14 +159,11 @@ def main():
 
     for item in high + low:
         assert type(item["match_score"]) is float, (
-            f"match_score 不是 Python float 而是 {type(item['match_score'])}，"
-            f"JSON 序列化会抛 TypeError"
+            f"match_score 不是 Python float 而是 {type(item['match_score'])}，JSON 序列化会抛 TypeError"
         )
         for gap in item["skill_gaps"]:
             for key in ("current_level", "required_level", "gap"):
-                assert type(gap[key]) is int, (
-                    f"skill_gaps.{key} 不是 Python int 而是 {type(gap[key])}"
-                )
+                assert type(gap[key]) is int, f"skill_gaps.{key} 不是 Python int 而是 {type(gap[key])}"
     _json.dumps(high)  # 不能抛 TypeError
     print("   match_score=float、等级字段=int、json.dumps 通过  ✓")
 
@@ -185,7 +179,7 @@ def main():
         ("NONE", "needs_verification"),
         ("None", "needs_verification"),
         (" non ", "needs_verification"),
-        ("projct", "needs_verification"),   # 拼错的枚举值不能算作有证据
+        ("projct", "needs_verification"),  # 拼错的枚举值不能算作有证据
         ("xxx", "needs_verification"),
         ("project", "mastered"),
         ("  Project  ", "mastered"),
@@ -210,8 +204,7 @@ def main():
     assert len(dedup) < 28, "去重没有生效"
     assert len(dedup) >= 5, "去重后不足以凑满 top_k=5"
     five = recommend(PROFILE_HIGH, top_k=5, diversity_theta=0.90)
-    assert [x["occupation_id"] for x in five] == [x["occupation_id"] for x in high], \
-        "默认 theta 下结果应与不传参一致"
+    assert [x["occupation_id"] for x in five] == [x["occupation_id"] for x in high], "默认 theta 下结果应与不传参一致"
     print("   阈值生效、关闭去重可恢复 28 条、默认行为未变  ✓")
 
     print("=" * 72)

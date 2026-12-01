@@ -10,6 +10,7 @@
 
 重点不是「返 200」，而是「数据不在时必须返 503」—— 这条不测，探针就只是个摆设。
 """
+
 import pytest
 from fastapi.testclient import TestClient
 

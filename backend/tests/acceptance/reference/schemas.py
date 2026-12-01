@@ -30,6 +30,7 @@ def error_locations(exc: ValidationError):
 
 # ---------- UserProfile 用户画像 ----------
 
+
 class LearningStage(BaseModel):
     education_level: str
     major: str
@@ -71,6 +72,7 @@ class UserProfile(BaseModel):
 
 # ---------- 知识库模型 ----------
 
+
 class Skill(BaseModel):
     skill_id: str
     name: str
@@ -97,6 +99,7 @@ class OccupationSkill(BaseModel):
 
 
 # ---------- 输出模型 ----------
+
 
 class Recommendation(BaseModel):
     occupation_id: str

@@ -47,16 +47,38 @@ OUT = ROOT / "data" / "processed"
 
 # 职业白名单（代旭 B6：23 个 15- 计算机数学类 + 5 个 13- 商业金融分析类，全部经核查有完整 IM/LV 评分）
 OCCUPATION_CODES = [
-    "15-1211.00", "15-1212.00", "15-1221.00", "15-1231.00", "15-1232.00",
-    "15-1241.00", "15-1242.00", "15-1243.00", "15-1244.00", "15-1251.00",
-    "15-1252.00", "15-1253.00", "15-1254.00", "15-1255.00", "15-1299.04",
-    "15-1299.07", "15-1299.08", "15-2011.00", "15-2031.00", "15-2041.00",
-    "15-2051.00", "15-2051.01", "15-2099.01",
-    "13-1082.00", "13-1111.00", "13-1161.00", "13-2031.00", "13-2099.01",
+    "15-1211.00",
+    "15-1212.00",
+    "15-1221.00",
+    "15-1231.00",
+    "15-1232.00",
+    "15-1241.00",
+    "15-1242.00",
+    "15-1243.00",
+    "15-1244.00",
+    "15-1251.00",
+    "15-1252.00",
+    "15-1253.00",
+    "15-1254.00",
+    "15-1255.00",
+    "15-1299.04",
+    "15-1299.07",
+    "15-1299.08",
+    "15-2011.00",
+    "15-2031.00",
+    "15-2041.00",
+    "15-2051.00",
+    "15-2051.01",
+    "15-2099.01",
+    "13-1082.00",
+    "13-1111.00",
+    "13-1161.00",
+    "13-2031.00",
+    "13-2099.01",
 ]
 
-IM_THRESHOLD = 3.0          # 数据层入表阈值（原始 IM 尺度 1~5）
-LV_TO_LEVEL = lambda lv: round(float(lv) * 4 / 7)   # 0~7 → 0~4
+IM_THRESHOLD = 3.0  # 数据层入表阈值（原始 IM 尺度 1~5）
+LV_TO_LEVEL = lambda lv: round(float(lv) * 4 / 7)  # 0~7 → 0~4
 OCC_PREFIX = "OCC-ONET-"
 SKILL_PREFIX = "SKILL-ONET-"
 
@@ -95,14 +117,16 @@ def main():
         if not r:
             continue
         category = "Computer and Mathematical" if code.startswith("15-") else "Business and Financial Operations"
-        occ_rows.append({
-            "occupation_id": OCC_PREFIX + code,
-            "name": r["Title"],
-            "description": r["Description"],
-            "category": category,
-            "source": "ONET",
-            "source_id": code,
-        })
+        occ_rows.append(
+            {
+                "occupation_id": OCC_PREFIX + code,
+                "name": r["Title"],
+                "description": r["Description"],
+                "category": category,
+                "source": "ONET",
+                "source_id": code,
+            }
+        )
     kept_occ = {r["occupation_id"] for r in occ_rows}
 
     # 步骤 2 + 3：技能表（两来源合并 + 按 skill_id 去重 + 统一 ID）
@@ -116,21 +140,22 @@ def main():
             if sid in seen_skills:
                 continue
             seen_skills[sid] = True
-            skill_rows.append({
-                "skill_id": sid,
-                "name": r["Element Name"],
-                "category": cat,                       # essential / transferable（代旭 B7）
-                "description": "",                     # O*NET 无技能描述，契约非必填 → 留空字符串
-                "source": "ONET",
-                "source_id": eid,
-            })
+            skill_rows.append(
+                {
+                    "skill_id": sid,
+                    "name": r["Element Name"],
+                    "category": cat,  # essential / transferable（代旭 B7）
+                    "description": "",  # O*NET 无技能描述，契约非必填 → 留空字符串
+                    "source": "ONET",
+                    "source_id": eid,
+                }
+            )
 
     # 步骤 3 + 4：关联表（透视 IM/LV + 阈值过滤 + 换算 + 去孤立）
-    scores = {}   # (occ_code, element_id) -> {"IM":..., "LV":...}
+    scores = {}  # (occ_code, element_id) -> {"IM":..., "LV":...}
     for fn, _ in skill_files:
         for r in read_csv(RAW / fn):
-            code, eid, scale, val = (r["O*NET-SOC Code"], r["Element ID"],
-                                     r["Scale ID"], r["Data Value"])
+            code, eid, scale, val = (r["O*NET-SOC Code"], r["Element ID"], r["Scale ID"], r["Data Value"])
             if code not in OCCUPATION_CODES or not val:
                 continue
             scores.setdefault((code, eid), {})[scale] = float(val)
@@ -138,18 +163,20 @@ def main():
     rel_rows = []
     for (code, eid), sc in scores.items():
         if "IM" not in sc or "LV" not in sc:
-            continue                                   # 长表：只保留双评分齐全的组合
+            continue  # 长表：只保留双评分齐全的组合
         if sc["IM"] < IM_THRESHOLD:
-            continue                                   # IM >= 3.0 才入表
+            continue  # IM >= 3.0 才入表
         oid, sid = OCC_PREFIX + code, SKILL_PREFIX + eid
         if oid not in kept_occ or sid not in seen_skills:
-            continue                                   # 去孤立 ID
-        rel_rows.append({
-            "occupation_id": oid,
-            "skill_id": sid,
-            "importance": f"{sc['IM']:.2f}",           # 原始 IM(1~5)，不做归一化
-            "required_level": LV_TO_LEVEL(sc["LV"]),   # 0~4 整数
-        })
+            continue  # 去孤立 ID
+        rel_rows.append(
+            {
+                "occupation_id": oid,
+                "skill_id": sid,
+                "importance": f"{sc['IM']:.2f}",  # 原始 IM(1~5)，不做归一化
+                "required_level": LV_TO_LEVEL(sc["LV"]),  # 0~4 整数
+            }
+        )
 
     # 步骤 5：输出三张表
     write_csv(OUT / "occupations.csv", OCC_FIELDS, occ_rows)
@@ -157,8 +184,10 @@ def main():
     write_csv(OUT / "occupation_skills.csv", REL_FIELDS, rel_rows)
 
     print(f"生成完成：occupations={len(occ_rows)}, skills={len(skill_rows)}, relations={len(rel_rows)}")
-    print(f"importance 范围: {min(float(r['importance']) for r in rel_rows):.2f} ~ "
-          f"{max(float(r['importance']) for r in rel_rows):.2f} (原始 IM 1~5)")
+    print(
+        f"importance 范围: {min(float(r['importance']) for r in rel_rows):.2f} ~ "
+        f"{max(float(r['importance']) for r in rel_rows):.2f} (原始 IM 1~5)"
+    )
     print(f"required_level 分布: {sorted(set(r['required_level'] for r in rel_rows))}")
 
 

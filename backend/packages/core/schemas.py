@@ -13,9 +13,7 @@ class ApiResponse(BaseModel):
     request_id: str = Field(
         # 优先取中间件写进 contextvar 的 id，保证「响应体、响应头、日志」三处一致；
         # 脱离请求上下文（脚本里直接构造、单元测试）时回退为随机生成，行为不变。
-        default_factory=lambda: current_request_id()
-        if current_request_id() != "-"
-        else f"req_{uuid.uuid4().hex[:8]}",
+        default_factory=lambda: current_request_id() if current_request_id() != "-" else f"req_{uuid.uuid4().hex[:8]}",
         description="请求唯一标识",
     )
 
@@ -28,8 +26,7 @@ class SkillGap(BaseModel):
     gap: int = Field(..., description="技能差距值")
     importance: Optional[float] = Field(None, description="技能重要性分数（原始O*NET IM值）")
     status: Literal["mastered", "needs_improvement", "needs_verification"] = Field(
-        ...,
-        description="技能状态：已掌握/需提升/需验证"
+        ..., description="技能状态：已掌握/需提升/需验证"
     )
     current_level: int = Field(..., ge=0, le=4, description="用户当前水平(0-4)")
     required_level: int = Field(..., ge=0, le=4, description="职业要求水平(0-4)")
@@ -67,9 +64,7 @@ class CareerRecommendation(BaseModel):
 class RecommendResponseData(BaseModel):
     user_id: str = Field(..., description="用户唯一标识")
     model_version: str = Field(..., description="使用的模型版本号")
-    recommendations: List[CareerRecommendation] = Field(
-        ..., max_length=5, description="推荐的职业方向列表(最多5个)"
-    )
+    recommendations: List[CareerRecommendation] = Field(..., max_length=5, description="推荐的职业方向列表(最多5个)")
 
 
 class DevelopmentNode(BaseModel):
@@ -123,13 +118,9 @@ class SkillInput(BaseModel):
         le=4,
         description="用户自评等级(0-4)，字段缺失按 0 处理；不接受字符串/浮点/布尔",
     )
-    evidence_level: Optional[
-        Literal["none", "self", "course", "project", "work", "certificate", "test"]
-    ] = Field(
+    evidence_level: Optional[Literal["none", "self", "course", "project", "work", "certificate", "test"]] = Field(
         None,
-        description=(
-            "能力证据类型，7 值枚举；不传走默认 self，显式传非法值返回 422"
-        ),
+        description=("能力证据类型，7 值枚举；不传走默认 self，显式传非法值返回 422"),
     )
 
 
@@ -157,9 +148,7 @@ class ProfileInput(BaseModel):
 
     user_id: Optional[str] = Field(None, description="用户ID")
     skills: List[SkillInput] = Field(default_factory=list, description="技能自评列表")
-    career_goals: Optional[CareerGoalsInput] = Field(
-        None, description="职业目标；target_occupations 命中时该职业置顶"
-    )
+    career_goals: Optional[CareerGoalsInput] = Field(None, description="职业目标；target_occupations 命中时该职业置顶")
 
 
 class RecommendationRequest(BaseModel):
@@ -183,9 +172,7 @@ class TreeNode(BaseModel):
 
     node_id: str = Field(..., description="节点唯一ID")
     parent_id: Optional[str] = Field(None, description="父节点ID；根节点为 null")
-    node_type: Literal["occupation", "category", "skill"] = Field(
-        ..., description="节点类型：职业根/技能类别/技能"
-    )
+    node_type: Literal["occupation", "category", "skill"] = Field(..., description="节点类型：职业根/技能类别/技能")
     level: int = Field(..., ge=0, le=2, description="层级：0 根、1 类别、2 技能")
     order: int = Field(..., ge=0, description="同一父节点下的排序，从 1 连续递增；根为 0")
     skill_id: Optional[str] = Field(None, description="技能唯一ID；根与类别节点为 null")
@@ -195,18 +182,10 @@ class TreeNode(BaseModel):
     status: Literal["not_started", "in_progress", "mastered"] = Field(
         ..., description="节点状态：未开始/进行中/已掌握（本接口统一 not_started，进度在前端）"
     )
-    priority: int = Field(
-        ..., ge=0, description="全树学习顺序，从 1 递增；根与类别节点为 0"
-    )
-    category: Optional[str] = Field(
-        None, description="技能类别：essential / transferable；根节点为职业类别"
-    )
-    required_level: Optional[int] = Field(
-        None, ge=0, le=4, description="职业要求等级(0-4)；非技能节点为 null"
-    )
-    importance: Optional[float] = Field(
-        None, ge=1, le=5, description="O*NET 原始 IM 重要程度(1-5)；非技能节点为 null"
-    )
+    priority: int = Field(..., ge=0, description="全树学习顺序，从 1 递增；根与类别节点为 0")
+    category: Optional[str] = Field(None, description="技能类别：essential / transferable；根节点为职业类别")
+    required_level: Optional[int] = Field(None, ge=0, le=4, description="职业要求等级(0-4)；非技能节点为 null")
+    importance: Optional[float] = Field(None, ge=1, le=5, description="O*NET 原始 IM 重要程度(1-5)；非技能节点为 null")
 
 
 # 发展路径响应业务数据
@@ -229,15 +208,11 @@ class CareerTreeResponse(ApiResponse):
 class LearningAdviceRequest(BaseModel):
     occupation_id: str = Field(..., min_length=1, description="职业唯一ID")
     skill_id: str = Field(..., min_length=1, description="技能唯一ID")
-    current_level: StrictInt = Field(
-        0, ge=0, le=4, description="用户当前自评等级；未自评按 0"
+    current_level: StrictInt = Field(0, ge=0, le=4, description="用户当前自评等级；未自评按 0")
+    required_level: StrictInt = Field(..., ge=0, le=4, description="该职业对该技能的要求等级")
+    evidence_level: Optional[Literal["none", "self", "course", "project", "work", "certificate", "test"]] = Field(
+        None, description="当前证据状态；不传按 self 处理"
     )
-    required_level: StrictInt = Field(
-        ..., ge=0, le=4, description="该职业对该技能的要求等级"
-    )
-    evidence_level: Optional[
-        Literal["none", "self", "course", "project", "work", "certificate", "test"]
-    ] = Field(None, description="当前证据状态；不传按 self 处理")
 
 
 # 学习建议响应数据
@@ -253,9 +228,7 @@ class LearningAdviceData(BaseModel):
 class ProgressLogEntry(BaseModel):
     date: str = Field(..., min_length=10, max_length=10, description="记录日期 yyyy-mm-dd")
     minutes: StrictInt = Field(..., ge=0, le=1440, description="本次学习时长（分钟）")
-    activity: str = Field(
-        ..., min_length=1, max_length=40, description="学习形式，如 课程学习/动手练习/项目实践"
-    )
+    activity: str = Field(..., min_length=1, max_length=40, description="学习形式，如 课程学习/动手练习/项目实践")
     note: Optional[str] = Field(None, max_length=500, description="备注（可选）")
 
 
@@ -263,18 +236,10 @@ class ProgressLogEntry(BaseModel):
 class ProgressReviewRequest(BaseModel):
     occupation_id: str = Field(..., min_length=1, description="职业唯一ID")
     skill_id: str = Field(..., min_length=1, description="技能唯一ID")
-    current_level: StrictInt = Field(
-        0, ge=0, le=4, description="用户当前自评等级；未自评按 0"
-    )
-    required_level: StrictInt = Field(
-        ..., ge=0, le=4, description="该职业对该技能的要求等级"
-    )
-    week_start: str = Field(
-        ..., min_length=10, max_length=10, description="本周周一日期 yyyy-mm-dd"
-    )
-    entries: List[ProgressLogEntry] = Field(
-        default_factory=list, max_length=100, description="本周学习记录（可为空）"
-    )
+    current_level: StrictInt = Field(0, ge=0, le=4, description="用户当前自评等级；未自评按 0")
+    required_level: StrictInt = Field(..., ge=0, le=4, description="该职业对该技能的要求等级")
+    week_start: str = Field(..., min_length=10, max_length=10, description="本周周一日期 yyyy-mm-dd")
+    entries: List[ProgressLogEntry] = Field(default_factory=list, max_length=100, description="本周学习记录（可为空）")
 
 
 # 每周进步回顾响应数据
