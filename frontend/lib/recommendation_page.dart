@@ -2,6 +2,7 @@
 
 import 'career_navigation.dart';
 import 'career_profile.dart';
+import 'models/evidence_level.dart';
 import 'models/recommendation.dart';
 import 'services/api_service.dart';
 import 'services/profile_storage.dart';
@@ -123,11 +124,15 @@ class _RecommendationPageState extends State<RecommendationPage> {
 									color: Theme.of(context).colorScheme.onSurfaceVariant,
 									height: 1.5),
 						),
-						const SizedBox(height: 20),
+						const SizedBox(height: 16),
+						_ProfileSnapshot(profile: widget.profile),
+						const SizedBox(height: 8),
 						...result.recommendations.asMap().entries.map((entry) =>
 								_RecommendationCard(
 									index: entry.key,
 									item: entry.value,
+									isTarget: widget.profile.occupationId ==
+											entry.value.occupationId,
 									saved: _saved.contains(entry.value.occupationId),
 									onSaveChanged: (saved) =>
 											_toggleSaved(entry.value.occupationId, saved),
@@ -144,6 +149,7 @@ class _RecommendationCard extends StatelessWidget {
 	const _RecommendationCard({
 		required this.index,
 		required this.item,
+		required this.isTarget,
 		required this.saved,
 		required this.onSaveChanged,
 		required this.onOpenPath,
@@ -151,6 +157,9 @@ class _RecommendationCard extends StatelessWidget {
 
 	final int index;
 	final CareerRecommendation item;
+
+	/// 该项是否填报时选中的目标方向（后端已将其置顶并附「目标方向」理由）。
+	final bool isTarget;
 	final bool saved;
 	final ValueChanged<bool> onSaveChanged;
 	final VoidCallback onOpenPath;
@@ -193,6 +202,27 @@ class _RecommendationCard extends StatelessWidget {
 											fontSize: 17, fontWeight: FontWeight.w700),
 								),
 								Text(item.occupationName, style: TextStyle(color: muted)),
+								if (isTarget) ...[
+									const SizedBox(height: 6),
+									Container(
+										padding: const EdgeInsets.symmetric(
+												horizontal: 8, vertical: 3),
+										decoration: BoxDecoration(
+											color: Theme.of(context).colorScheme.primaryContainer,
+											borderRadius: BorderRadius.circular(999),
+										),
+										child: Text(
+											'你的目标方向',
+											style: TextStyle(
+												fontSize: 12,
+												fontWeight: FontWeight.w600,
+												color: Theme.of(context)
+														.colorScheme
+														.onPrimaryContainer,
+											),
+										),
+									),
+								],
 							]),
 						),
 						IconButton(
@@ -296,6 +326,74 @@ class _NoSkillsHint extends StatelessWidget {
 						label: const Text('去填报画像'),
 					),
 				]),
+			),
+		);
+	}
+}
+
+/// 「画像速读」：把本机画像里的个人上下文与技能分布整理成一眼能读的摘要。
+/// 数据全部来自本机，不额外请求后端；匹配分仍只由后端按技能自评计算，
+/// 这里如实说明，避免把展示层解读包装成算法加权。
+class _ProfileSnapshot extends StatelessWidget {
+	const _ProfileSnapshot({required this.profile});
+
+	final CareerProfile profile;
+
+	@override
+	Widget build(BuildContext context) {
+		final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+		final skills = profile.skills;
+		final average = skills.isEmpty
+				? 0.0
+				: skills.fold<int>(0, (sum, skill) => sum + skill.selfLevel) / skills.length;
+		final evidenced = skills
+				.where((skill) => !const {'none', 'self'}.contains(skill.evidenceLevel))
+				.length;
+		final evidenceCounts = <String, int>{};
+		for (final skill in skills) {
+			evidenceCounts.update(skill.evidenceLevel, (value) => value + 1,
+					ifAbsent: () => 1);
+		}
+		final strongest = [...skills]..sort((a, b) => b.selfLevel.compareTo(a.selfLevel));
+
+		return Card(
+			margin: const EdgeInsets.only(bottom: 12),
+			child: Padding(
+				padding: const EdgeInsets.all(16),
+				child: Column(
+					crossAxisAlignment: CrossAxisAlignment.start,
+					children: [
+						const Text('你的画像速读',
+								style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+						const SizedBox(height: 6),
+						Text(
+							'目标方向：${profile.targetRole} · 起点：${profile.experience} · '
+							'每周可投入 ${profile.weeklyHours} 小时',
+							style: const TextStyle(height: 1.5),
+						),
+						const SizedBox(height: 4),
+						Text(
+							'已填报 ${skills.length} 项技能，平均自评 ${average.toStringAsFixed(1)} 级，'
+							'$evidenced 项带可验证证据（课程/项目/工作/证书/测试）。',
+							style: const TextStyle(height: 1.5),
+						),
+						if (skills.isNotEmpty) ...<Widget>[
+							const SizedBox(height: 4),
+							Text(
+								'证据构成：${evidenceCounts.entries.map((entry) => '${EvidenceLevel.labelOf(entry.key)} ${entry.value}').join(' · ')}；'
+								'自评最高：${strongest.first.name}（${strongest.first.selfLevel} 级 '
+								'${SkillLevel.labelOf(strongest.first.selfLevel)}）。',
+								style: const TextStyle(height: 1.5),
+							),
+						],
+						const SizedBox(height: 8),
+						Text(
+							'匹配分只按技能自评计算（可解释、可复现）；画像与学习记录长期保存在本机，'
+							'发展树里的自评更新、学习记录与每周总结会持续跟进你的进度。',
+							style: TextStyle(fontSize: 12, height: 1.5, color: muted),
+						),
+					],
+				),
 			),
 		);
 	}

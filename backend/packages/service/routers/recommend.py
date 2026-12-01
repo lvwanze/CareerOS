@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from packages.core.schemas import (
 	ApiResponse,
+	CareerRecommendation,
 	DevelopmentNode,
 	DevelopmentPath,
 	ProfileInput,
@@ -108,6 +109,82 @@ def _reject_empty_skills(profile: ProfileInput) -> JSONResponse | None:
 	)
 
 
+TARGET_OCCUPATION_REASON = "目标方向：这是你在填报时选择的职业"
+
+
+def _target_occupation_ids(profile: ProfileInput) -> list[str]:
+	"""画像里用户显式选择的职业方向（契约 §3.1 career_goals.target_occupations）。
+
+	未知 ID 不报错：目标职业表达的是偏好而非查询条件，匹配不到时
+	自然不出现在结果里，不影响其余推荐。
+	"""
+	goals = profile.career_goals
+	if goals is None:
+		return []
+	seen: set[str] = set()
+	ids: list[str] = []
+	for occupation_id in goals.target_occupations:
+		if occupation_id and occupation_id not in seen:
+			seen.add(occupation_id)
+			ids.append(occupation_id)
+	return ids
+
+
+def _prioritize_target_occupations(
+	profile: ProfileInput,
+	user_skills: dict,
+	occupation_requirements: list[dict],
+	recommendations: list[CareerRecommendation],
+) -> list[CareerRecommendation]:
+	"""目标职业置顶：算分与去重逻辑不变，只调整展示顺序。
+
+	命中规则：
+	1. 目标职业已在 Top-5 里 → 提到最前，理由加「目标方向」；
+	2. 不在 → 用全量结果找回（28 个职业的分数本来都算过），重排后再截 5；
+	3. 全量里也没有 → 它被 Jaccard 去重剔除（阈值 0.90，当前数据存在一对
+	   相似度 0.94 的职业）。用户显式选择的职业不参与去重竞争，
+	   关掉去重补算一次，只取回目标本身。
+
+	match_score 公式与数值一律不动，答辩时「分数可复算」的口径保持成立。
+	"""
+	target_ids = _target_occupation_ids(profile)
+	if not target_ids:
+		return recommendations
+	target_set = set(target_ids)
+
+	pool = recommendations
+	if not target_set.issubset({item.occupation_id for item in pool}):
+		pool = generate_recommendations(
+			user_skills, occupation_requirements, limit=len(occupation_requirements)
+		)
+	missing = target_set - {item.occupation_id for item in pool}
+	if missing:
+		relaxed = generate_recommendations(
+			user_skills,
+			occupation_requirements,
+			limit=len(occupation_requirements),
+			diversity_theta=1.0,
+		)
+		pool = pool + [item for item in relaxed if item.occupation_id in missing]
+
+	by_id: dict[str, CareerRecommendation] = {}
+	for item in pool:
+		by_id.setdefault(item.occupation_id, item)
+	targets: list[CareerRecommendation] = []
+	for occupation_id in target_ids:
+		item = by_id.get(occupation_id)
+		if item is None:
+			continue
+		if TARGET_OCCUPATION_REASON not in item.recommendation_reasons:
+			item.recommendation_reasons.insert(0, TARGET_OCCUPATION_REASON)
+		targets.append(item)
+	if not targets:
+		return recommendations
+	rest = [item for item in pool if item.occupation_id not in target_set]
+	# 契约要求 recommendations 最多 5 条（schemas.RecommendationsResponseData）
+	return (targets + rest)[:5]
+
+
 @router.post("/recommendations", response_model=RecommendationsResponse)
 async def recommend(request: RecommendationRequest):
 	profile = request.profile
@@ -126,7 +203,11 @@ async def recommend(request: RecommendationRequest):
 		}
 		for item in profile.skills
 	}
-	recommendations = generate_recommendations(user_skills, _load_occupation_requirements())
+	occupation_requirements = _load_occupation_requirements()
+	recommendations = generate_recommendations(user_skills, occupation_requirements)
+	recommendations = _prioritize_target_occupations(
+		profile, user_skills, occupation_requirements, recommendations
+	)
 	development_paths = []
 	for recommendation in recommendations:
 		gaps = [gap for gap in recommendation.skill_gaps if gap.gap > 0]

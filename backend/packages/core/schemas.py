@@ -133,13 +133,33 @@ class SkillInput(BaseModel):
     )
 
 
+class CareerGoalsInput(BaseModel):
+    """画像里的职业目标（data_contract §3.1 career_goals）。
+
+    推荐服务在算分之后据此把目标职业置顶：它是用户的显式选择，
+    只影响展示顺序与推荐理由，不改动 match_score 公式；
+    目标 ID 传错时按「该职业不在结果里」静默忽略，而不是让整次推荐 422——
+    这里表达的是偏好，不是查询条件。
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    target_occupations: List[str] = Field(
+        default_factory=list,
+        description="用户主动选择的职业方向 ID 列表；命中时该职业置顶",
+    )
+
+
 class ProfileInput(BaseModel):
-    """用户画像。推荐链路只读 user_id 与 skills，其余字段原样保留。"""
+    """用户画像。推荐链路读 user_id、skills 与 career_goals，其余字段原样保留。"""
 
     model_config = ConfigDict(extra="allow")
 
     user_id: Optional[str] = Field(None, description="用户ID")
     skills: List[SkillInput] = Field(default_factory=list, description="技能自评列表")
+    career_goals: Optional[CareerGoalsInput] = Field(
+        None, description="职业目标；target_occupations 命中时该职业置顶"
+    )
 
 
 class RecommendationRequest(BaseModel):
@@ -203,3 +223,67 @@ class CareerTreeResponseData(BaseModel):
 # 发展路径响应模型
 class CareerTreeResponse(ApiResponse):
     data: CareerTreeResponseData
+
+
+# 学习建议请求：一次问一个技能，差多少、有什么证据由前端从树/画像带入
+class LearningAdviceRequest(BaseModel):
+    occupation_id: str = Field(..., min_length=1, description="职业唯一ID")
+    skill_id: str = Field(..., min_length=1, description="技能唯一ID")
+    current_level: StrictInt = Field(
+        0, ge=0, le=4, description="用户当前自评等级；未自评按 0"
+    )
+    required_level: StrictInt = Field(
+        ..., ge=0, le=4, description="该职业对该技能的要求等级"
+    )
+    evidence_level: Optional[
+        Literal["none", "self", "course", "project", "work", "certificate", "test"]
+    ] = Field(None, description="当前证据状态；不传按 self 处理")
+
+
+# 学习建议响应数据
+class LearningAdviceData(BaseModel):
+    advice: str = Field(..., description="学习建议正文（纯文本，按段落分行）")
+    source: Literal["ai", "fallback"] = Field(
+        ..., description="ai=大模型实时生成；fallback=规则建议（未配置密钥或调用失败）"
+    )
+    model: Optional[str] = Field(None, description="生成所用模型名；fallback 时为空")
+
+
+# 技能进步记录条目：前端本地长期保存，生成周总结时随请求带给后端
+class ProgressLogEntry(BaseModel):
+    date: str = Field(..., min_length=10, max_length=10, description="记录日期 yyyy-mm-dd")
+    minutes: StrictInt = Field(..., ge=0, le=1440, description="本次学习时长（分钟）")
+    activity: str = Field(
+        ..., min_length=1, max_length=40, description="学习形式，如 课程学习/动手练习/项目实践"
+    )
+    note: Optional[str] = Field(None, max_length=500, description="备注（可选）")
+
+
+# 每周进步回顾请求：本周记录 + 当前自评/要求，生成周总结与下一步建议
+class ProgressReviewRequest(BaseModel):
+    occupation_id: str = Field(..., min_length=1, description="职业唯一ID")
+    skill_id: str = Field(..., min_length=1, description="技能唯一ID")
+    current_level: StrictInt = Field(
+        0, ge=0, le=4, description="用户当前自评等级；未自评按 0"
+    )
+    required_level: StrictInt = Field(
+        ..., ge=0, le=4, description="该职业对该技能的要求等级"
+    )
+    week_start: str = Field(
+        ..., min_length=10, max_length=10, description="本周周一日期 yyyy-mm-dd"
+    )
+    entries: List[ProgressLogEntry] = Field(
+        default_factory=list, max_length=100, description="本周学习记录（可为空）"
+    )
+
+
+# 每周进步回顾响应数据
+class ProgressReviewData(BaseModel):
+    review: str = Field(..., description="周总结与下一步建议正文（纯文本，按段落分行）")
+    source: Literal["ai", "fallback"] = Field(
+        ..., description="ai=大模型实时生成；fallback=规则建议（未配置密钥或调用失败）"
+    )
+    model: Optional[str] = Field(None, description="生成所用模型名；fallback 时为空")
+    count: StrictInt = Field(..., description="本周记录条数")
+    total_minutes: StrictInt = Field(..., description="本周累计学习分钟数")
+    active_days: StrictInt = Field(..., description="本周有记录的天数")

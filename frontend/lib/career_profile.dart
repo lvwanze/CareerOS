@@ -55,23 +55,27 @@ class CareerProfile {
 
   bool get hasSkills => skills.isNotEmpty;
 
-  CareerProfile copyWith({String? occupationId}) => CareerProfile(
+  CareerProfile copyWith({String? occupationId, List<ProfileSkill>? skills}) =>
+      CareerProfile(
         name: name,
         targetRole: targetRole,
         experience: experience,
-        skills: skills,
+        skills: skills ?? this.skills,
         weeklyHours: weeklyHours,
         occupationId: occupationId ?? this.occupationId,
       );
 
   /// 推荐接口请求体里的 `profile`，字段顺序与 data_contract.md 对齐。
+  /// career_goals.target_occupations 是契约字段：后端据此把目标职业置顶。
   Map<String, dynamic> toJson() => <String, dynamic>{
         'user_id': name,
         'learning_stage': <String, dynamic>{'experience': experience},
-        'preferences': <String, dynamic>{'target_role': targetRole},
         'skills': skills.map((skill) => skill.toJson()).toList(),
         'constraints': <String, dynamic>{'weekly_hours': weeklyHours},
-        'career_goals': <String, dynamic>{'target_role': targetRole},
+        'career_goals': <String, dynamic>{
+          'target_occupations':
+              occupationId == null ? <String>[] : <String>[occupationId!],
+        },
       };
 
   factory CareerProfile.fromJson(Map<String, dynamic> json) => CareerProfile(

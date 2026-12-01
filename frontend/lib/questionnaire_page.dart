@@ -3,6 +3,7 @@
 import 'career_profile.dart';
 import 'models/evidence_level.dart';
 import 'models/occupation_option.dart';
+import 'models/skill_guide.dart';
 import 'models/skill_option.dart';
 import 'services/api_service.dart';
 import 'services/profile_storage.dart';
@@ -196,13 +197,78 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
 		);
 	}
 
-	Widget _buildForm() {
-		final visibleSkills = _skills.where((option) {
-			if (_skillQuery.trim().isEmpty) return true;
-			final query = _skillQuery.trim().toLowerCase();
-			return option.name.toLowerCase().contains(query) ||
-					option.nameZh.toLowerCase().contains(query);
+	/// 搜索命中范围：中英文名 + 官方说明；类别组始终按 essential → transferable 排序。
+	List<SkillOption> _filterSkills(String category) {
+		final query = _skillQuery.trim().toLowerCase();
+		return _skills.where((option) {
+			if (option.category != category) return false;
+			if (query.isEmpty) return true;
+			final guide = guideOf(option);
+			final haystack = <String>[
+				option.name,
+				option.nameZh,
+				option.description,
+				if (guide != null) ...[
+					guide.plain,
+					guide.youHaveIf,
+					guide.improve,
+					guide.related ?? '',
+				],
+			].join('\n').toLowerCase();
+			return haystack.contains(query);
 		}).toList();
+	}
+
+	List<String> get _categoryOrder {
+		final present = <String>{for (final option in _skills) option.category};
+		const preferred = ['essential', 'transferable'];
+		final ordered = <String>[
+			...preferred.where(present.contains),
+			...present.where((category) => !preferred.contains(category)),
+		];
+		return ordered;
+	}
+
+	List<Widget> _buildSkillGroups() {
+		final groups = <Widget>[];
+		for (final category in _categoryOrder) {
+			final options = _filterSkills(category);
+			if (options.isEmpty) continue;
+			groups.add(_SkillGroupHeader(
+				label: options.first.categoryLabel,
+				hint: options.first.categoryHint,
+				count: options.length,
+			));
+			groups.addAll(options.map((option) => _SkillCheckRow(
+						option: option,
+						selected: _selectedSkillIds.contains(option.skillId),
+						onToggle: () => _toggleSkill(option),
+					)));
+			groups.add(const SizedBox(height: 8));
+		}
+		if (groups.isEmpty) {
+			groups.add(const Padding(
+				padding: EdgeInsets.symmetric(vertical: 12),
+				child: Text('没有匹配的技能，换个关键词试试。'),
+			));
+		}
+		return groups;
+	}
+
+	void _toggleSkill(SkillOption option) {
+		setState(() {
+			if (_selectedSkillIds.remove(option.skillId)) {
+				_levels.remove(option.skillId);
+				_evidence.remove(option.skillId);
+			} else {
+				_selectedSkillIds.add(option.skillId);
+				_levels.putIfAbsent(option.skillId, () => 2);
+				_evidence.putIfAbsent(option.skillId, () => EvidenceLevel.defaultLevel);
+			}
+		});
+	}
+
+	Widget _buildForm() {
 		final selectedSkills = _selectedSkillIds
 				.map((skillId) => _skills.firstWhere((item) => item.skillId == skillId))
 				.toList()
@@ -285,43 +351,35 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
 											style: const TextStyle(fontWeight: FontWeight.w600)),
 								],
 							),
+							const SizedBox(height: 6),
+							Text(
+								'共 ${_skills.length} 项，按类别分组。不确定某项指什么，点行尾 ⓘ 看中文解读与官方说明；只勾选实际接触过的，没接触过的留空。',
+								style: TextStyle(
+									color: Theme.of(context).colorScheme.onSurfaceVariant,
+									fontSize: 13,
+									height: 1.45,
+								),
+							),
 							const SizedBox(height: 10),
 							TextField(
 								decoration: const InputDecoration(
-									hintText: '搜索技能，例如 Python 或 编程',
+									hintText: '搜索技能，例如 编程、沟通 或 Reading',
 									prefixIcon: Icon(Icons.search),
 									isDense: true,
 								),
 								onChanged: (value) => setState(() => _skillQuery = value),
 							),
-							const SizedBox(height: 10),
-							Wrap(
-								spacing: 8,
-								runSpacing: 8,
-								children: visibleSkills.map((option) => FilterChip(
-											label: Text(option.displayName),
-											selected: _selectedSkillIds.contains(option.skillId),
-											onSelected: (selected) => setState(() {
-												if (selected) {
-													_selectedSkillIds.add(option.skillId);
-													_levels.putIfAbsent(option.skillId, () => 2);
-													_evidence.putIfAbsent(
-															option.skillId, () => EvidenceLevel.defaultLevel);
-												} else {
-													_selectedSkillIds.remove(option.skillId);
-													_levels.remove(option.skillId);
-													_evidence.remove(option.skillId);
-												}
-											}),
-										)).toList(),
-							),
+							const SizedBox(height: 12),
+							..._buildSkillGroups(),
+							const SizedBox(height: 4),
+							const _MissingSkillHint(),
 							if (selectedSkills.isNotEmpty) ...<Widget>[
 								const SizedBox(height: 18),
 								const Text('逐项确认掌握程度与证据',
 										style: TextStyle(fontWeight: FontWeight.w600)),
 								const SizedBox(height: 6),
 								...selectedSkills.map((option) => _SkillAssessmentTile(
-											title: option.displayName,
+											option: option,
 											level: _levels[option.skillId] ?? 0,
 											evidence: _evidence[option.skillId] ??
 													EvidenceLevel.defaultLevel,
@@ -375,14 +433,14 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
 
 class _SkillAssessmentTile extends StatelessWidget {
 	const _SkillAssessmentTile({
-		required this.title,
+		required this.option,
 		required this.level,
 		required this.evidence,
 		required this.onLevelChanged,
 		required this.onEvidenceChanged,
 	});
 
-	final String title;
+	final SkillOption option;
 	final int level;
 	final String evidence;
 	final ValueChanged<int> onLevelChanged;
@@ -390,14 +448,36 @@ class _SkillAssessmentTile extends StatelessWidget {
 
 	@override
 	Widget build(BuildContext context) {
+		final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 		return Card(
 			margin: const EdgeInsets.only(bottom: 8),
 			child: Padding(
-				padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+				padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
 				child: Column(
 					crossAxisAlignment: CrossAxisAlignment.start,
 					children: [
-						Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+						Row(
+							children: [
+								Expanded(
+									child: Column(
+										crossAxisAlignment: CrossAxisAlignment.start,
+										children: [
+											Text(option.displayName,
+													style: const TextStyle(fontWeight: FontWeight.w700)),
+											if (option.name != option.nameZh)
+												Text(option.name,
+														style: TextStyle(fontSize: 12, color: muted)),
+										],
+									),
+								),
+								IconButton(
+									tooltip: '查看技能说明',
+									visualDensity: VisualDensity.compact,
+									onPressed: () => _showSkillDetail(context, option),
+									icon: const Icon(Icons.info_outline, size: 18),
+								),
+							],
+						),
 						Row(
 							children: [
 								Expanded(
@@ -479,6 +559,209 @@ class _SectionHeading extends StatelessWidget {
 				const SizedBox(width: 10),
 				Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
 			],
+		);
+	}
+}
+
+class _SkillGroupHeader extends StatelessWidget {
+	const _SkillGroupHeader({required this.label, required this.hint, required this.count});
+
+	final String label;
+	final String hint;
+	final int count;
+
+	@override
+	Widget build(BuildContext context) {
+		final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+		return Padding(
+			padding: const EdgeInsets.only(top: 6, bottom: 4),
+			child: Column(
+				crossAxisAlignment: CrossAxisAlignment.start,
+				children: [
+					Text('$label · $count 项',
+							style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+					if (hint.isNotEmpty)
+						Padding(
+							padding: const EdgeInsets.only(top: 2, bottom: 6),
+							child: Text(hint,
+									style: TextStyle(fontSize: 12, color: muted, height: 1.4)),
+						),
+				],
+			),
+		);
+	}
+}
+
+class _SkillCheckRow extends StatelessWidget {
+	const _SkillCheckRow({
+		required this.option,
+		required this.selected,
+		required this.onToggle,
+	});
+
+	final SkillOption option;
+	final bool selected;
+	final VoidCallback onToggle;
+
+	@override
+	Widget build(BuildContext context) {
+		final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+		return InkWell(
+			onTap: onToggle,
+			borderRadius: BorderRadius.circular(8),
+			child: Padding(
+				padding: const EdgeInsets.symmetric(horizontal: 4),
+				child: Row(
+					crossAxisAlignment: CrossAxisAlignment.start,
+					children: [
+						Checkbox(value: selected, onChanged: (_) => onToggle()),
+						Expanded(
+							child: Padding(
+								padding: const EdgeInsets.symmetric(vertical: 8),
+								child: Column(
+									crossAxisAlignment: CrossAxisAlignment.start,
+									children: [
+										Wrap(
+											crossAxisAlignment: WrapCrossAlignment.center,
+											spacing: 8,
+											children: [
+												Text(option.displayName,
+														style: const TextStyle(fontWeight: FontWeight.w600)),
+												if (option.name != option.nameZh)
+													Text(option.name,
+															style: TextStyle(fontSize: 12, color: muted)),
+											],
+										),
+										if (_subtitleOf(option).isNotEmpty) ...<Widget>[
+											const SizedBox(height: 2),
+											Text(
+												_subtitleOf(option),
+												maxLines: 2,
+												overflow: TextOverflow.ellipsis,
+												style: TextStyle(fontSize: 12, color: muted, height: 1.4),
+											),
+										],
+									],
+								),
+							),
+						),
+						IconButton(
+							tooltip: '查看技能说明',
+							visualDensity: VisualDensity.compact,
+							onPressed: () => _showSkillDetail(context, option),
+							icon: const Icon(Icons.info_outline, size: 18),
+						),
+					],
+				),
+			),
+		);
+	}
+}
+
+/// 技能说明弹窗：中文名、英文原名、类别、O*NET 官方说明与自评等级参照。
+/// 说明来自后端参考层（reference/skill_description.csv），不是前端自拟文案。
+void _showSkillDetail(BuildContext context, SkillOption option) {
+	final guide = guideOf(option);
+	showDialog<void>(
+		context: context,
+		builder: (dialogContext) {
+			final muted = Theme.of(dialogContext).colorScheme.onSurfaceVariant;
+			return AlertDialog(
+				title: Text(option.displayName),
+				content: SingleChildScrollView(
+					child: Column(
+						mainAxisSize: MainAxisSize.min,
+						crossAxisAlignment: CrossAxisAlignment.start,
+						children: [
+							Text(option.name, style: TextStyle(color: muted)),
+							const SizedBox(height: 12),
+							Text('类别：${option.categoryLabel}（${option.category}）'),
+							if (guide != null) ...<Widget>[
+								_detailSection('一句话理解', guide.plain),
+								_detailSection('你做过这些就算接触过', guide.youHaveIf),
+								_detailSection('怎么提升', guide.improve),
+								if (guide.related != null)
+									_detailSection('别混淆 / 关联技能', guide.related!),
+							],
+							const SizedBox(height: 14),
+							const Text('O*NET 官方说明（原文）',
+									style: TextStyle(fontWeight: FontWeight.w600)),
+							const SizedBox(height: 4),
+							Text(
+								option.description.isEmpty
+										? '知识库未提供该技能的说明。'
+										: option.description,
+								style: TextStyle(height: 1.5, color: muted),
+							),
+							const SizedBox(height: 14),
+							const Text('自评等级参考',
+									style: TextStyle(fontWeight: FontWeight.w600)),
+							const SizedBox(height: 4),
+							Text(
+								'0 没接触过 · 1 了解概念 · 2 能独立完成练习 · 3 做过完整项目 · 4 可指导他人',
+								style: TextStyle(fontSize: 12, height: 1.5, color: muted),
+							),
+							const SizedBox(height: 12),
+							Text(
+								'中文解读是填报整理的引导文案，不参与打分；技能口径以 O*NET 原文与冻结词表为准。',
+								style: TextStyle(fontSize: 11, height: 1.4, color: muted),
+							),
+						],
+					),
+				),
+				actions: [
+					TextButton(
+						onPressed: () => Navigator.pop(dialogContext),
+						child: const Text('关闭'),
+					),
+				],
+			);
+		},
+	);
+}
+
+/// 行内说明优先用中文引导层文案；没有解读时回退 O*NET 原文。
+String _subtitleOf(SkillOption option) => guideOf(option)?.plain ?? option.description;
+
+Widget _detailSection(String title, String body) {
+	return Padding(
+		padding: const EdgeInsets.only(top: 12),
+		child: Column(
+			crossAxisAlignment: CrossAxisAlignment.start,
+			children: [
+				Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+				const SizedBox(height: 3),
+				Text(body, style: const TextStyle(height: 1.55)),
+			],
+		),
+	);
+}
+
+/// 词表口径说明：O*NET 只收跨职业通用技能，「架构设计」「Python」这类复合或
+/// 具体工具词由已有技能组合表达，避免用户以为漏填。
+class _MissingSkillHint extends StatelessWidget {
+	const _MissingSkillHint();
+
+	@override
+	Widget build(BuildContext context) {
+		final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+		return Card(
+			margin: const EdgeInsets.only(top: 6),
+			child: ExpansionTile(
+				leading: const Icon(Icons.help_outline, size: 20),
+				title: const Text('找不到「架构设计」「Python」这类词？',
+						style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+				childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+				children: [
+					Text(
+						'本词表是 O*NET 的跨职业通用技能，复合能力由它们组合表达，不是漏项：\n'
+						'· 「架构设计」≈ 系统分析 + 系统评估 + 判断与决策\n'
+						'· 「代码调优 / 代码质量分析」≈ 编程 + 质量控制分析 + 复杂问题解决\n'
+						'· 「Python / C / Java」等语言不单独成项，按你最熟练语言的整体编程水平评估「编程」。',
+						style: TextStyle(fontSize: 13, height: 1.6, color: muted),
+					),
+				],
+			),
 		);
 	}
 }

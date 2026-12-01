@@ -1,4 +1,4 @@
-/// 发展树节点，字段与 `docs/data_contract.md` §3.8 的 TreeNode 一致（13 个）。
+/// 发展树节点，字段与 `docs/data_contract.md` §3.8 的 TreeNode 一致（14 个）。
 ///
 /// `skill_id` 是「字段必填、值可为 null」：根与类别节点必须是 null，
 /// 所以这里保持可空而不是 `as String? ?? ''`——空串会被后续当成真实 ID 用。
