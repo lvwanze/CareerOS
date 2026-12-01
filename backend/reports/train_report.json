@@ -161,6 +161,12 @@
         "top1_agreement": 0.0335
       }
     },
+    "comparison_model": {
+      "hit_at_5": 0.6104,
+      "mrr": 0.5743,
+      "ndcg_at_5": 0.6299,
+      "top1_agreement": 0.516
+    },
     "model": {
       "hit_at_5": 0.9696,
       "mrr": 0.7938,

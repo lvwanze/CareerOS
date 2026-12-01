@@ -54,8 +54,12 @@ def test_e2e_prepare_train_predict(tmp_path):
 
     report = json.loads((reports_dir / "train_report.json").read_text(encoding="utf-8"))
     assert set(report["metrics"]["model"]) == {"top1_agreement", "hit_at_5", "mrr", "ndcg_at_5"}
+    assert set(report["metrics"]["comparison_model"]) == {"top1_agreement", "hit_at_5", "mrr", "ndcg_at_5"}
     assert set(report["metrics"]["baselines"]) == {"random", "popularity"}
     assert report["decision_rule"]["selected_on"] == "validation"
+    # X1：决策树对比行必须出现在代码生成的报告里（同口径三/四行并排）
+    report_md = (reports_dir / "train_report.md").read_text(encoding="utf-8")
+    assert "决策树（对比模型）" in report_md
 
     meta = json.loads((models_dir / "bundle_meta.json").read_text(encoding="utf-8"))
     feature_list = list(meta["feature_list"])

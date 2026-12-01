@@ -87,15 +87,22 @@ def main(argv=None) -> int:
     model.fit(matrix[train_idx], label_array[train_idx])
     class_ids = tuple(str(label) for label in model.classes_)
 
+    # X1：第二个学习模型（决策树），同切分同测试集同指标，只进报告不进模型包
+    comparison_tree = distill.build_comparison_tree(args.seed)
+    comparison_tree.fit(matrix[train_idx], label_array[train_idx])
+    tree_class_ids = tuple(str(label) for label in comparison_tree.classes_)
+
     val_rankings = distill.rank_rows(model.predict_proba(matrix[val_idx]), class_ids)
     decision_rule = distill.select_k(val_rankings, [teacher[i] for i in val_idx])
 
     test_rankings = distill.rank_rows(model.predict_proba(matrix[test_idx]), class_ids)
+    tree_rankings = distill.rank_rows(comparison_tree.predict_proba(matrix[test_idx]), tree_class_ids)
     test_teacher = [teacher[i] for i in test_idx]
     test_size = len(test_idx)
     popularity = distill.popularity_baseline_ranking([labels[i] for i in train_idx], assets.occupation_ids)
     metrics = {
         "model": distill.evaluate_rankings(test_rankings, test_teacher),
+        "comparison_model": distill.evaluate_rankings(tree_rankings, test_teacher),
         "baselines": {
             "random": distill.evaluate_rankings(
                 distill.random_baseline_rankings(assets.occupation_ids, test_size, args.seed + 1),
@@ -198,6 +205,11 @@ def main(argv=None) -> int:
     print(f"训练完成：{len(profiles)} 条合成画像，训练/验证/测试 = {len(train_idx)}/{len(val_idx)}/{len(test_idx)}")
     print(
         "测试集：Top-1 一致率 {top1_agreement}，Hit@5 {hit_at_5}，MRR {mrr}，NDCG@5 {ndcg_at_5}".format(**model_metrics)
+    )
+    print(
+        "对比（决策树）：Top-1 一致率 {top1_agreement}，Hit@5 {hit_at_5}，MRR {mrr}，NDCG@5 {ndcg_at_5}".format(
+            **metrics["comparison_model"]
+        )
     )
     print(f"决策规则：K={decision_rule['k']}（验证集选定）")
     if fingerprint["matches_manifest"]:

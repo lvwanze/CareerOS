@@ -1,0 +1,32 @@
+{
+  "data_fingerprint": {
+    "manifest_version": "0.5.0",
+    "sha256": {
+      "occupation_skills.csv": "00044bd0943fd019b7805633f0b6412258c71dd4c1fa6b11997020e75e02f8bb",
+      "occupations.csv": "087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512",
+      "skills.csv": "59ca8b64bb1c295cc6fb4a5e84ba3429cb21e20d3a6d09c671132e19825a12db"
+    }
+  },
+  "dimensions": {
+    "evidence_level": {
+      "self": 1.0
+    },
+    "self_level": {
+      "0": 0.14195707265166682,
+      "1": 0.1514218109012503,
+      "2": 0.49496660739537685,
+      "3": 0.1783599120731417,
+      "4": 0.03329459697856433
+    },
+    "skill_count": {
+      "10+": 0.9966666666666667,
+      "4-6": 0.0002380952380952381,
+      "7-9": 0.0030952380952380953
+    }
+  },
+  "generated_by": "backend/scripts/build_profile_baseline.py",
+  "per_occupation": 150,
+  "profile_count": 4200,
+  "seed": 42,
+  "source": "training synthetic profiles (packages.training.distill.generate_profiles)"
+}

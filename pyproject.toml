@@ -1,5 +1,8 @@
 # CareerOS 唯一质量门配置（M5 测试与质量，方案 A1）
 #
+# 全部豁免（per-file-ignores / mypy overrides / noqa / skip）集中登记于
+# docs/decisions.md ADR-014；新增豁免须先在 ADR-014 登记再落到本文件。
+#
 # 设计原则：
 #   1. 质量门必须真的能挡住问题，不能为了全绿把规则全关掉。
 #   2. 但项目里存在他人负责的存量代码，M5 不越界修改生产逻辑；
