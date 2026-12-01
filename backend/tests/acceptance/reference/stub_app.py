@@ -33,9 +33,11 @@ def health():
 @app.post("/api/v1/recommendations")
 def recommendations(req: RecommendRequest):
     data = match_profile(_to_dict(req.profile))
-    return _to_dict(ApiResponse(
-        code=200,
-        message="success",
-        data=data,
-        request_id=f"req_{uuid.uuid4().hex[:8]}",
-    ))
+    return _to_dict(
+        ApiResponse(
+            code=200,
+            message="success",
+            data=data,
+            request_id=f"req_{uuid.uuid4().hex[:8]}",
+        )
+    )

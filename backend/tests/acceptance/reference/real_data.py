@@ -44,9 +44,7 @@ def discover_dataset_root():
         if (root / "data" / "manifest.json").is_file():
             MANIFEST_REL = "data/manifest.json"
             return root
-        raise FileNotFoundError(
-            f"CAREEROS_DATASET_ROOT 指向的目录缺少 manifest.json: {root}"
-        )
+        raise FileNotFoundError(f"CAREEROS_DATASET_ROOT 指向的目录缺少 manifest.json: {root}")
     start = Path(__file__).resolve().parents[1]
     parents = [start] + list(start.parents)[:6]
     # 布局 2：后端仓库（测试位于 backend/tests/acceptance/ 时，向上找 backend/）
@@ -96,9 +94,7 @@ def load_knowledge_base():
             continue
         # A1：原始 IM(1~5) 在算法层归一化为 (IM-1)/4
         importance = round((float(row["importance"]) - 1.0) / 4.0, 4)
-        occupation_skills[occ_id][row["skill_id"]] = (
-            int(row["required_level"]), importance
-        )
+        occupation_skills[occ_id][row["skill_id"]] = (int(row["required_level"]), importance)
 
     occupation_names = {row["occupation_id"]: row["name"] for row in occupations}
     skill_names = {row["skill_id"]: row["name"] for row in skills}

@@ -54,10 +54,7 @@ def match_profile(profile):
     scored = []
     for occ_id, requirements in OCCUPATION_SKILLS.items():
         user_vec = [user_skills.get(sid, (0, None))[0] for sid in all_skill_ids]
-        occ_vec = [
-            requirements[sid][0] * requirements[sid][1] if sid in requirements else 0
-            for sid in all_skill_ids
-        ]
+        occ_vec = [requirements[sid][0] * requirements[sid][1] if sid in requirements else 0 for sid in all_skill_ids]
         score = round(cosine_similarity(user_vec, occ_vec), 4)
         scored.append((occ_id, score))
 
@@ -72,9 +69,7 @@ def match_profile(profile):
         matched, to_improve, to_verify = [], [], []
         nodes = []
 
-        for sid, (required, importance) in sorted(
-            requirements.items(), key=lambda kv: (-kv[1][1], kv[0])
-        ):
+        for sid, (required, importance) in sorted(requirements.items(), key=lambda kv: (-kv[1][1], kv[0])):
             current, evidence = user_skills.get(sid, (0, None))
             gap, status = classify_gap(current, required, evidence)
             if status == "mastered":
@@ -86,37 +81,45 @@ def match_profile(profile):
 
             if status != "mastered":
                 node_status = (
-                    "needs_verification" if status == "needs_verification"
-                    else "needs_improvement" if gap >= 2
+                    "needs_verification"
+                    if status == "needs_verification"
+                    else "needs_improvement"
+                    if gap >= 2
                     else "not_started"
                 )
-                nodes.append({
-                    "node_id": f"{occ_id}_{sid}",
-                    "skill_id": sid,
-                    "name": SKILL_NAMES.get(sid, sid),
-                    "status": node_status,
-                    "priority": gap if gap else 0,
-                    "description": f"目标等级 {required}，当前等级 {current}",
-                })
+                nodes.append(
+                    {
+                        "node_id": f"{occ_id}_{sid}",
+                        "skill_id": sid,
+                        "name": SKILL_NAMES.get(sid, sid),
+                        "status": node_status,
+                        "priority": gap if gap else 0,
+                        "description": f"目标等级 {required}，当前等级 {current}",
+                    }
+                )
 
         reasons = [
             f"技能匹配度 {score:.2f}",
             f"已具备 {len(matched)} 项核心技能",
             f"待加强 {len(to_improve)} 项，待验证 {len(to_verify)} 项",
         ]
-        recommendations.append({
-            "occupation_id": occ_id,
-            "occupation_name": OCCUPATION_NAMES[occ_id],
-            "match_score": score,
-            "matched_skills": matched,
-            "skills_to_improve": to_improve,
-            "skills_to_verify": to_verify,
-            "recommendation_reasons": reasons,
-        })
-        development_paths.append({
-            "path_id": f"path_{occ_id}",
-            "occupation_id": occ_id,
-            "nodes": nodes,
-        })
+        recommendations.append(
+            {
+                "occupation_id": occ_id,
+                "occupation_name": OCCUPATION_NAMES[occ_id],
+                "match_score": score,
+                "matched_skills": matched,
+                "skills_to_improve": to_improve,
+                "skills_to_verify": to_verify,
+                "recommendation_reasons": reasons,
+            }
+        )
+        development_paths.append(
+            {
+                "path_id": f"path_{occ_id}",
+                "occupation_id": occ_id,
+                "nodes": nodes,
+            }
+        )
 
     return {"recommendations": recommendations, "development_paths": development_paths}

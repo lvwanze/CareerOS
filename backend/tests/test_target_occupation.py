@@ -3,6 +3,7 @@
 约定：置顶只调整展示顺序并追加推荐理由，match_score 公式与数值一律不变；
 目标职业不在默认 Top-5、甚至被 Jaccard 去重剔除时也要能找回。
 """
+
 from fastapi.testclient import TestClient
 from packages.service.main import app
 
@@ -65,9 +66,7 @@ def test_target_occupation_inside_top5_moves_to_front_without_duplicates():
 
 def test_unknown_target_occupation_is_ignored():
     baseline_ids = [rec["occupation_id"] for rec in _post(_base_profile())]
-    profile = dict(
-        _base_profile(), career_goals={"target_occupations": ["OCC-NOT-EXIST"]}
-    )
+    profile = dict(_base_profile(), career_goals={"target_occupations": ["OCC-NOT-EXIST"]})
     assert [rec["occupation_id"] for rec in _post(profile)] == baseline_ids
 
 

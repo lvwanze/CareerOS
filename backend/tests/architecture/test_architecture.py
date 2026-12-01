@@ -86,10 +86,7 @@ def test_service_not_import_training() -> None:
         f"未登记的新依赖：{violations}。若要放行，先在 baseline.py 登记并写明依据。"
     )
     # 基线有效性：登记项若已不存在，提示清理
-    still_present = any(
-        "packages.training.inference" in _imports_in(p)
-        for p in (PACKAGES / "service").rglob("*.py")
-    )
+    still_present = any("packages.training.inference" in _imports_in(p) for p in (PACKAGES / "service").rglob("*.py"))
     if allowed and not still_present:
         pytest.fail("放行清单中的 service→training 越界已消失，请在 baseline.py 删除该放行项。")
 
@@ -122,11 +119,7 @@ def test_production_no_syspath_or_chdir() -> None:
             ):
                 violations.append(f"{_module_name(path)}:{node.lineno} sys.path.{attr}")
             # os.chdir(...)
-            if (
-                attr == "chdir"
-                and isinstance(owner, ast.Name)
-                and owner.id == "os"
-            ):
+            if attr == "chdir" and isinstance(owner, ast.Name) and owner.id == "os":
                 violations.append(f"{_module_name(path)}:{node.lineno} os.chdir")
 
     allowed = allowances_for("production_no_syspath_chdir")

@@ -52,9 +52,7 @@ def test_TC_ALG_03_skill_lists_are_disjoint():
     ],
 )
 @pytest.mark.algorithm
-def test_TC_ALG_04_gap_classification(
-    current, required, evidence, expected_gap, expected_status
-):
+def test_TC_ALG_04_gap_classification(current, required, evidence, expected_gap, expected_status):
     """技能等级差值与三档状态的计算规则。"""
     gap, status = classify_gap(current, required, evidence)
     assert (gap, status) == (expected_gap, expected_status)
@@ -67,9 +65,7 @@ def test_TC_ALG_05_development_paths_align_with_recommendations():
     rec_ids = {r["occupation_id"] for r in data["recommendations"]}
     paths = data["development_paths"]
     assert {p["occupation_id"] for p in paths} == rec_ids
-    allowed = {
-        "not_started", "learning", "needs_improvement", "needs_verification", "completed"
-    }
+    allowed = {"not_started", "learning", "needs_improvement", "needs_verification", "completed"}
     for path in paths:
         assert path["path_id"]
         for node in path["nodes"]:

@@ -40,21 +40,22 @@ pyproject.toml          ruff / mypy / pytest / coverage 统一配置
 
 ## 3. 构建与测试命令（与 ci.py 逐字一致）
 
-**唯一质量门——一条命令跑全部五步**（仓库根目录执行）：
+**唯一质量门——一条命令跑全部六步**（仓库根目录执行）：
 
 ```bash
 python scripts/ci.py
 ```
 
-它依次执行（可用 `python scripts/ci.py --skip-coverage` 只跑前四步）：
+它依次执行（可用 `python scripts/ci.py --skip-coverage` 只跑前五步）：
 
 | 步骤 | 实际命令（cwd=仓库根） | 配置位置 |
 |---|---|---|
 | 1 ruff 静态检查 | `python -m ruff check backend scripts/ci.py` | `pyproject.toml [tool.ruff]` |
-| 2 mypy 类型检查 | `python -m mypy backend/packages` | `pyproject.toml [tool.mypy]` |
-| 3 architecture 架构测试 | `python -m pytest backend/tests/architecture -q` | `backend/tests/architecture/` |
-| 4 pytest 全量测试 | `python -m pytest backend/tests -q` | `pyproject.toml [tool.pytest]` |
-| 5 coverage 覆盖率 | `python -m coverage erase` → `python -m coverage run --source=backend/packages -m pytest backend/tests -q` → `python -m coverage report` | `pyproject.toml [tool.coverage]` |
+| 2 ruff format 格式检查 | `python -m ruff format --check backend scripts/ci.py` | `pyproject.toml [tool.ruff]` |
+| 3 mypy 类型检查 | `python -m mypy backend/packages` | `pyproject.toml [tool.mypy]` |
+| 4 architecture 架构测试 | `python -m pytest backend/tests/architecture -q` | `backend/tests/architecture/` |
+| 5 pytest 全量测试 | `python -m pytest backend/tests -q` | `pyproject.toml [tool.pytest]` |
+| 6 coverage 覆盖率 | `python -m coverage erase` → `python -m coverage run --source=backend/packages -m pytest backend/tests -q` → `python -m coverage report` | `pyproject.toml [tool.coverage]` |
 
 任一步失败，`scripts/ci.py` 以非零码退出。本地与 GitHub Actions 调用同一个脚本，
 CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、hotfix 分支触发）。
@@ -83,7 +84,7 @@ progress-review 7 条为普通用例。
 
 ## 5. 提交前检查
 
-1. 在仓库根跑 `python scripts/ci.py`，确认五步全 PASS。
+1. 在仓库根跑 `python scripts/ci.py`，确认六步全 PASS。
 2. 不要改动他人文件（生产代码 `packages/*`、数据 `data/*`）；若 ruff/mypy 报他人存量问题，
    在 `pyproject.toml` 按文件精确豁免并注明归属，不要用 `--fix` 自动改他人代码。
 3. 报问题时附 commit hash，便于区分版本问题与环境问题。

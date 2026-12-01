@@ -58,7 +58,9 @@ def canonical_bytes(filename, manifest):
             rel = path.resolve().relative_to(repo_root.resolve()).as_posix()
             out = subprocess.run(
                 ["git", "show", f"HEAD:{rel}"],
-                capture_output=True, check=True, cwd=str(repo_root),
+                capture_output=True,
+                check=True,
+                cwd=str(repo_root),
             ).stdout
             if out:
                 return out
@@ -78,8 +80,15 @@ def test_TC_DATAV_01_manifest_parses_with_required_metadata():
     """manifest 可解析，且版本追溯所需元信息齐全。"""
     manifest = load_manifest()
     required = (
-        "dataset", "version", "status", "generated_at", "owner",
-        "contract_version", "source", "files", "processing_log",
+        "dataset",
+        "version",
+        "status",
+        "generated_at",
+        "owner",
+        "contract_version",
+        "source",
+        "files",
+        "processing_log",
     )
     for key in required:
         assert key in manifest, f"manifest 缺少 {key}"
@@ -102,8 +111,15 @@ def test_TC_DATAV_03_three_files_declared_with_full_metadata():
     manifest = load_manifest()
     assert set(manifest["files"]) == set(FILE_KEYS)
     needed = (
-        "path", "encoding", "primary_key", "columns", "row_count",
-        "row_status", "sha256", "delimiter", "line_ending",
+        "path",
+        "encoding",
+        "primary_key",
+        "columns",
+        "row_count",
+        "row_status",
+        "sha256",
+        "delimiter",
+        "line_ending",
     )
     for filename in FILE_KEYS:
         meta = manifest["files"][filename]
@@ -229,9 +245,7 @@ def test_TC_DATAV_12_missing_values_are_empty_not_placeholder():
         _, rows = read_rows(filename, manifest)
         for row in rows:
             for value in row.values():
-                assert (value or "").strip().lower() not in PLACEHOLDERS, (
-                    f"{filename} 出现占位缺失值: {value!r}"
-                )
+                assert (value or "").strip().lower() not in PLACEHOLDERS, f"{filename} 出现占位缺失值: {value!r}"
 
 
 @pytest.mark.data_version

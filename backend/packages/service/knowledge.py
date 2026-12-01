@@ -44,10 +44,13 @@ REFERENCE_DIR = DATA_DIR / "reference"
 # 英文标签不能直接用 essential/transferable 这种小写枚举值——前端若显示 name_en，
 # 用户看到的是 "essential" 而不是一句话，等于把内部枚举漏到界面上。
 CATEGORY_STAGES = (
-    ("essential", "基本技能", "Essential Skills",
-     "O*NET 2.A 基本技能：读写、数学、批判性思维等，所有目标职业都要求"),
-    ("transferable", "跨职能技能", "Transferable Skills",
-     "O*NET 2.B 跨职能技能：编程、系统分析、资源管理等，可迁移到不同岗位"),
+    ("essential", "基本技能", "Essential Skills", "O*NET 2.A 基本技能：读写、数学、批判性思维等，所有目标职业都要求"),
+    (
+        "transferable",
+        "跨职能技能",
+        "Transferable Skills",
+        "O*NET 2.B 跨职能技能：编程、系统分析、资源管理等，可迁移到不同岗位",
+    ),
 )
 
 
@@ -180,13 +183,15 @@ def load_occupation_requirements() -> list[dict]:
             continue
         skill_id = row["skill_id"]
         skill = skill_rows.get(skill_id, {})
-        occupation["skills"].append({
-            "skill_id": skill_id,
-            "skill_name": skill.get("name", skill_id),
-            "skill_name_zh": names_zh.get(skill_id) or skill.get("name") or skill_id,
-            "importance": float(row["importance"]),
-            "required_level": int(row["required_level"]),
-        })
+        occupation["skills"].append(
+            {
+                "skill_id": skill_id,
+                "skill_name": skill.get("name", skill_id),
+                "skill_name_zh": names_zh.get(skill_id) or skill.get("name") or skill_id,
+                "importance": float(row["importance"]),
+                "required_level": int(row["required_level"]),
+            }
+        )
 
     return list(occupations.values())
 
@@ -241,9 +246,7 @@ def validate_tree(nodes: list[dict], root_id: str) -> dict:
         if parent is None:
             raise ValueError(f"节点 {node['node_id']} 的父节点不存在：{parent_id}")
         if node["level"] != parent["level"] + 1:
-            raise ValueError(
-                f"节点 {node['node_id']} 层级跳级：自身 {node['level']}，父节点 {parent['level']}"
-            )
+            raise ValueError(f"节点 {node['node_id']} 层级跳级：自身 {node['level']}，父节点 {parent['level']}")
         expected_child = allowed_child.get(parent["node_type"])
         if node["node_type"] != expected_child:
             raise ValueError(

@@ -105,10 +105,7 @@ def test_skill_description_matches_reference_table():
     不做"非空就行"的弱断言：换成占位符也能过。这里要求逐条对得上参考表，
     数据换版本时用例会先报错，而不是等前端看到说明才知道文案变了。
     """
-    expected = {
-        row["skill_id"]: row["description_en"]
-        for row in _read_rows(REFERENCE_DIR / "skill_description.csv")
-    }
+    expected = {row["skill_id"]: row["description_en"] for row in _read_rows(REFERENCE_DIR / "skill_description.csv")}
     skills = client.get("/api/v1/skills").json()["data"]
 
     assert {skill["skill_id"] for skill in skills} == set(expected), "参考表与技能词表条目不一致"
@@ -221,9 +218,7 @@ def test_tree_is_built_from_real_relations():
     for occupation_id in (DATA_SCIENCE_ID, ANALYST_ID):
         nodes = _tree(occupation_id)["nodes"]
         skill_nodes = [node for node in nodes if node["node_type"] == "skill"]
-        assert len(skill_nodes) == relation_counts[occupation_id], (
-            f"{occupation_id} 的技能节点数与关联表不符"
-        )
+        assert len(skill_nodes) == relation_counts[occupation_id], f"{occupation_id} 的技能节点数与关联表不符"
         assert {node["skill_id"] for node in skill_nodes} == {
             row["skill_id"] for row in relations if row["occupation_id"] == occupation_id
         }
@@ -293,8 +288,7 @@ def test_tree_nodes_carry_skill_facts():
     两个职业都过一遍：只测一个，换个职业走错分支也发现不了。
     """
     relations = {
-        (row["occupation_id"], row["skill_id"]): row
-        for row in _read_rows(PROCESSED_DIR / "occupation_skills.csv")
+        (row["occupation_id"], row["skill_id"]): row for row in _read_rows(PROCESSED_DIR / "occupation_skills.csv")
     }
     for occupation_id in (DATA_SCIENCE_ID, ANALYST_ID):
         for node in _tree(occupation_id)["nodes"]:

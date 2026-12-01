@@ -76,9 +76,7 @@ def minimal_profile():
 def skill_level(level, skill_id=SKILL_PROGRAMMING, evidence_level="self"):
     """构造单技能画像，便于覆盖 0～4 及越界值。"""
     profile = base_profile()
-    profile["skills"] = [
-        {"skill_id": skill_id, "self_level": level, "evidence_level": evidence_level}
-    ]
+    profile["skills"] = [{"skill_id": skill_id, "self_level": level, "evidence_level": evidence_level}]
     return profile
 
 
@@ -90,9 +88,7 @@ def empty_skills_profile():
 
 def unknown_skill_profile():
     profile = base_profile()
-    profile["skills"] = [
-        {"skill_id": "SKILL-ONET-NOT-IN-KB", "self_level": 2, "evidence_level": "self"}
-    ]
+    profile["skills"] = [{"skill_id": "SKILL-ONET-NOT-IN-KB", "self_level": 2, "evidence_level": "self"}]
     return profile
 
 
@@ -100,8 +96,7 @@ def profile_with_skills(skills):
     """按 (skill_id, self_level, evidence_level) 三元组构造画像。"""
     profile = base_profile()
     profile["skills"] = [
-        {"skill_id": sid, "self_level": level, "evidence_level": evidence}
-        for sid, level, evidence in skills
+        {"skill_id": sid, "self_level": level, "evidence_level": evidence} for sid, level, evidence in skills
     ]
     return profile
 

@@ -28,12 +28,15 @@ def test_legacy_mock_recommendation_route_is_removed():
 
 
 def test_recommendations_use_knowledge_base_and_return_top_five():
-    response = client.post("/api/v1/recommendations", json={
-        "profile": {
-            "user_id": "test-user",
-            "skills": [{"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2}],
+    response = client.post(
+        "/api/v1/recommendations",
+        json={
+            "profile": {
+                "user_id": "test-user",
+                "skills": [{"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2}],
+            },
         },
-    })
+    )
 
     assert response.status_code == 200
     data = response.json()["data"]
@@ -45,9 +48,7 @@ def test_recommendations_use_knowledge_base_and_return_top_five():
         for gaps in (recommendation["skill_gaps"] for recommendation in recommendations)
     )
     paths_by_occupation = {path["occupation_id"]: path for path in data["development_paths"]}
-    assert set(paths_by_occupation) == {
-        recommendation["occupation_id"] for recommendation in recommendations
-    }
+    assert set(paths_by_occupation) == {recommendation["occupation_id"] for recommendation in recommendations}
     for recommendation in recommendations:
         assert recommendation["occupation_name_zh"]
         assert all(gap["skill_name_zh"] for gap in recommendation["skill_gaps"])
@@ -56,9 +57,7 @@ def test_recommendations_use_knowledge_base_and_return_top_five():
         assert [node["skill_id"] for node in path["nodes"]] == [
             gap["skill_id"] for gap in recommendation["skill_gaps"] if gap["gap"] > 0
         ]
-        assert [node["priority"] for node in path["nodes"]] == list(
-            range(1, len(path["nodes"]) + 1)
-        )
+        assert [node["priority"] for node in path["nodes"]] == list(range(1, len(path["nodes"]) + 1))
 
 
 def test_skills_endpoint_flags_unused_skills():
@@ -218,14 +217,17 @@ def test_missing_self_level_defaults_to_zero():
 
 def test_profile_extra_fields_are_tolerated():
     """画像里多传字段（学历、偏好等）不应导致 422。"""
-    response = client.post("/api/v1/recommendations", json={
-        "profile": {
-            "user_id": "u-extra",
-            "education_level": "本科",
-            "preferences": {"interest_areas": ["数据"]},
-            "skills": [{"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2, "note": "自学"}],
+    response = client.post(
+        "/api/v1/recommendations",
+        json={
+            "profile": {
+                "user_id": "u-extra",
+                "education_level": "本科",
+                "preferences": {"interest_areas": ["数据"]},
+                "skills": [{"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2, "note": "自学"}],
+            },
         },
-    })
+    )
 
     assert response.status_code == 200
     assert response.json()["data"]["user_id"] == "u-extra"
@@ -256,11 +258,18 @@ def test_recommendation_rejects_blank_skill_id():
 
 def test_recommendation_reports_every_unknown_skill_id():
     """一次列出全部无效 ID，前端不用逐条试错。"""
-    response = client.post("/api/v1/recommendations", json={"profile": {"skills": [
-        {"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2},
-        {"skill_id": "BAD-A", "self_level": 1},
-        {"skill_id": "BAD-B", "self_level": 1},
-    ]}})
+    response = client.post(
+        "/api/v1/recommendations",
+        json={
+            "profile": {
+                "skills": [
+                    {"skill_id": "SKILL-ONET-2.A.1.a", "self_level": 2},
+                    {"skill_id": "BAD-A", "self_level": 1},
+                    {"skill_id": "BAD-B", "self_level": 1},
+                ]
+            }
+        },
+    )
 
     assert response.status_code == 422
     errors = response.json()["data"]["errors"]

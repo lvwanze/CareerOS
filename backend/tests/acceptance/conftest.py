@@ -65,14 +65,11 @@ for _dep in ("factories", "reference"):
     _dir = _locate_module(_dep)
     if _dir is None:
         raise RuntimeError(
-            f"[CareerOS 测试] 在 tests/ 树下未找到依赖 '{_dep}'，"
-            "请确认 factories.py 与 reference/ 随测试包一起交付。"
+            f"[CareerOS 测试] 在 tests/ 树下未找到依赖 '{_dep}'，请确认 factories.py 与 reference/ 随测试包一起交付。"
         )
     _add_syspath(_dir)
 
-API_RECOMMEND_PATH = os.environ.get(
-    "CAREEROS_RECOMMEND_PATH", "/api/v1/recommendations"
-)
+API_RECOMMEND_PATH = os.environ.get("CAREEROS_RECOMMEND_PATH", "/api/v1/recommendations")
 
 
 def _discover_backend_root():
@@ -132,9 +129,7 @@ def pytest_configure(config):
     reporter = config.pluginmanager.getplugin("terminalreporter")
     if reporter is not None:
         if REAL_APP is not None:
-            reporter.write_line(
-                f"[CareerOS 测试] 接口来源：真实后端 {REAL_APP_MODULE}", green=True
-            )
+            reporter.write_line(f"[CareerOS 测试] 接口来源：真实后端 {REAL_APP_MODULE}", green=True)
         else:
             reporter.write_line(
                 "[CareerOS 测试] 接口来源：未发现真实后端（自检模式）—— "
@@ -160,8 +155,7 @@ def recommend_path():
 # test_name_mapping 中那条调用 /api/v1/skills 的用例——凡依赖 client 者全中。
 # 数据版本/映射静态表/契约/算法/推荐层不依赖 client，仍对 M1 真实数据执行。
 _STUB_SKIP_REASON = (
-    "自检模式（未发现真实后端）：接口用例不对参考 stub 自证通过，"
-    "需接入真实 app 后重跑（清单 P0-2 关闭假绿灯）"
+    "自检模式（未发现真实后端）：接口用例不对参考 stub 自证通过，需接入真实 app 后重跑（清单 P0-2 关闭假绿灯）"
 )
 
 

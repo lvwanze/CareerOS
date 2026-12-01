@@ -108,20 +108,20 @@ def sha256(path):
 
 # ---------------- 条数 ----------------
 
+
 @pytest.mark.name_mapping
 @pytest.mark.parametrize("filename,meta", MAP_FILES.items(), ids=["occupation", "skill"])
 def test_TC_MAP_01_row_count_matches_manifest(filename, meta):
     """映射条数 = manifest 登记值 = 组长说明的 28/35。"""
     _, rows = read_mapping(filename)
-    assert len(rows) == meta["expected"], (
-        f"{filename} 实际 {len(rows)} 条，期望 {meta['expected']} 条"
-    )
+    assert len(rows) == meta["expected"], f"{filename} 实际 {len(rows)} 条，期望 {meta['expected']} 条"
     manifest = load_manifest()
     derived = manifest["derived_reference_data"]["files"][filename]
     assert derived["row_count"] == meta["expected"] == len(rows)
 
 
 # ---------------- ID 对应 ----------------
+
 
 @pytest.mark.name_mapping
 @pytest.mark.parametrize("filename,meta", MAP_FILES.items(), ids=["occupation", "skill"])
@@ -138,6 +138,7 @@ def test_TC_MAP_02_ids_match_processed_tables(filename, meta):
 
 # ---------------- 无重复 ----------------
 
+
 @pytest.mark.name_mapping
 @pytest.mark.parametrize("filename,meta", MAP_FILES.items(), ids=["occupation", "skill"])
 def test_TC_MAP_03_primary_key_unique(filename, meta):
@@ -148,6 +149,7 @@ def test_TC_MAP_03_primary_key_unique(filename, meta):
 
 
 # ---------------- name_en 一致性 ----------------
+
 
 @pytest.mark.name_mapping
 @pytest.mark.parametrize("filename,meta", MAP_FILES.items(), ids=["occupation", "skill"])
@@ -163,6 +165,7 @@ def test_TC_MAP_04_name_en_matches_source(filename, meta):
 
 
 # ---------------- 脚本可重复生成 ----------------
+
 
 @pytest.mark.name_mapping
 def test_TC_MAP_05_script_reproduces_identical_files():
@@ -182,7 +185,10 @@ def test_TC_MAP_05_script_reproduces_identical_files():
 
         proc = subprocess.run(
             [sys.executable, str(root / "scripts" / "build_name_mappings.py")],
-            capture_output=True, text=True, encoding="utf-8", timeout=60,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
         )
         assert proc.returncode == 0, f"生成脚本执行失败：{proc.stderr}"
 
@@ -195,6 +201,7 @@ def test_TC_MAP_05_script_reproduces_identical_files():
 
 
 # ---------------- 编码 / manifest 元信息 ----------------
+
 
 @pytest.mark.name_mapping
 @pytest.mark.parametrize("filename", MAP_FILES.keys(), ids=["occupation", "skill"])
@@ -222,12 +229,11 @@ def test_TC_MAP_07_manifest_metadata_and_hashes():
     assert set(derived["files"]) == set(MAP_FILES)
     for filename, meta in derived["files"].items():
         assert meta["primary_key"] == MAP_FILES[filename]["id_field"]
-        assert meta["sha256"] == sha256(REFERENCE_DIR / filename), (
-            f"{filename} manifest 登记的 sha256 与实际文件不一致"
-        )
+        assert meta["sha256"] == sha256(REFERENCE_DIR / filename), f"{filename} manifest 登记的 sha256 与实际文件不一致"
 
 
 # ---------------- 后端接口加载 ----------------
+
 
 @pytest.mark.name_mapping
 @pytest.mark.api
@@ -249,19 +255,13 @@ def test_TC_MAP_08_api_returns_chinese_names(client, api_mode):
     skills_resp = client.get("/api/v1/skills")
     assert skills_resp.status_code == 200, skills_resp.text
     skills = skills_resp.json()["data"]
-    assert isinstance(skills, list) and len(skills) == 35, (
-        f"技能列表应全量 35 条，实际 {len(skills)} 条"
-    )
-    assert all("name_zh" in item and item["name_zh"] for item in skills), (
-        "技能列表存在缺失 name_zh 的条目"
-    )
+    assert isinstance(skills, list) and len(skills) == 35, f"技能列表应全量 35 条，实际 {len(skills)} 条"
+    assert all("name_zh" in item and item["name_zh"] for item in skills), "技能列表存在缺失 name_zh 的条目"
 
     # used_in_kb：由关联表现算，不能恒为 True
     used = {s["skill_id"] for s in skills if s.get("used_in_kb")}
     unused = {s["skill_id"] for s in skills if not s.get("used_in_kb")}
-    assert len(used) == 33 and len(unused) == 2, (
-        f"used_in_kb 应为 33 true / 2 false，实际 {len(used)}/{len(unused)}"
-    )
+    assert len(used) == 33 and len(unused) == 2, f"used_in_kb 应为 33 true / 2 false，实际 {len(used)}/{len(unused)}"
     relations = set()
     with io.open(PROCESSED_DIR / "occupation_skills.csv", encoding="utf-8-sig", newline="") as fh:
         for row in csv.DictReader(fh):
@@ -286,10 +286,9 @@ def test_TC_MAP_08_api_returns_chinese_names(client, api_mode):
     assert len(only_skills) == 33 and all(s["used_in_kb"] for s in only_skills)
 
     from factories import base_profile, payload
+
     rec_resp = client.post("/api/v1/recommendations", json=payload(base_profile()))
     assert rec_resp.status_code == 200, rec_resp.text
     recs = rec_resp.json()["data"]["recommendations"]
     assert recs, "推荐结果为空"
-    assert all(rec.get("occupation_name_zh") for rec in recs), (
-        "推荐结果存在缺失 occupation_name_zh 的条目"
-    )
+    assert all(rec.get("occupation_name_zh") for rec in recs), "推荐结果存在缺失 occupation_name_zh 的条目"

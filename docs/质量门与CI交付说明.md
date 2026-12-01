@@ -7,7 +7,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `scripts/ci.py` | 唯一质量门：一条命令依次跑 ruff → mypy → pytest → coverage，任一步失败非零退出 |
+| `scripts/ci.py` | 唯一质量门：一条命令依次跑 ruff → ruff format --check → mypy → architecture → pytest → coverage，任一步失败非零退出 |
 | `pyproject.toml` | ruff / mypy / pytest / coverage 的统一配置，含他人存量文件的精确豁免及归属注释 |
 | `.github/workflows/ci.yml` | GitHub Actions：push / PR 到 main、feature、hotfix 分支时跑同一个 `scripts/ci.py` |
 | `.editorconfig` | 统一缩进/换行/编码，避免多人机器格式漂移 |
@@ -27,6 +27,7 @@ python scripts/ci.py
 
 ```
 PASS  ruff      (exit=0)     # E4/E7/E9/F/I，全 backend + ci.py 自身
+PASS  format    (exit=0)     # ruff format --check，全 backend + ci.py 格式一致
 PASS  mypy      (exit=0)     # 11 个源文件，Success: no issues found
 PASS  pytest    (exit=0)     # 169 passed, 1 warning（真实后端，169 collected）
 PASS  architecture (exit=0)  # 4 passed
