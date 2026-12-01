@@ -16,8 +16,8 @@ backend/
 │   ├── manifest.json   M1 冻结包元数据（status=frozen, v0.5.0, 28/35/492 行 + sha256）
 │   ├── processed/      occupations.csv / skills.csv / occupation_skill.csv
 │   └── reference/      中英映射两表（28 + 35 行）
-├── configs/            feature_catalog.yaml（待 M1 补）
-├── scripts/            数据构建/清洗脚本，train.py 待 M2 补
+├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）
+├── scripts/            数据构建 / 清洗 / 校验脚本（7 个）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；65 个 test_ 函数 / 参数化展开 90 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
