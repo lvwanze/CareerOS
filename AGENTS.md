@@ -50,7 +50,7 @@ python scripts/ci.py
 
 | 步骤 | 实际命令（cwd=仓库根） | 配置位置 |
 |---|---|---|
-| 1 ruff 静态检查 | `python -m ruff check backend scripts/ci.py` | `pyproject.toml [tool.ruff]` |
+| 1 ruff 静态检查 + 格式检查 | `python -m ruff check backend scripts/ci.py`；`python -m ruff format --check backend scripts/ci.py` | `pyproject.toml [tool.ruff]` |
 | 2 mypy 类型检查 | `python -m mypy backend/packages` | `pyproject.toml [tool.mypy]` |
 | 3 architecture 架构测试 | `python -m pytest backend/tests/architecture -q` | `backend/tests/architecture/` |
 | 4 pytest 全量测试 | `python -m pytest backend/tests -q` | `pyproject.toml [tool.pytest]` |
@@ -61,12 +61,12 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-12-01，基准 `96db006` + M2 枚举冻结 `4b8b555` + 本 PR 防漂移测试、
-推荐精准度增量合并后）：ruff PASS / mypy PASS / architecture **4 passed** / pytest **169 passed**
-（`169 collected`）/ coverage **89%**（1022 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-记录集数：全仓 `backend/tests` 下 `def test_` **144** 个函数，参数化展开后 169 条；
-其中 acceptance 65 个函数展开为 90 条（赵的 TC-EX-10 +1），新增 target/learning-advice 12 条与
-progress-review 7 条为普通用例。
+实测基线（2026-12-01 M5–M9 交付后，分支 `hotfix/schema-alignment`）：
+ruff lint + format PASS / mypy PASS / architecture **4 passed** / pytest **177 passed**
+（`177 collected`）/ coverage **85%**（1360 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+记录集数：全仓 `backend/tests` 下 `def test_` **152** 个函数，参数化展开后 177 条；
+其中 acceptance 65 个函数展开为 90 条，M5–M7 新增训练/SHAP/模型包 8 条
+（`test_training_pipeline.py` 6 + `test_e2e_synthetic.py` 2）为普通用例。
 历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。
 
 ## 4. 验收测试的两种模式（重要口径）

@@ -1,0 +1,171 @@
+{
+  "config": {
+    "features": "skills.csv 全列顺序，自评等级 0-4，未填写按 0",
+    "k_criterion": "验证集 Hit@K 达到 K=8 时 Hit 的 98% 的最小 K",
+    "k_options": [
+      3,
+      5,
+      8
+    ],
+    "label_source": "matcher-v1 规则打分（行为克隆 / 蒸馏），非真实用户数据",
+    "model": {
+      "C": 1.0,
+      "max_iter": 2000,
+      "scaler": "StandardScaler",
+      "type": "LogisticRegression"
+    },
+    "per_occupation": 150,
+    "seed": 42,
+    "split_ratios": [
+      0.7,
+      0.15,
+      0.15
+    ]
+  },
+  "config_fingerprint": "551e0b92fd35fd92ebe64a549cf8e4a414173a651330ff9245e35bddbfc2f048",
+  "data": {
+    "fingerprint": {
+      "manifest_version": "0.5.0",
+      "matches_manifest": true,
+      "sha256_computed": {
+        "occupation_skills.csv": "00044bd0943fd019b7805633f0b6412258c71dd4c1fa6b11997020e75e02f8bb",
+        "occupations.csv": "087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512",
+        "skills.csv": "59ca8b64bb1c295cc6fb4a5e84ba3429cb21e20d3a6d09c671132e19825a12db"
+      },
+      "sha256_declared": {
+        "occupation_skills.csv": "00044bd0943fd019b7805633f0b6412258c71dd4c1fa6b11997020e75e02f8bb",
+        "occupations.csv": "087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512",
+        "skills.csv": "59ca8b64bb1c295cc6fb4a5e84ba3429cb21e20d3a6d09c671132e19825a12db"
+      }
+    },
+    "label_count_max": 755,
+    "label_count_min": 3,
+    "occupation_count": 28,
+    "relation_count": 492,
+    "skill_count": 35,
+    "splits": {
+      "test": 657,
+      "train": 2926,
+      "validation": 617
+    }
+  },
+  "decision_rule": {
+    "criterion": "验证集 Hit@K 达到 K=8 时 Hit 的 98% 的最小 K",
+    "hit_at_k_on_validation": {
+      "3": 0.9303,
+      "5": 0.9757,
+      "8": 0.9919
+    },
+    "k": 5,
+    "options": [
+      3,
+      5,
+      8
+    ],
+    "selected_on": "validation",
+    "type": "top_k"
+  },
+  "dependencies": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "python": "3.12.16",
+    "scikit-learn": "1.9.1"
+  },
+  "explanation": {
+    "background": "训练集前 400 条",
+    "comparison": "SHAP 前 10 与置换重要性前 10 重合 7 项；仅在 SHAP 榜出现：SKILL-ONET-2.A.2.c（Learning Strategies）, SKILL-ONET-2.B.1.e（Instructing）, SKILL-ONET-2.B.1.a（Social Perceptiveness）。重合度高说明两种口径大致一致；差异项多为相关特征的分摊差异（线性模型里共线特征的贡献会按系数比例拆开，置换重要性则按打乱后的整体损失计）。",
+    "figure": "figures\\shap_beeswarm.png",
+    "max_additivity_residual": 0.0,
+    "top_features": [
+      {
+        "feature": "SKILL-ONET-2.B.3.e（Programming）",
+        "mean_abs_shap": 1.1723,
+        "permutation_rank": 1
+      },
+      {
+        "feature": "SKILL-ONET-2.A.1.e（Mathematics）",
+        "mean_abs_shap": 1.1122,
+        "permutation_rank": 3
+      },
+      {
+        "feature": "SKILL-ONET-2.B.3.a（Operations Analysis）",
+        "mean_abs_shap": 1.0581,
+        "permutation_rank": 2
+      },
+      {
+        "feature": "SKILL-ONET-2.B.1.b（Coordination）",
+        "mean_abs_shap": 0.8197,
+        "permutation_rank": 7
+      },
+      {
+        "feature": "SKILL-ONET-2.B.3.m（Quality Control Analysis）",
+        "mean_abs_shap": 0.7362,
+        "permutation_rank": 4
+      },
+      {
+        "feature": "SKILL-ONET-2.B.3.g（Operations Monitoring）",
+        "mean_abs_shap": 0.7286,
+        "permutation_rank": 6
+      },
+      {
+        "feature": "SKILL-ONET-2.A.2.c（Learning Strategies）",
+        "mean_abs_shap": 0.7074,
+        "permutation_rank": ">10"
+      },
+      {
+        "feature": "SKILL-ONET-2.A.1.f（Science）",
+        "mean_abs_shap": 0.6419,
+        "permutation_rank": 5
+      },
+      {
+        "feature": "SKILL-ONET-2.B.1.e（Instructing）",
+        "mean_abs_shap": 0.6356,
+        "permutation_rank": ">10"
+      },
+      {
+        "feature": "SKILL-ONET-2.B.1.a（Social Perceptiveness）",
+        "mean_abs_shap": 0.6295,
+        "permutation_rank": ">10"
+      }
+    ],
+    "unit": "logit（预测类的对数几率）"
+  },
+  "limitations": [
+    "标签来自 matcher-v1 规则打分（行为克隆 / 蒸馏），指标衡量的是对教师排序的拟合程度，不代表真实用户效果。",
+    "特征只有 35 个技能的自评等级；证据等级影响 matcher 的状态标签但不参与打分，因此未入模。",
+    "LogisticRegression 是线性分类器，教师打分含 min(level/required,1) 截断，边界区域存在系统性不可拟合，Top-1 一致率有天然上限。",
+    "合成画像的分布由生成规则决定（要求技能 ±抖动 + 12% 随机技能），真实用户可能落在训练分布之外。",
+    "该模型是离线蒸馏链路（M5/M6/M7）的交付物，当前线上推荐仍由 matcher-v1 规则服务，两者不是同一流程。"
+  ],
+  "meta": {
+    "generated_by": "backend/scripts/train.py",
+    "label_source": "matcher-v1 规则打分（行为克隆 / 蒸馏），非真实用户数据",
+    "model_name": "careeros-matcher-distill",
+    "model_version": "distill-v1.0.0",
+    "n_profiles": 4200,
+    "per_occupation": 150,
+    "seed": 42
+  },
+  "metrics": {
+    "baselines": {
+      "popularity": {
+        "hit_at_5": 0.4505,
+        "mrr": 0.3195,
+        "ndcg_at_5": 0.7646,
+        "top1_agreement": 0.1735
+      },
+      "random": {
+        "hit_at_5": 0.1979,
+        "mrr": 0.1431,
+        "ndcg_at_5": 0.5477,
+        "top1_agreement": 0.0335
+      }
+    },
+    "model": {
+      "hit_at_5": 0.9696,
+      "mrr": 0.7938,
+      "ndcg_at_5": 0.9636,
+      "top1_agreement": 0.6621
+    }
+  }
+}
