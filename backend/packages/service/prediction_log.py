@@ -18,10 +18,16 @@
     让调用方照常拿到推荐结果——把观测能力做成故障源，是这类功能最常见的翻车方式。
     所有异常都在 record_prediction 内部吞掉，调用点不需要 try。
 
-为什么路径从 knowledge.DATA_DIR 推：
-    架构测试锁定"数据目录推算点不得新增"（现状 4 处）。这里不写 parents[N]，
-    改成复用 knowledge 已算好的 DATA_DIR，再取它的上一级目录——既满足约束，
-    也符合"数据入口收敛到一处"的方向。
+为什么路径从 core.settings 取：
+    架构测试锁定"数据目录推算点不得新增"。本模块不写 parents[N]，
+    改为读 settings.predictions_path——既满足约束，也符合"配置与路径收敛到一处"
+    的方向（ADR-011 复审条件③）。
+
+写与读放在同一个模块：
+    JSONL 的行结构就是这里的 build_record 定义的。回读逻辑如果另起一份，
+    字段一改就是"写的时候叫 match_score、读的时候找 score"，两边各自都能跑，
+    合起来没人对得上。所以 read_records / aggregate_by_occupation 也放这里，
+    格式的唯一定义点只有这一个文件。
 
 文件位置与生命周期：
     backend/predictions.jsonl，已在 .gitignore 第 18 行预留（不提交，属运行时产物）。
@@ -29,20 +35,20 @@
 """
 import json
 import logging
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 from packages.core.request_context import current_request_id
-
-# 必须用相对导入：写成 from packages.service import knowledge 时，ruff 的 first-party
-# 探测依赖运行目录（Windows 与 CI 的 Linux 会给出相反结论），把两行判成不同分组，
-# 于是本机自动插入空行、CI 报 I001。相对导入固定归入 local 组，两边一致——
-# 这是 recommend.py 里已经踩过并记录过的同一个坑。
-from . import knowledge
+from packages.core.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-# knowledge.DATA_DIR 是 backend/data，上一级是 backend，日志落在 backend/predictions.jsonl
-PREDICTIONS_PATH = knowledge.DATA_DIR.parent / "predictions.jsonl"
+# 路径统一由 core.settings 给（data_dir 的上一级 = backend，落 backend/predictions.jsonl）。
+# 原来写的是 knowledge.DATA_DIR.parent——同一件事依赖"knowledge 里那常量正好是
+# backend/data"这个隐含约定，读代码要翻过去确认；settings.predictions_path 把约定写成属性。
+PREDICTIONS_PATH = get_settings().predictions_path
 
 # 画像里可能出现的"每周投入时长"字段名（前端传参口径不统一时逐个试）
 _WEEKLY_HOUR_KEYS = ("weekly_hours", "hours_per_week", "weekly_hours_invested")
@@ -124,3 +130,88 @@ def record_prediction(profile, recommendations, model_version: str) -> None:
     except (OSError, TypeError, ValueError) as exc:
         # 旁路失败：warning 即可，绝不把 500 抛给前端
         logger.warning("预测记录写入失败（不影响本次响应）：%s", exc)
+
+
+def read_records(path: Path | None = None) -> tuple[list[dict], list[str]]:
+    """读回预测记录，返回 (合法记录, 坏行说明)。
+
+    为什么不 json.load 整个文件：JSONL 是逐行追加的，进程被杀、磁盘满，
+    都可能留下半行。整文件解析一次失败就把前面所有好记录一起废掉，
+    回读脚本从此不可用——观测数据本身成了新的故障点，得不偿失。
+    所以逐行解析，坏行只计数并说明原因，不影响其余行。
+
+    文件不存在不算错误：还没发过推荐就是这个状态，返回空列表由调用方决定怎么提示。
+    """
+    target = path or PREDICTIONS_PATH
+    records: list[dict] = []
+    broken: list[str] = []
+    if not target.is_file():
+        return records, broken
+
+    with target.open(encoding="utf-8") as file:
+        for lineno, raw_line in enumerate(file, start=1):
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as exc:
+                broken.append(f"第 {lineno} 行不是合法 JSON：{exc.msg}")
+                continue
+            if not isinstance(record, dict) or not isinstance(record.get("returns"), list):
+                broken.append(f"第 {lineno} 行不是一条预测记录（缺 returns 列表）")
+                continue
+            records.append(record)
+    return records, broken
+
+
+@dataclass
+class _OccupationStat:
+    """单个职业的汇总累加器。用 dataclass 而不是套 dict，是为了让字段名带上类型。"""
+
+    occupation_id: str
+    exposures: int = 0
+    score_sum: float = 0.0
+    max_score: float = 0.0
+    top1_count: int = 0
+
+
+def aggregate_by_occupation(records: Iterable[dict]) -> list[dict]:
+    """按职业汇总曝光情况：曝光次数、平均分、最高分、拿过几次第一名。
+
+    这是"回流"的读数口径，三个数各自回答一个问题：
+      * exposures 高、avg_score 低 → 它总在兜底位被推上来，说明技能库覆盖够不着用户；
+      * exposures 为 0             → 当前画像分布压根没碰过它，不是"表现好"；
+      * top1_count / exposures     → 把它推给用户时，有多大概率是真首选。
+    只做统计、不自动回流训练：分数怎么用、阈值多少要人看数据后定，
+    脚本替人拍板等于把"监控"变成"猜"。
+    """
+    stats: dict[str, _OccupationStat] = {}
+    for record in records:
+        for rank, item in enumerate(record.get("returns") or []):
+            if not isinstance(item, dict):
+                continue
+            occupation_id = str(item.get("occupation_id") or "")
+            if not occupation_id:
+                continue
+            stat = stats.setdefault(occupation_id, _OccupationStat(occupation_id))
+            score = float(item.get("match_score") or 0.0)
+            stat.exposures += 1
+            stat.score_sum += score
+            stat.max_score = max(stat.max_score, score)
+            if rank == 0:
+                stat.top1_count += 1
+
+    rows = [
+        {
+            "occupation_id": stat.occupation_id,
+            "exposures": stat.exposures,
+            "avg_score": round(stat.score_sum / stat.exposures, 4),
+            "max_score": round(stat.max_score, 4),
+            "top1_count": stat.top1_count,
+        }
+        for stat in stats.values()
+    ]
+    # 曝光多的在前；同样多时平均分高的在前，方便一眼看出"谁被兜底推上来"
+    rows.sort(key=lambda row: (row["exposures"], row["avg_score"]), reverse=True)
+    return rows
