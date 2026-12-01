@@ -72,59 +72,59 @@
     "scikit-learn": "1.9.1"
   },
   "explanation": {
-    "background": "训练集前 400 条",
+    "background": "训练集全量 2926 条（人群平均 = 各特征在训练样本上的期望值）",
     "comparison": "SHAP 前 10 与置换重要性前 10 重合 7 项；仅在 SHAP 榜出现：SKILL-ONET-2.A.2.c（Learning Strategies）, SKILL-ONET-2.B.1.e（Instructing）, SKILL-ONET-2.B.1.a（Social Perceptiveness）。重合度高说明两种口径大致一致；差异项多为相关特征的分摊差异（线性模型里共线特征的贡献会按系数比例拆开，置换重要性则按打乱后的整体损失计）。",
     "figure": "figures/shap_beeswarm.png",
     "max_additivity_residual": 0.0,
     "top_features": [
       {
         "feature": "SKILL-ONET-2.B.3.e（Programming）",
-        "mean_abs_shap": 1.1723,
+        "mean_abs_shap": 1.163,
         "permutation_rank": 1
       },
       {
         "feature": "SKILL-ONET-2.A.1.e（Mathematics）",
-        "mean_abs_shap": 1.1122,
+        "mean_abs_shap": 1.1339,
         "permutation_rank": 3
       },
       {
         "feature": "SKILL-ONET-2.B.3.a（Operations Analysis）",
-        "mean_abs_shap": 1.0581,
+        "mean_abs_shap": 1.0638,
         "permutation_rank": 2
       },
       {
         "feature": "SKILL-ONET-2.B.1.b（Coordination）",
-        "mean_abs_shap": 0.8197,
+        "mean_abs_shap": 0.809,
         "permutation_rank": 7
       },
       {
         "feature": "SKILL-ONET-2.B.3.m（Quality Control Analysis）",
-        "mean_abs_shap": 0.7362,
+        "mean_abs_shap": 0.7179,
         "permutation_rank": 4
       },
       {
+        "feature": "SKILL-ONET-2.A.2.c（Learning Strategies）",
+        "mean_abs_shap": 0.7034,
+        "permutation_rank": ">10"
+      },
+      {
         "feature": "SKILL-ONET-2.B.3.g（Operations Monitoring）",
-        "mean_abs_shap": 0.7286,
+        "mean_abs_shap": 0.6583,
         "permutation_rank": 6
       },
       {
-        "feature": "SKILL-ONET-2.A.2.c（Learning Strategies）",
-        "mean_abs_shap": 0.7074,
+        "feature": "SKILL-ONET-2.B.1.e（Instructing）",
+        "mean_abs_shap": 0.6514,
         "permutation_rank": ">10"
       },
       {
         "feature": "SKILL-ONET-2.A.1.f（Science）",
-        "mean_abs_shap": 0.6419,
+        "mean_abs_shap": 0.639,
         "permutation_rank": 5
       },
       {
-        "feature": "SKILL-ONET-2.B.1.e（Instructing）",
-        "mean_abs_shap": 0.6356,
-        "permutation_rank": ">10"
-      },
-      {
         "feature": "SKILL-ONET-2.B.1.a（Social Perceptiveness）",
-        "mean_abs_shap": 0.6295,
+        "mean_abs_shap": 0.6193,
         "permutation_rank": ">10"
       }
     ],
@@ -160,6 +160,12 @@
         "ndcg_at_5": 0.5477,
         "top1_agreement": 0.0335
       }
+    },
+    "comparison_model": {
+      "hit_at_5": 0.6104,
+      "mrr": 0.5743,
+      "ndcg_at_5": 0.6299,
+      "top1_agreement": 0.516
     },
     "model": {
       "hit_at_5": 0.9696,

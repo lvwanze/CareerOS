@@ -10,24 +10,27 @@
 backend/
 ├── packages/
 │   ├── core/         契约层：schemas.py、name_text.py
-│   ├── training/     算法层：matcher.py、inference.py、evaluation.py（matcher-v1 加权规则 + 离线评估）
+│   ├── training/     算法层：matcher.py、inference.py、evaluation.py（matcher-v1 加权规则 + 离线评估）、
+│   │                 distill.py / explain.py（蒸馏与 SHAP）、deep_eval.py / explain_audit.py（X2 深入评估 / X4 解释审计）
 │   └── service/      服务层：main.py + routers/{health,occupations,recommend}.py
 ├── data/
 │   ├── manifest.json   M1 冻结包元数据（status=frozen, v0.5.0, 28/35/492 行 + sha256）
 │   ├── processed/      occupations.csv / skills.csv / occupation_skill.csv
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
-├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（12 个，含 monitor.py、drill.py、
-│                       train.py——M2 收尾的 pointwise 实现、train_distill.py——M5 蒸馏入口、predict.py）
+├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）+ monitor.json（PSI 阈值/基线模式，X12）
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（14 个，含 monitor.py、drill.py、
+│                       build_profile_baseline.py——训练画像基线、predict.py、train.py——M2 收尾的
+│                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；65 个 test_ 函数 / 参数化展开 90 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
-    ├── architecture/   架构测试 4 条 + baseline.py 放行清单（M5 P1）
+    ├── architecture/   架构测试 9 条（4 条分层/路径约束 + 5 条规则守门 test_guardrails.py，X16）+ baseline.py 放行清单
     └── test_*.py       后端原有单元与 smoke 测试
 frontend/               Flutter 三页 + models + services
 docs/                   契约、数据卡、模型卡、ADR、测试报告
 scripts/ci.py           唯一质量门（本文件第 3 节）
+.pre-commit-config.yaml 提交前快速检查（X18：ruff lint/format + mypy，与质量门前两步同命令）
 pyproject.toml          ruff / mypy / pytest / coverage 统一配置
 .github/workflows/ci.yml GitHub Actions，调用同一个 scripts/ci.py
 ```
@@ -37,6 +40,10 @@ pyproject.toml          ruff / mypy / pytest / coverage 统一配置
 - Python 3.11+（CI 用 3.11；本地实测 3.13）。依赖：`backend/requirements.txt`。
 - 需要额外工具：`ruff`、`mypy`、`coverage`（本仓库 PyPI 官方源可装；清华源缺 ruff 时换官方源）。
 - 本地推荐建 `backend/.venv` 并装好依赖；仓库根运行用该 venv 的 python。
+- 提交前钩子（X18）：装 `pre-commit` 后执行 `backend/.venv/Scripts/pre-commit install`；
+  之后每次 git commit 自动跑 ruff lint / ruff format --check / mypy（与质量门前两步同命令）。
+  手动全量检查用 `backend/.venv/Scripts/pre-commit run --all-files`（需 venv 在 PATH 里）。
+  注意：钩子只是快速子集，**全量 pytest + coverage 仍以 `python scripts/ci.py` 为准**。
 - Windows 若 `core.autocrlf=true`，CSV 会被检出成 CRLF：`.gitattributes` 已固定数据 CSV 为 LF；
   验收测试的数据校验读 git blob 规范字节，不受影响，不要手动改工作区 CSV。
 
@@ -63,11 +70,11 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-12-01 M3 收尾合入 main 后，分支 `feat/m3-closing`）：
-ruff lint + format PASS / mypy PASS / architecture **4 passed** / pytest **258 passed**
-（`258 collected`）/ coverage **87%**（1677 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-记录集数：全仓 `backend/tests` 下 `def test_` **220** 个函数，参数化展开后 258 条；
-其中 acceptance 65 个函数展开为 90 条。M3 收尾这轮新增 22 条：
+实测基线（2026-12-01 M3 收尾合入 B 档 X2/X4/X16/X18 后，分支 `feat/m3-closing`；本地 `backend/.venv` 实跑）：
+ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **289 passed**
+（`289 collected`）/ coverage **89%**（1861 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+记录集数：全仓 `backend/tests` 下 `def test_` **251** 个函数，参数化展开后 289 条；
+其中 acceptance 65 个函数展开为 90 条。M3 收尾这轮另加 22 条（已含在上面）：
 配置系统 8 条（`test_settings.py`）、预测记录回读 11 条（`test_prediction_log.py` 与 M2
 的写入用例合并后）、单条解释 CLI 3 条（`test_explain_cli.py`）。
 历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。

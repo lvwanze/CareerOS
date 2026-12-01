@@ -54,8 +54,12 @@ def test_e2e_prepare_train_predict(tmp_path):
 
     report = json.loads((reports_dir / "train_report.json").read_text(encoding="utf-8"))
     assert set(report["metrics"]["model"]) == {"top1_agreement", "hit_at_5", "mrr", "ndcg_at_5"}
+    assert set(report["metrics"]["comparison_model"]) == {"top1_agreement", "hit_at_5", "mrr", "ndcg_at_5"}
     assert set(report["metrics"]["baselines"]) == {"random", "popularity"}
     assert report["decision_rule"]["selected_on"] == "validation"
+    # X1：决策树对比行必须出现在代码生成的报告里（同口径三/四行并排）
+    report_md = (reports_dir / "train_report.md").read_text(encoding="utf-8")
+    assert "决策树（对比模型）" in report_md
 
     meta = json.loads((models_dir / "bundle_meta.json").read_text(encoding="utf-8"))
     feature_list = list(meta["feature_list"])
@@ -83,7 +87,16 @@ def test_e2e_prepare_train_predict(tmp_path):
     assert payload["sample_count"] == 2
     assert all(0 < len(item["predictions"]) <= k for item in payload["predictions"])
     assert payload["additivity_max_residual"] < 1e-6
-    assert payload["explanations"][0]["unit"].startswith("logit")
+    # X4①：每条预测返回基准值 + 全部特征的贡献（非 top-N），后端按 |贡献| 降序排好
+    explanation = payload["explanations"][0]
+    assert explanation["unit"].startswith("logit")
+    assert len(explanation["contributions"]) == len(feature_list)
+    magnitudes = [abs(item["contribution_logit"]) for item in explanation["contributions"]]
+    assert magnitudes == sorted(magnitudes, reverse=True)
+    assert "contributions_note" in explanation
+    assert {"skill_id", "skill_name", "skill_name_zh", "contribution_logit"} <= set(explanation["contributions"][0])
+    # X4 二档：基准值取人群平均（全训练集），随模型包导出
+    assert len(meta["background_mean_scaled"]) == len(feature_list)
 
     # 破坏实验一：删掉一个特征列 → 明确报错并点名缺失列
     broken = tmp_path / "broken.csv"
@@ -126,3 +139,42 @@ def test_train_report_is_deterministic(tmp_path):
     assert second.returncode == 0, second.stderr
     for name in ("train_report.json", "train_report.md"):
         assert (tmp_path / "reports-a" / name).read_bytes() == (tmp_path / "reports-b" / name).read_bytes()
+
+
+def test_e2e_deep_eval_report(tmp_path):
+    """X2/X4：evaluate_deep.py 在 tmp 小数据上跑通，产物齐全且两次逐字节一致。"""
+    data_root = write_tiny_dataset(tmp_path / "data")
+
+    def run(tag: str) -> subprocess.CompletedProcess:
+        reports_dir = tmp_path / f"reports-{tag}"
+        result = _run(
+            str(BACKEND / "scripts" / "evaluate_deep.py"),
+            "--data-root",
+            str(data_root),
+            "--reports-dir",
+            str(reports_dir),
+            "--per-occupation",
+            "40",
+            "--bootstrap",
+            "20",
+        )
+        return result
+
+    first = run("a")
+    second = run("b")
+    assert first.returncode == 0, first.stderr
+    assert second.returncode == 0, second.stderr
+    for name in ("deep_eval.json", "deep_eval.md"):
+        assert (tmp_path / "reports-a" / name).read_bytes() == (tmp_path / "reports-b" / name).read_bytes()
+
+    report = json.loads((tmp_path / "reports-a" / "deep_eval.json").read_text(encoding="utf-8"))
+    assert set(report["bootstrap"]) >= {"top1_agreement", "hit_at_5", "mrr", "ndcg_at_5", "n_boot", "seed"}
+    assert set(report["slices"]) == {"difficulty", "skill_count", "occupation"}
+    # 小数据切片量不足守门门槛时也不报错，checked 为空是合法结果
+    assert report["slice_guard"]["difficulty"]["min_slice_size"] == 30
+    assert "brier_multiclass" in report["calibration"] and "ece_top1" in report["calibration"]
+    assert "top_confusions" in report["errors"]
+    audit = report["explain_audit"]
+    assert "全训练集" in audit["background"]
+    assert set(audit) >= {"background", "stability", "knowledge_alignment", "slice_diff"}
+    assert audit["stability"]["worst_max_abs_delta_phi"] >= 0.0

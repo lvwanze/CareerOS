@@ -230,6 +230,20 @@ def build_pipeline(seed: int):
     )
 
 
+def build_comparison_tree(seed: int):
+    """第二个学习模型（X1 同口径对比用）：决策树。
+
+    与蒸馏模型共用同一切分、同一测试集、同一指标函数，只作为报告里的对照行，
+    不随模型包导出——线上与 predict.py 仍只认 LogisticRegression 蒸馏包。
+    树的非线性归纳偏置与线性模型不同，用来验证"换模型排序质量怎么变"这个问题
+    至少有两个真实数据点，而不是只有一个模型加两个不学习的基线。
+    """
+    from sklearn.pipeline import Pipeline
+    from sklearn.tree import DecisionTreeClassifier
+
+    return Pipeline(steps=[("model", DecisionTreeClassifier(max_depth=12, random_state=seed))])
+
+
 def hit_at_k(ranking: list[str], label: str, k: int) -> float:
     return 1.0 if label in ranking[:k] else 0.0
 
@@ -367,6 +381,7 @@ def render_markdown(report: dict) -> str:
     baseline_random = metrics["baselines"]["random"]
     baseline_popularity = metrics["baselines"]["popularity"]
     model = metrics["model"]
+    comparison_tree = metrics.get("comparison_model")
     decision = report["decision_rule"]
     data = report["data"]
     splits = data["splits"]
@@ -405,31 +420,43 @@ def render_markdown(report: dict) -> str:
         "| 排序策略 | Top-1 一致率 | Hit@5 | MRR | NDCG@5 |",
         "|---|---|---|---|---|",
         f"| **蒸馏模型** | {model['top1_agreement']} | {model['hit_at_5']} | {model['mrr']} | {model['ndcg_at_5']} |",
-        f"| 随机排序基线 | {baseline_random['top1_agreement']} | {baseline_random['hit_at_5']} "
-        f"| {baseline_random['mrr']} | {baseline_random['ndcg_at_5']} |",
-        f"| 热度排序基线 | {baseline_popularity['top1_agreement']} | {baseline_popularity['hit_at_5']} "
-        f"| {baseline_popularity['mrr']} | {baseline_popularity['ndcg_at_5']} |",
-        "",
-        "主指标为 Hit@5（教师 Top-1 落在模型前 5 的比例），三个指标与两个基线同口径并排。",
-        "",
-        "## 4. 决策规则（验证集定，随模型保存）",
-        "",
-        f"- 候选 K：{decision['options']}；验证集 Hit@K：{decision['hit_at_k_on_validation']}。",
-        f"- 规则：{decision['criterion']} → 选定 **K = {decision['k']}**。",
-        "- K 与规则写入模型包 `bundle_meta.json`，推理入口按包内 K 输出推荐条数。",
-        "",
-        "## 5. 复现与确定性",
-        "",
-        "```bash",
-        "python backend/scripts/train_distill.py",
-        "```",
-        "",
-        "固定随机种子、JSON 键排序、浮点四舍五入到 4 位；删除 `reports/` 后重跑，报告内容逐字节一致。",
-        f"配置指纹：`{report['config_fingerprint']}`；依赖版本：{report['dependencies']}。",
-        "",
-        "## 6. 局限",
-        "",
     ]
+    if comparison_tree:
+        lines.append(
+            f"| 决策树（对比模型） | {comparison_tree['top1_agreement']} | {comparison_tree['hit_at_5']} "
+            f"| {comparison_tree['mrr']} | {comparison_tree['ndcg_at_5']} |"
+        )
+    lines.extend(
+        [
+            f"| 随机排序基线 | {baseline_random['top1_agreement']} | {baseline_random['hit_at_5']} "
+            f"| {baseline_random['mrr']} | {baseline_random['ndcg_at_5']} |",
+            f"| 热度排序基线 | {baseline_popularity['top1_agreement']} | {baseline_popularity['hit_at_5']} "
+            f"| {baseline_popularity['mrr']} | {baseline_popularity['ndcg_at_5']} |",
+            "",
+            "主指标为 Hit@5（教师 Top-1 落在模型前 5 的比例），所有策略同口径并排。"
+            "决策树（`DecisionTreeClassifier(max_depth=12)`）为非线性对照：同切分、同测试集、同指标，"
+            "用来区分「线性模型欠拟合」与「任务本身难」；它只出现在报告里，不随模型包导出。",
+            "",
+            "## 4. 决策规则（验证集定，随模型保存）",
+            "",
+            f"- 候选 K：{decision['options']}；验证集 Hit@K：{decision['hit_at_k_on_validation']}。",
+            f"- 规则：{decision['criterion']} → 选定 **K = {decision['k']}**。",
+            "- K 与规则写入模型包 `bundle_meta.json`，推理入口按包内 K 输出推荐条数。",
+            "",
+            "## 5. 复现与确定性",
+            "",
+            "```bash",
+            "python backend/scripts/train_distill.py",
+            "```",
+            "",
+            "固定随机种子、JSON 键排序、浮点四舍五入到 4 位；删除 `reports/` 后重跑，两份报告（JSON / MD）逐字节一致。"
+            "蜂群图是 matplotlib 渲染产物，字节可能随渲染环境不同而变（视觉内容一致），不承诺逐字节一致。",
+            f"配置指纹：`{report['config_fingerprint']}`；依赖版本：{report['dependencies']}。",
+            "",
+            "## 6. 局限",
+            "",
+        ]
+    )
     lines.extend(f"- {item}" for item in report["limitations"])
     if report.get("explanation"):
         explanation = report["explanation"]
@@ -437,6 +464,8 @@ def render_markdown(report: dict) -> str:
             [
                 "",
                 "## 7. 特征解释摘要（SHAP，top-1 预测类的对数几率）",
+                "",
+                f"> 背景：{explanation['background']}；单位 logit（预测类的对数几率）。",
                 "",
                 "| 排名 | 特征 | mean\\|SHAP\\| | 置换重要性排名 |",
                 "|---|---|---|---|",

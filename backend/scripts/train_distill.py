@@ -87,15 +87,22 @@ def main(argv=None) -> int:
     model.fit(matrix[train_idx], label_array[train_idx])
     class_ids = tuple(str(label) for label in model.classes_)
 
+    # X1：第二个学习模型（决策树），同切分同测试集同指标，只进报告不进模型包
+    comparison_tree = distill.build_comparison_tree(args.seed)
+    comparison_tree.fit(matrix[train_idx], label_array[train_idx])
+    tree_class_ids = tuple(str(label) for label in comparison_tree.classes_)
+
     val_rankings = distill.rank_rows(model.predict_proba(matrix[val_idx]), class_ids)
     decision_rule = distill.select_k(val_rankings, [teacher[i] for i in val_idx])
 
     test_rankings = distill.rank_rows(model.predict_proba(matrix[test_idx]), class_ids)
+    tree_rankings = distill.rank_rows(comparison_tree.predict_proba(matrix[test_idx]), tree_class_ids)
     test_teacher = [teacher[i] for i in test_idx]
     test_size = len(test_idx)
     popularity = distill.popularity_baseline_ranking([labels[i] for i in train_idx], assets.occupation_ids)
     metrics = {
         "model": distill.evaluate_rankings(test_rankings, test_teacher),
+        "comparison_model": distill.evaluate_rankings(tree_rankings, test_teacher),
         "baselines": {
             "random": distill.evaluate_rankings(
                 distill.random_baseline_rankings(assets.occupation_ids, test_size, args.seed + 1),
@@ -142,7 +149,9 @@ def main(argv=None) -> int:
     if args.explain:
         from packages.training import explain as explain_mod
 
-        background = matrix[train_idx][: min(400, len(train_idx))]
+        # X4：背景取全训练集——基准值 = 训练人群平均（各特征在训练样本上的期望值），
+        # 与随包导出的 background_mean_scaled 同源，单条解释可逐位复算。
+        background = matrix[train_idx]
         comps = explain_mod.explain_samples(model, background, matrix[val_idx])
         feature_names = [f"{skill_id}（{assets.skill_names[skill_id]}）" for skill_id in assets.skill_ids]
         shap_top = explain_mod.mean_abs_shap(comps, feature_names)
@@ -158,7 +167,7 @@ def main(argv=None) -> int:
         explain_mod.save_beeswarm(comps, matrix[val_idx], feature_names, figure_path)
         report["explanation"] = {
             "unit": "logit（预测类的对数几率）",
-            "background": f"训练集前 {len(background)} 条",
+            "background": f"训练集全量 {len(background)} 条（人群平均 = 各特征在训练样本上的期望值）",
             "max_additivity_residual": round(comps["max_residual"], 10),
             "top_features": merged,
             "comparison": comparison,
@@ -198,6 +207,11 @@ def main(argv=None) -> int:
     print(f"训练完成：{len(profiles)} 条合成画像，训练/验证/测试 = {len(train_idx)}/{len(val_idx)}/{len(test_idx)}")
     print(
         "测试集：Top-1 一致率 {top1_agreement}，Hit@5 {hit_at_5}，MRR {mrr}，NDCG@5 {ndcg_at_5}".format(**model_metrics)
+    )
+    print(
+        "对比（决策树）：Top-1 一致率 {top1_agreement}，Hit@5 {hit_at_5}，MRR {mrr}，NDCG@5 {ndcg_at_5}".format(
+            **metrics["comparison_model"]
+        )
     )
     print(f"决策规则：K={decision_rule['k']}（验证集选定）")
     if fingerprint["matches_manifest"]:
