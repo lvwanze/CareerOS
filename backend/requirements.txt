@@ -19,6 +19,10 @@ numpy>=1.24
 fastapi>=0.110,<1.0
 uvicorn[standard]>=0.27,<1.0
 pydantic>=2.7,<3.0
+# 配置系统（core/settings.py）依赖它：读环境变量与 backend/.env，
+# 并把数据目录收敛成全仓唯一一处推算。服务进程会 import，故必须在主清单里，
+# 不能像 ruff/mypy 那样挪进 requirements-dev.txt。
+pydantic-settings>=2.4,<3.0
 
 # ---- 测试 ----
 pytest>=8.0,<9.0
@@ -26,6 +30,7 @@ httpx>=0.27,<1.0
 
 # ---- 实测基线（2026-11-30，careeros/.venv，Python 3.13.14）----
 #   fastapi==0.163.1  starlette==1.10.0  uvicorn==0.54.0  pydantic==2.14.3
+#   pydantic-settings==2.16.3（2026-12-01 补测）
 #   pandas==3.1.1     numpy==2.5.5
 #   pytest==8.4.2     httpx==0.28.1
 #

@@ -211,3 +211,29 @@ test: add recommendation api tests
 5. 具备后续扩展空间。
 
 不为了追求复杂架构而增加不必要的开发成本。
+
+## 11. 配置系统（2026-12-01 收敛）
+
+第 4 节那句"避免硬编码路径、统一通过配置文件管理可变配置"，此前只做到一半：数据目录被 4 个文件各推一次（`knowledge.py`、`routers/health.py`、`routers/occupations.py`、`training/matcher.py`），架构测试把这 4 处登记成基线放行，写明的复审条件是"数据入口收敛完成后删除"。2026-12-01 已收敛，对应 ADR-011 复审条件③。
+
+当前形态：
+
+| 位置 | 职责 |
+|---|---|
+| `backend/packages/core/settings.py` | 唯一的配置类 `Settings` 与环境变量读取；唯一的数据目录推算点 |
+| `backend/.env.example` | 键的说明书（模板入库，真实 `.env` 不入库） |
+| `get_settings()` | 进程内单例（`lru_cache`），启动时读一次 |
+
+规则：
+
+- **路径只在这里算。** 业务模块一律 `get_settings().data_dir / processed_dir / reference_dir / predictions_path / mlflow_dir`，禁止再写 `Path(__file__).resolve().parents[N]`。新增第 2 处推算，架构测试 `test_data_dir_not_scattered` 直接失败。
+- **配置键拼错要炸。** `CAREEROS_` 前缀的未知键在启动时抛 `ValueError` 并提示最接近的合法键；`.env` 里写错同样拦。这是刻意的——pydantic-settings 的 `extra="forbid"` 只管构造参数、不管环境变量，实测 2.16.3 下多一个 `CAREEROS_XXX` 会被静默忽略，而"配了却没生效"比报错难查得多。
+- **值写错不炸。** 日志级别这类枚举值写错时回落默认并打 warning（`api_spec` §2.1 已写明的行为），不让一个错别字把整站变成 500。
+- **路径与工作目录无关。** `data_dir` 基于 `core/settings.py` 的文件位置推算，所以从仓库根、`backend/`、镜像的 `/app/backend` 起服务都能定位到同一份数据。
+
+验证命令：
+
+```bash
+./.venv/Scripts/python.exe -m pytest backend/tests/test_settings.py -q
+# 期望：8 passed（默认值、任意目录、覆盖、两个日志键、错键、.env 错键、无关键、只读）
+```
