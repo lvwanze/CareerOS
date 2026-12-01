@@ -167,11 +167,20 @@ Jaccard(A, B) = |A ∩ B| / |A ∪ B|         A、B 为职业技能集合
 
 | 参数 | 值 | 位置 | 说明 |
 | --- | --- | --- | --- |
-| `MODEL_VERSION` | `matcher-v1` | `matcher.py` | 随输出返回，便于问题定位 |
-| `TOP_K_DEFAULT` | 5 | `matcher.py` | 默认返回条数，可由调用方覆盖 |
-| `DIVERSITY_THETA` | 0.90 | `matcher.py` | 去重阈值，`>= 1.0` 即关闭 |
-| `LEVEL_MIN / MAX` | 0 / 4 | `matcher.py` | 用户自评等级边界 |
-| `_build_reasons` 上限 | 4 | `matcher.py` | 推荐依据条数上限 |
+| `model_version` | `matcher-v1` | `model_config.py` | 随输出返回，便于问题定位 |
+| `top_k_default` | 5 | `model_config.py` | 默认返回条数，可由调用方覆盖 |
+| `diversity_theta` | 0.90 | `model_config.py` | 去重阈值，`>= 1.0` 即关闭 |
+| `level_min / level_max` | 0 / 4 | `model_config.py` | 用户自评等级边界 |
+| `importance_min / importance_max` | 1.0 / 5.0 | `model_config.py` | O*NET IM 归一化区间 |
+| `idf_smooth / idf_offset` | 1.0 / 1.0 | `model_config.py` | IDF 平滑，保证通用技能权重非负 |
+| `achievement_cap` | 1.0 | `model_config.py` | 达成度封顶，超过要求不加分 |
+| `reason_limit / mastered_limit / gap_threshold` | 4 / 2 / 2 | `model_config.py` | 推荐依据取数规则 |
+
+上表由 `packages/training/model_config.py:MatcherConfig` 单一定义，`matcher.py` 只读不写，
+不再保留第二份字面量。需要带一份参数快照做回归实验时，用
+`python -c "from packages.training import model_config as m; print(m.dump())"` 导出 JSON，
+再用环境变量 `CAREEROS_MODEL_CONFIG` 指回去即可复现同一组参数；
+导出时会校验越界与拼写错误（未知键直接报错，不会静默沿用默认值）。
 
 阈值 0.90 的依据是 `data_card.md` 记录的职业区分度分析：均值 0.6655 与最高 0.9412 之间取 0.90，恰好只剔除「近乎同一职业」的 3 对，不影响正常差异的职业。
 
@@ -306,6 +315,7 @@ Jaccard(A, B) = |A ∩ B| / |A ∪ B|         A、B 为职业技能集合
 | 2026-11-27 | matcher-v1 | `evidence_level` 枚举冻结为 7 值（ADR-012），HTTP 层加 Pydantic `Literal` 硬校验：中文／拼写错误／大写／旧值 `verified` 由「静默归 `none` 返 200」改为 **422**，不传仍按 `self`。契约 §2.2.1、`api_spec` §3.5 同步；算法与分数未变 |
 | 2026-12-01 | matcher-v1 | 新增 `evaluation.py` 离线评估与 20 例弱标注集，首次给出排序质量指标（6.5）：Hit@5 95.0%、Top-1 90.0%、MRR@5 0.925，对照随机 17.9% 与技能热度 20.0%。**算法与分数未变**，本节 6.3 的分数区间不受影响 |
 | 2026-12-01 | matcher-v1 | 补 `scripts/train.py`：合成画像 → matcher 伪标签 → `StandardScaler+LogisticRegression`，Hit@5 97.5%、NDCG@5 0.9141（6.6）。线上推理仍走 matcher，学生模型只用于验证排序可学习性；新增依赖 `scikit-learn`。**算法与分数未变** |
+| 2026-12-01 | matcher-v1 | 超参外置为 `packages/training/model_config.py`（`MatcherConfig`：13 个字段 + 越界校验 + JSON 快照），`matcher.py` 改为只读该配置；模块级常量保留同名，既有引用不用改。默认值与历史硬编码逐字段相同，**算法与分数未变**：冒烟测试高 0.631~0.751 / 低 0.297~0.383 与 D4 基线一致 |
 
 > 验收口径（版本号确认方式、画像定义、`match_score` 取值范围、字段映射、边界行为）另见 `docs/algorithm_acceptance_brief.md`。
 
@@ -320,6 +330,15 @@ python backend/tests/smoke_test.py
 ```
 
 输出 10 项检查结果、Top-5 分数区间与 `MODEL_VERSION`。任一画像分数与本文档记录不一致，即说明算法被改动。
+
+**查看 / 导出当前生效参数**（第五节的参数表来自这里）：
+
+```bash
+cd backend && python -c "from packages.training import model_config as m; print(m.dump())"
+```
+
+需要复现某次调参实验时，把导出的 JSON 存盘，再用 `CAREEROS_MODEL_CONFIG=<路径>` 指回去；
+文件里出现未知参数名或越界值会直接报错，不会静默沿用默认值。
 
 **跑接口链路**：
 

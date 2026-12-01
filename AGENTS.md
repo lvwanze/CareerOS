@@ -9,8 +9,9 @@
 backend/
 ├── packages/
 │   ├── core/         契约层：schemas.py、name_text.py
-│   ├── training/     算法层：matcher.py、inference.py、evaluation.py（matcher-v1 加权规则 + 离线评估）、
-│   │                 distill.py / explain.py（蒸馏与 SHAP）、deep_eval.py / explain_audit.py（X2 深入评估 / X4 解释审计）
+│   ├── training/     算法层：matcher.py、inference.py、model_config.py（参数注册表）、evaluation.py（matcher-v1 加权规则 + 离线评估）、
+│   │                 distill.py / explain.py（蒸馏与 SHAP）、attribution.py（可加性归因）、
+│   │                 deep_eval.py / explain_audit.py（X2 深入评估 / X4 解释审计）
 │   └── service/      服务层：main.py + routers/{health,occupations,recommend}.py
 ├── data/
 │   ├── manifest.json   M1 冻结包元数据（status=frozen, v0.5.0, 28/35/492 行 + sha256）
