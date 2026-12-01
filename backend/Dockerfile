@@ -3,8 +3,11 @@
 # 设计取舍：
 #   * 只打一个镜像，不分前后端——最终形态就是"单服务部署"，service 会 import
 #     training 的推理入口（见 ADR-009 / ADR-011），拆成两个镜像反而要处理网络调用。
-#   * 工作目录固定 /app/backend：生产代码用 Path(__file__).resolve().parents[N]
-#     推算数据目录，必须保持 backend/packages/... 这一层结构，否则 /ready 会 503。
+#   * 工作目录固定 /app/backend：数据目录由 packages/core/settings.py 按文件位置
+#     推算（全仓唯一一处 parents[N]），必须保持 backend/packages/... 这一层结构，
+#     否则数据定位不到、/ready 直接 503。
+#   * 镜像里**没有** backend/.env，也没有 mlflow：配置走环境变量注入（compose 的
+#     environment 段），mlflow 只在本地离线评估用（requirements-dev.txt）。
 #   * 依赖用 requirements.txt 里的范围号；如需完全复现，把注释里的实测版本锁上。
 
 FROM python:3.11-slim
