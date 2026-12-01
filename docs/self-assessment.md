@@ -1,11 +1,48 @@
-# CareerOS 自评表（M5–M9 + A/B 档扩展项）
+# CareerOS 自评表（M1–M9 + A/B 档扩展项）
 
-> 口径：本表覆盖 M5–M9 全部 32 分，以及扩展项 A 档（X1 / X8 / X12 / X22，共 25 分）
+> 口径：本表覆盖 M1–M9 全部里程碑，以及扩展项 A 档（X1 / X8 / X12 / X22，共 25 分）
 > 与 B 档（X2 / X4 / X16 / X18，共 30 分）的申报证据；其余 X 项未申报。
 > 全部命令在仓库根实测（2026-12-01；基线为 PR #30 合并后的 main `ae08984`，
 > X12/B 档相关为同一日 `feat/deductions-x12` 工作区），输出为原文摘录。
 > 诚实性总声明：M5–M7 的训练标签来自 **matcher-v1 规则打分（行为克隆 / 蒸馏）**，不是真实用户数据；
 > 模型卡、训练报告、模型包元数据、预测器输出四处均有同一句声明，不把拟合指标当线上效果。
+> M1–M4 的证据由测试侧统一收集归档（文件路径 + 验证命令 + 预期输出），归属仍按 README 五人分工；
+> 命令均为 2026-12-01 在仓库根 / `backend/` 实测，M4 前端因本机未装 Flutter SDK 只列文件与预期，未实测。
+
+## M1 数据与字段冻结（高帅龙）
+
+| 验收点 | 证据（文件路径） | 验证命令 | 预期输出（实测） |
+| --- | --- | --- | --- |
+| 三张冻结表 + manifest | `backend/data/processed/occupations.csv`（28 行）、`skills.csv`（35 行）、`occupation_skills.csv`（492 行）；`backend/data/manifest.json`（`version=0.5.0`、`status=frozen`，逐表 sha256） | `python -c "import json; m=json.load(open('backend/data/manifest.json',encoding='utf-8')); print(m['version'],m['status'],list(m['files']))"` | `0.5.0 frozen ['occupations.csv', 'skills.csv', 'occupation_skills.csv']` |
+| 列名与特征目录一致 | `backend/configs/feature_catalog.yaml`；校验脚本 `backend/scripts/check_feature_catalog.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe scripts/check_feature_catalog.py` | 三行 `[OK] xxx.csv: 目录列 N 个，与表头一一对应`（6/6/4）+ `特征目录校验通过：三张成品表列名与 configs/feature_catalog.yaml 完全一致。` |
+| 冻结表指纹不被篡改 | manifest 三表 sha256；架构测试 `backend/tests/architecture/test_architecture.py::test_data_fingerprint_intact` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/architecture -q` | `9 passed`，含 `test_data_fingerprint_intact`（按 git blob LF 规范字节比对，避免 Windows CRLF 假失败） |
+| 数据来源与调研 | `docs/源数据调研报告.md`、`docs/招聘数据源调研报告.md`、`docs/data_card.md`、`docs/M1_字段确认清单.md` | 文档核对（无执行命令） | 记录 O*NET / 招聘数据源选择理由、字段口径与清洗规则；data_card 与 manifest 口径一致 |
+
+## M2 匹配算法与基线（赵帝臣）
+
+| 验收点 | 证据（文件路径） | 验证命令 | 预期输出（实测） |
+| --- | --- | --- | --- |
+| matcher-v1 单点版本号 | `backend/packages/training/matcher.py` → `MODEL_VERSION = "matcher-v1"`；唯一来源经接口 `data.model_version` 透出 | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/acceptance/test_algorithm.py -q` | `10 passed`；版本号三处（算法/接口/回归基线）一致 |
+| 两组基准画像回归 | `backend/tests/profiles/d4_cases.json`（含 `expected` 与 `tolerance=0.01`）；口径说明 `docs/algorithm_acceptance_brief.md` | 同上 `test_algorithm.py` | 画像 A（12 技能）Top-5 分数 0.751/0.714/0.705/0.647/0.631；画像 B（5 技能）0.383/0.334/0.312/0.307/0.297，容差 0.01 内 |
+| 输入严格校验 | `backend/packages/core/schemas.py`（`self_level` StrictInt、`evidence_level` 7 值 Literal）；契约测试 `tests/acceptance/test_contract.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/acceptance/test_contract.py -q` | `23 passed`；`"3"` / `3.0` / `true` 的 self_level 均 422，非法证据等级 422 |
+| 算法超参 | `matcher.py` → `TOP_K_DEFAULT=5`、`DIVERSITY_THETA=0.90`、`LEVEL_MIN=0`、`LEVEL_MAX=4` | 读源码核对 | 与 `docs/data_contract.md` 一致；Jaccard 超过 0.90 的相似职业只保留高分者 |
+
+## M3 后端服务（代旭）
+
+| 验收点 | 证据（文件路径） | 验证命令 | 预期输出（实测） |
+| --- | --- | --- | --- |
+| FastAPI 服务与路由 | `backend/packages/service/routers/`：`health.py`（`/health`、`/ready`）、`recommend.py`（`/skills`、`/recommendations`）、`occupations.py`、`career_tree.py`、`learning_advice.py`（`/learning-advice`、`/progress-review`） | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_health.py tests/test_api_contract.py -q` | `17 passed`；健康检查、契约字段与统一响应信封全过 |
+| 统一响应与 request_id | `backend/packages/core/request_context.py`、`backend/packages/service/logging_conf.py`；测试 `tests/test_request_id_trace.py`、`tests/test_response_envelope.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_request_id_trace.py tests/test_response_envelope.py -q` | 全过；响应含 `code/message/data/request_id`，错误信封一致 |
+| 接口快照防漂移 | `docs/interfaces.md`（由 `/openapi.json` 渲染）；`scripts/snapshot_openapi.py`；`tests/test_artifact_freshness.py::test_openapi_snapshot_not_stale` | 改任一接口后跑该测试 → 红；`python scripts/snapshot_openapi.py` → 绿 | 快照与当前 app 渲染结果逐字一致，文档不会停留旧接口 |
+| 接口规格 | `docs/api_spec.md`、`docs/data_contract.md` | 文档核对（无执行命令） | 与 `schemas.py` 实测一致；历史差异与处置见 `docs/契约一致性三方核对报告.md`（历史快照） |
+
+## M4 前端（吕宛泽）
+
+| 验收点 | 证据（文件路径） | 验证命令 | 预期输出 |
+| --- | --- | --- | --- |
+| Flutter 页面与数据模型 | `frontend/lib/`：`main.dart`、`questionnaire_page.dart`（画像录入）、`recommendation_page.dart`（推荐结果）、`skill_tree_page.dart`、`career_profile.dart`、`career_navigation.dart`；`frontend/lib/models/`（occupation / skill / recommendation / learning_advice / progress_review 等）、`frontend/lib/services/api_service.dart`（后端调用） | `cd frontend && flutter test`（本机未装 Flutter SDK，**未实测**） | 预期：`widget_test.dart`、`live_e2e_scratch.dart` 通过；接口调用与 M3 路由对应 |
+| 前端与后端契约对齐 | `frontend/lib/models/evidence_level.dart`（证据等级枚举）、`frontend/lib/services/profile_storage.dart`（画像本地存储）；后端 `docs/data_contract.md` | Flutter SDK 就绪后 `flutter test` + 真机联调 | 枚举与后端 7 值 `evidence_level` 一致；发展树节点状态两态（已完成/未完成）与契约 3 档的映射见三方核对报告 |
+| 部署配置 | `frontend/pubspec.yaml`、`pubspec.lock`、`analysis_options.yaml`、`android/`、`ios/`、`web/`、`linux/`、`macos/`、`windows/` | `flutter build` / 各平台构建（未实测） | 多平台工程完整；联调环境另见答辩手册设备段 |
 
 ## M5 训练、基线与评估（9 分）
 
@@ -58,7 +95,7 @@
 
 | 验收点 | 证据 | 说明 |
 | --- | --- | --- |
-| AGENTS.md 与质量门一致 | `AGENTS.md` §3 命令表与 `scripts/ci.py` 逐字一致 | 今日同步：步骤 1 加 `ruff format --check`；基线随本轮更新为 244 passed / 87% |
+| AGENTS.md 与质量门一致 | `AGENTS.md` §3 命令表与 `scripts/ci.py` 逐字一致 | 今日同步：步骤 1 加 `ruff format --check`；基线随本轮更新为 267 passed / 89%（与 `AGENTS.md` §3 一致） |
 | ai-log 提示词留痕 | `docs/ai-log.md` §一（6 段） | 每段含目标 / 边界（只做什么、不做什么）/ 完成标准 / 我的核对 |
 | AI 出错实例 | `docs/ai-log.md` §二（5 个） | shap 背景下采样、ADR 假实现、GBK 崩溃、Grep 假命中、无效破坏实验 |
 
@@ -70,7 +107,7 @@
 | 项 | 分值 | 证据（文件 / 命令） | 实测输出与演示 |
 | --- | --- | --- | --- |
 | X1 多模型同口径对比 | 5 | `backend/reports/train_report.md` §3 四行对照表；`backend/packages/training/distill.py`（两个学习模型 + 两个基线共用同一切分、同一测试集、同一指标函数）；质量门内测试 `test_training_pipeline.py`（6 条）与 `test_e2e_synthetic.py`（断言对比行出现在报告里） | 同一测试集 657 条：蒸馏 Pipeline Top-1 0.6621 / Hit@5 0.9696 / MRR 0.7938 / NDCG@5 0.9636；决策树（`max_depth=12`，非线性对照）0.516 / 0.6104 / 0.5743 / 0.6299；热度基线 Hit@5 0.4505；随机基线 Hit@5 0.1979。结论如实记录：线性蒸馏优于决策树，任务对线性模型友好。演示：`python backend/scripts/train_distill.py` 后看 §3 |
-| X8 推理服务 | 5 | `backend/packages/service/`（FastAPI：`/health` + `/api/v1/recommendations` 单条推荐）；TestClient 测试 `backend/tests/test_health.py`、`backend/tests/test_api_contract.py`、`backend/tests/acceptance/`（真实后端模式 90 条）、`backend/tests/test_artifact_freshness.py`（/openapi.json 冒烟） | `python -m pytest backend/tests/test_health.py backend/tests/test_api_contract.py -q` 全过；`python scripts/ci.py` 包含上述全部（244 passed）。演示：`cd backend && .venv/Scripts/uvicorn packages.service.main:app` 后访问 `/docs`、POST 一条画像 |
+| X8 推理服务 | 5 | `backend/packages/service/`（FastAPI：`/health` + `/api/v1/recommendations` 单条推荐）；TestClient 测试 `backend/tests/test_health.py`、`backend/tests/test_api_contract.py`、`backend/tests/acceptance/`（真实后端模式 90 条）、`backend/tests/test_artifact_freshness.py`（/openapi.json 冒烟） | `python -m pytest backend/tests/test_health.py backend/tests/test_api_contract.py -q` 全过（17 passed）；`python scripts/ci.py` 包含上述全部（267 passed）。演示：`cd backend && .venv/Scripts/uvicorn packages.service.main:app` 后访问 `/docs`、POST 一条画像 |
 | X12 漂移检测 | 10 | 参考分布来自训练数据：`backend/scripts/build_profile_baseline.py` → `backend/models/baseline_profile_dist.json`（4200 条训练画像、manifest 0.5.0、三表 sha256 指纹）；`backend/scripts/monitor.py --baseline training` 读取时重算指纹，不符即拒绝；阈值进配置 `backend/configs/monitor.json`（psi_stable / psi_warn / baseline 模式）；注入必报/对照不报：`backend/scripts/drill.py`（A 无漂移 / B 轻度 / C 显著，一正两反）；测试 `backend/tests/test_monitor.py`（8 函数）+ `backend/tests/test_monitor_training_baseline.py`（8 函数，质量门内） | 训练基线实测原文：`基线来源：训练画像 4200 条（manifest 0.5.0，指纹已核对） / 当前 <记录数> 条` → 三项均判"显著漂移"（真实联调记录与合成训练分布确有差异，如实报；当前记录数随接口调用增长，以现场运行值为准）。对照不报：`python backend/scripts/monitor.py`（records 模式）→ 自评等级 PSI 0.0033 稳定；`python backend/scripts/drill.py` → 3 条断言 PASS。拒绝篡改：改动 data/processed 任一表后 `--baseline training` 退出码 1 并点名文件（测试锁定）。确定性：基线 JSON 连续生成 sha256 一致 |
 | X22 架构与接口文档 | 5 | 组件/契约：`docs/data_contract.md`（谁写谁读哪些字段）、`docs/architecture_development_path.png`（数据流与模块图）；ADR：`docs/decisions.md` ADR-001…014 共 **14 条**；接口快照：`scripts/snapshot_openapi.py` 把 `/openapi.json` 渲染为 `docs/interfaces.md`，`backend/tests/test_artifact_freshness.py::test_openapi_snapshot_not_stale` 断言快照必须等于当前 app 渲染结果（质量门内） | 演示：改动任一接口 → 该测试立即红 → 重跑 `python scripts/snapshot_openapi.py` 转绿（快照与代码强同步，不会出现"文档写着旧接口"） |
 
@@ -114,7 +151,7 @@
 
 ## 待补事项（非本表范围）
 
-- README / 第 5 章 / 质量门说明等文档中的旧数字口径已于 2026-12-01 统一更新（244 passed / 87%，
+- README / 第 5 章 / 质量门说明等文档中的旧数字口径已于 2026-12-01 统一更新（267 passed / 89%，
   指向 `AGENTS.md` §3 为唯一权威源）；后续数字变动只需改 AGENTS.md 与各文头注记。
 - `docs/decisions.md` ADR-013 的"实现物 monitor.py / drill.py"此前文档与代码不一致，已在 main 侧补实现，
   ai-log 实例 2 留痕保留；本轮 X12 又扩了训练基线模式，ADR-013 表述仍准确（最小监控落地）。
