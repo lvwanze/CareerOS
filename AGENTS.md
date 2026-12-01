@@ -61,11 +61,13 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-11-27，基准 `96db006` + M2 枚举冻结 `4b8b555` + 本 PR 防漂移测试合并后）：
-ruff PASS / mypy PASS / architecture **4 passed** / pytest **147 passed**（`147 collected`）
-/ coverage **91%**（733 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-记录集数：全仓 `def test_` **122** 个函数，参数化展开后 147 条；
-其中 acceptance 65 个函数展开为 90 条（赵的 TC-EX-10 +1）。换算详见 `docs/测试执行结果.md` §2.2。
+实测基线（2026-12-01，基准 `96db006` + M2 枚举冻结 `4b8b555` + 本 PR 防漂移测试、
+推荐精准度增量合并后）：ruff PASS / mypy PASS / architecture **4 passed** / pytest **169 passed**
+（`169 collected`）/ coverage **89%**（1022 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+记录集数：全仓 `backend/tests` 下 `def test_` **144** 个函数，参数化展开后 169 条；
+其中 acceptance 65 个函数展开为 90 条（赵的 TC-EX-10 +1），新增 target/learning-advice 12 条与
+progress-review 7 条为普通用例。
+历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。
 
 ## 4. 验收测试的两种模式（重要口径）
 

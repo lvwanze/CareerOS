@@ -49,6 +49,7 @@ from packages.core.schemas import (
 	SkillGap,
 )
 from packages.training.matcher import (
+	DIVERSITY_THETA,
 	MODEL_VERSION,
 	build_index,
 	recommend_from_index,
@@ -172,11 +173,15 @@ def generate_recommendations(
 	user_skills: dict,
 	occupation_requirements: list[dict],
 	limit: int = 5,
+	diversity_theta: float = DIVERSITY_THETA,
 ) -> list[CareerRecommendation]:
 	"""跑匹配算法并转换成契约模型。
 
 	返回条数在 [0, limit] 之间，**不保证等于 limit**：
 	相似职业被去重后可选数量会变少，调用方不能写死 5。
+
+	diversity_theta 透传给 matcher 的 Jaccard 去重阈值；置顶补算目标职业时
+	传 1.0 可关闭去重，让被剔除的相似职业也能作为候选返回。
 	"""
 	if not user_skills or not occupation_requirements:
 		return []
@@ -194,7 +199,9 @@ def generate_recommendations(
 		]
 	}
 
-	raw_results = recommend_from_index(index, profile, top_k=limit)
+	raw_results = recommend_from_index(
+		index, profile, top_k=limit, diversity_theta=diversity_theta
+	)
 	if not raw_results:
 		logger.info("本轮未产生推荐：输入 %d 项技能", len(user_skills))
 		return []

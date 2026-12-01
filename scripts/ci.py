@@ -91,7 +91,8 @@ def main() -> int:
     if failed:
         print(f"\n质量门失败：{', '.join(n for n, _ in failed)}")
         return 1
-    print("\n质量门全绿 ✅")
+    # 不用 emoji：Windows GBK 控制台会因编码失败把成功退出码打成 1（2026-12-01 实测）。
+    print("\n质量门全绿")
     return 0
 
 
