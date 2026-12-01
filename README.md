@@ -424,14 +424,23 @@ python backend/scripts/train_distill.py
 模型包：backend/models/bundle_meta.json
 ```
 
-**四个指标必须逐位相同**（固定种子，`DEFAULT_SEED`）。但"报告文件逐字节相同"只在
-**同环境**下成立，跨环境会差两段：
+**四个指标必须逐位相同**（固定种子 `DEFAULT_SEED`）。至于"报告文件逐字节相同"，
+条件是**同一套环境**，缺一项就会差一点点。2026-12-01 在本机逐项试过，结论如下：
 
-| 会变的部分 | 为什么 | 怎么做到一致 |
+| 变量 | 不加控制会怎样 | 怎么对齐 |
 |---|---|---|
-| `dependencies`（python / numpy / pandas 版本） | 换机器、换 Python 版本必然变 | 用 `requirements.lock` + 同 Python 版本 |
-| `data.fingerprint.sha256_computed` | 工作区 CSV 若是 CRLF，算出的哈希与 LF 不同 | 见第 5 节「sha256 说明」；全新 clone 是 LF，不会变 |
-| 有无 `explanation` 段 | 默认不生成，加 `--explain` 才有 | 复现入库那份报告要带 `--explain` |
+| 工作区 CSV 行尾 | `data.fingerprint.sha256_computed` 三行不同 + 多一行 sha256 警告 | 见下一节「sha256 说明」；新克隆是 LF，不受影响 |
+| `numpy` / `pandas` 版本 | JSON 的 `dependencies` 段两行不同 | 用 `requirements.lock`（或显式 pin 到目标版本） |
+| Python 补丁版本 | JSON/MD 的 `dependencies.python` 一行不同 | 需要**同一个补丁版本**（入库那份是 3.12.16） |
+| 是否带 `--explain` | 入库那份有 `explanation` 段，不加就整段缺失 | 复现入库版本要带 `--explain` |
+
+实测数据（3.13.14 + 锁文件 + LF 数据 + `--explain`）：JSON 与 MD 与入库版本的差异
+**只剩 `dependencies.python` 这一个字段**（`3.13.14` vs `3.12.16`），
+数据指纹、配置指纹（`551e0b92…`）、四个指标、解释段全部逐字节相同。
+换句话说：**换解释器补丁版本是唯一还会动的变量**；想完全一致就用 3.12.16 重建环境。
+
+顺带一个提醒：报告里的 `dependencies` 是**如实记录**当时环境，跨机器不同不算错，
+比对时请排除这一段，别把"环境记录"当成"结果不一致"。
 
 **第 5 步 · 推理与单条解释**
 
@@ -492,6 +501,17 @@ git show HEAD:backend/data/processed/occupations.csv > occ.lf.csv
 python -c "import hashlib,pathlib;print(hashlib.sha256(pathlib.Path('occ.lf.csv').read_bytes()).hexdigest())"
 # 087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512
 ```
+
+- 老克隆想把工作区文件改回 LF，别用 `git checkout-index -f`（实测它不重写已存在的文件），
+  正确做法是删掉再从索引检出：
+
+```powershell
+Remove-Item backend/data/processed/occupations.csv,backend/data/processed/skills.csv,backend/data/processed/occupation_skills.csv
+git checkout -- backend/data/processed/
+git ls-files --eol backend/data/processed   # 三行都应是 i/lf w/lf
+```
+
+  （`git status` 不会变化——行尾是检出属性，不是内容修改。）
 
 原始 O*NET CSV 不在仓库里（`backend/data/raw/` 已忽略）。要重建三表，按
 `backend/scripts/build_dataset.py` 头部说明下载三份原始文件并核对哈希，再运行该脚本，
