@@ -54,7 +54,7 @@ def build_meta(
         "format_version": BUNDLE_FORMAT_VERSION,
         "model_name": "careeros-matcher-distill",
         "model_version": model_version,
-        "created_by": "backend/scripts/train.py",
+        "created_by": "backend/scripts/train_distill.py",
         "label_source": label_source,
         "feature_list": feature_list,
         "occupation_list": occupation_ids,
@@ -95,7 +95,7 @@ def _read_meta(bundle_dir: Path) -> dict:
     meta_path = Path(bundle_dir) / META_FILENAME
     if not meta_path.is_file():
         raise BundleError(
-            f"模型包缺少 {META_FILENAME}：{meta_path}。先运行 python backend/scripts/train.py 生成模型包。"
+            f"模型包缺少 {META_FILENAME}：{meta_path}。先运行 python backend/scripts/train_distill.py 生成模型包。"
         )
     return json.loads(meta_path.read_text(encoding="utf-8"))
 
@@ -150,7 +150,7 @@ def load_bundle(bundle_dir: Path) -> tuple:
     model_path = bundle_dir / MODEL_FILENAME
     if not model_path.is_file():
         raise BundleError(
-            f"模型包缺少 {MODEL_FILENAME}：{model_path}。先运行 python backend/scripts/train.py 生成模型包。"
+            f"模型包缺少 {MODEL_FILENAME}：{model_path}。先运行 python backend/scripts/train_distill.py 生成模型包。"
         )
     meta = _read_meta(bundle_dir)
     _check_format(meta)

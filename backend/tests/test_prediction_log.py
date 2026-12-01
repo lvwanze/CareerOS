@@ -6,6 +6,7 @@
     读到空字典、三项监控退化成两项，却看不出任何异常。这里锁三件事：字段落盘、
     None 归一为 none、写失败不抛给调用方。
 """
+
 from __future__ import annotations
 
 import json
@@ -58,9 +59,7 @@ def test_record_prediction_swallows_write_error(tmp_path, monkeypatch):
     blocker.mkdir()  # 建成目录，open("a") 必然失败
 
     monkeypatch.setattr(prediction_log, "PREDICTIONS_PATH", blocker)
-    prediction_log.record_prediction(
-        _profile(_skill("S1", 2, "self")), [], "matcher-v1"
-    )
+    prediction_log.record_prediction(_profile(_skill("S1", 2, "self")), [], "matcher-v1")
 
 
 def test_record_prediction_captures_weekly_hours(tmp_path, monkeypatch):
@@ -76,4 +75,3 @@ def test_record_prediction_captures_weekly_hours(tmp_path, monkeypatch):
 
     record = json.loads(path.read_text(encoding="utf-8").strip())
     assert record["profile"]["weekly_hours"] == 12
-

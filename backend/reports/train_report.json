@@ -74,7 +74,7 @@
   "explanation": {
     "background": "训练集前 400 条",
     "comparison": "SHAP 前 10 与置换重要性前 10 重合 7 项；仅在 SHAP 榜出现：SKILL-ONET-2.A.2.c（Learning Strategies）, SKILL-ONET-2.B.1.e（Instructing）, SKILL-ONET-2.B.1.a（Social Perceptiveness）。重合度高说明两种口径大致一致；差异项多为相关特征的分摊差异（线性模型里共线特征的贡献会按系数比例拆开，置换重要性则按打乱后的整体损失计）。",
-    "figure": "figures\\shap_beeswarm.png",
+    "figure": "figures/shap_beeswarm.png",
     "max_additivity_residual": 0.0,
     "top_features": [
       {
@@ -138,7 +138,7 @@
     "该模型是离线蒸馏链路（M5/M6/M7）的交付物，当前线上推荐仍由 matcher-v1 规则服务，两者不是同一流程。"
   ],
   "meta": {
-    "generated_by": "backend/scripts/train.py",
+    "generated_by": "backend/scripts/train_distill.py",
     "label_source": "matcher-v1 规则打分（行为克隆 / 蒸馏），非真实用户数据",
     "model_name": "careeros-matcher-distill",
     "model_version": "distill-v1.0.0",

@@ -32,7 +32,7 @@ def _run(*args: str) -> subprocess.CompletedProcess:
 
 def _train(data_root: Path, models_dir: Path, reports_dir: Path) -> subprocess.CompletedProcess:
     return _run(
-        str(BACKEND / "scripts" / "train.py"),
+        str(BACKEND / "scripts" / "train_distill.py"),
         "--data-root",
         str(data_root),
         "--models-dir",

@@ -18,7 +18,8 @@ backend/
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
 ├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练脚本（10 个，含 monitor.py、drill.py、train.py）
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（12 个，含 monitor.py、drill.py、
+│                       train.py——M2 收尾的 pointwise 实现、train_distill.py——M5 蒸馏入口、predict.py）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；65 个 test_ 函数 / 参数化展开 90 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
@@ -62,12 +63,13 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-12-01 M5–M9 交付后，分支 `hotfix/schema-alignment`）：
-ruff lint + format PASS / mypy PASS / architecture **4 passed** / pytest **177 passed**
-（`177 collected`）/ coverage **85%**（1360 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-记录集数：全仓 `backend/tests` 下 `def test_` **152** 个函数，参数化展开后 177 条；
-其中 acceptance 65 个函数展开为 90 条，M5–M7 新增训练/SHAP/模型包 8 条
-（`test_training_pipeline.py` 6 + `test_e2e_synthetic.py` 2）为普通用例。
+实测基线（2026-12-01 M5–M9 与 main 的 M2 收尾合并后，分支 `feat/m5-m9-delivery`）：
+ruff lint + format PASS / mypy PASS / architecture **4 passed** / pytest **236 passed**
+（`236 collected`）/ coverage **87%**（1507 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+记录集数：全仓 `backend/tests` 下 `def test_` **199** 个函数，参数化展开后 236 条；
+其中 acceptance 65 个函数展开为 90 条；M5–M9 新增训练/SHAP/模型包/合成 e2e 8 条
+（`test_training_pipeline.py` 6 + `test_e2e_synthetic.py` 2），main 侧 M2 收尾另带入
+train/evaluation/monitor/prediction_log 等 47 个函数，均为普通用例。
 历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。
 
 ## 4. 验收测试的两种模式（重要口径）

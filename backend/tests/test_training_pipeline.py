@@ -134,5 +134,5 @@ def test_bundle_roundtrip_and_guards(trained, tmp_path):
         bundle_mod.load_bundle(bundle_dir)
 
     meta_path.unlink()
-    with pytest.raises(bundle_mod.BundleError, match="train.py"):
+    with pytest.raises(bundle_mod.BundleError, match="train_distill.py"):
         bundle_mod.load_bundle(bundle_dir)

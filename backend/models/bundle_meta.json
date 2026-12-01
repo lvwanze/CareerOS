@@ -61,7 +61,7 @@
   },
   "config_fingerprint": "551e0b92fd35fd92ebe64a549cf8e4a414173a651330ff9245e35bddbfc2f048",
   "contribution_unit": "logit（预测类的对数几率，log-odds）",
-  "created_by": "backend/scripts/train.py",
+  "created_by": "backend/scripts/train_distill.py",
   "data_fingerprint": {
     "manifest_version": "0.5.0",
     "matches_manifest": true,
@@ -145,6 +145,11 @@
   "model_name": "careeros-matcher-distill",
   "model_version": "distill-v1.0.0",
   "occupation_list": [
+    "OCC-ONET-13-1082.00",
+    "OCC-ONET-13-1111.00",
+    "OCC-ONET-13-1161.00",
+    "OCC-ONET-13-2031.00",
+    "OCC-ONET-13-2099.01",
     "OCC-ONET-15-1211.00",
     "OCC-ONET-15-1212.00",
     "OCC-ONET-15-1221.00",
@@ -167,12 +172,7 @@
     "OCC-ONET-15-2041.00",
     "OCC-ONET-15-2051.00",
     "OCC-ONET-15-2051.01",
-    "OCC-ONET-15-2099.01",
-    "OCC-ONET-13-1082.00",
-    "OCC-ONET-13-1111.00",
-    "OCC-ONET-13-1161.00",
-    "OCC-ONET-13-2031.00",
-    "OCC-ONET-13-2099.01"
+    "OCC-ONET-15-2099.01"
   ],
   "occupation_names": {
     "OCC-ONET-13-1082.00": "Project Management Specialists",

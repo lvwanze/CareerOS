@@ -133,8 +133,11 @@ def matcher_predictor(
 
 
 def random_baseline(
-    universe: Sequence[str], cases: Sequence[dict[str, Any]], k: int,
-    trials: int = DEFAULT_TRIALS, seed: int = SEED,
+    universe: Sequence[str],
+    cases: Sequence[dict[str, Any]],
+    k: int,
+    trials: int = DEFAULT_TRIALS,
+    seed: int = SEED,
 ) -> dict[str, float]:
     """随机基线：每例从全部职业里随机抽 k 个，蒙特卡洛取均值。
 
@@ -174,8 +177,11 @@ def constant_predictor(order: Ranked) -> Predictor:
 
 
 def permutation_baseline(
-    orders: Sequence[Ranked], targets: Sequence[str], k: int,
-    trials: int = DEFAULT_TRIALS, seed: int = SEED,
+    orders: Sequence[Ranked],
+    targets: Sequence[str],
+    k: int,
+    trials: int = DEFAULT_TRIALS,
+    seed: int = SEED,
 ) -> dict[str, float]:
     """标签置换基线：复用真实预测结果，把期望职业在样本间随机重排。
 
@@ -201,8 +207,7 @@ def _pct(value: float) -> str:
     return f"{value * 100:.1f}%"
 
 
-def render(results: dict[str, dict[str, float]], strat: dict[str, dict[str, float]],
-           case_count: int, k: int) -> str:
+def render(results: dict[str, dict[str, float]], strat: dict[str, dict[str, float]], case_count: int, k: int) -> str:
     lines = [
         f"## 离线排序质量（Top-K={k}，样本 {case_count} 例）",
         "",
@@ -210,9 +215,7 @@ def render(results: dict[str, dict[str, float]], strat: dict[str, dict[str, floa
         "| --- | ---: | ---: | ---: |",
     ]
     for name, item in results.items():
-        lines.append(
-            f"| {name} | {_pct(item['top1'])} | {_pct(item['hitk'])} | {item['mrr']:.4f} |"
-        )
+        lines.append(f"| {name} | {_pct(item['top1'])} | {_pct(item['hitk'])} | {item['mrr']:.4f} |")
     lines += [
         "",
         "## 分层（按目标职业挂载技能数）",
@@ -222,15 +225,18 @@ def render(results: dict[str, dict[str, float]], strat: dict[str, dict[str, floa
     ]
     for name, item in strat.items():
         label = STRATUM_LABELS.get(name, name)
-        lines.append(
-            f"| {label} | {_pct(item['top1'])} | {_pct(item['hitk'])} | {item['mrr']:.4f} |"
-        )
+        lines.append(f"| {label} | {_pct(item['top1'])} | {_pct(item['hitk'])} | {item['mrr']:.4f} |")
     return "\n".join(lines)
 
 
 def render_detail(detail: Sequence[dict[str, Any]], k: int) -> str:
-    lines = ["", f"## 逐例明细（rank 为期望职业在 Top-{k} 内的位置，0=未命中）", "",
-             "| 用例 | 期望职业 | 层 | rank | 实际 Top-1 |", "| --- | --- | --- | ---: | --- |"]
+    lines = [
+        "",
+        f"## 逐例明细（rank 为期望职业在 Top-{k} 内的位置，0=未命中）",
+        "",
+        "| 用例 | 期望职业 | 层 | rank | 实际 Top-1 |",
+        "| --- | --- | --- | ---: | --- |",
+    ]
     for item in detail:
         lines.append(
             f"| {item['case_id']} | {item['occupation_name']} | {item['stratum']} | "
@@ -268,9 +274,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "matcher（区分画像，关闭相似去重）": dedup_off_run["metrics"],
         "matcher（通用画像，只填通用技能）": generic_run["metrics"],
         "基线：随机（蒙特卡洛）": random_baseline(all_ids, cases, k, args.trials),
-        "基线：技能热度（固定排序，不看用户）": evaluate(
-            constant_predictor(popularity_ranking(all_ids)), cases, k
-        )["metrics"],
+        "基线：技能热度（固定排序，不看用户）": evaluate(constant_predictor(popularity_ranking(all_ids)), cases, k)[
+            "metrics"
+        ],
         "基线：标签置换（复用真实预测）": permutation_baseline(
             orders, [str(c["occupation_id"]) for c in cases], k, args.trials
         ),

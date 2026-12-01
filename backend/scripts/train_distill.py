@@ -1,0 +1,223 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""train_distill.py — M5 蒸馏训练入口（另一条 train.py 是 M2 收尾的 pointwise 实现，两者并存）：合成画像 → matcher 伪标签 → Pipeline → 报告与模型包。
+
+用法（仓库根目录）：
+    python backend/scripts/train_distill.py               # 训练 + backend/reports/ + backend/models/
+    python backend/scripts/train_distill.py --explain     # 追加 SHAP 全局解释与蜂群图（M6）
+
+验收口径：
+    reports/train_report.json 与 train_report.md 由本脚本生成；
+    删除 reports/ 后重跑，内容逐字节一致（固定种子、键排序、浮点截断）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parent.parent
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
+
+import numpy as np  # noqa: E402
+from packages.training import distill  # noqa: E402
+from packages.training.bundle import build_meta, save_bundle  # noqa: E402
+
+MODEL_VERSION = "distill-v1.0.0"
+
+LIMITATIONS = [
+    "标签来自 matcher-v1 规则打分（行为克隆 / 蒸馏），指标衡量的是对教师排序的拟合程度，不代表真实用户效果。",
+    "特征只有 35 个技能的自评等级；证据等级影响 matcher 的状态标签但不参与打分，因此未入模。",
+    "LogisticRegression 是线性分类器，教师打分含 min(level/required,1) 截断，边界区域存在系统性不可拟合，Top-1 一致率有天然上限。",
+    "合成画像的分布由生成规则决定（要求技能 ±抖动 + 12% 随机技能），真实用户可能落在训练分布之外。",
+    "该模型是离线蒸馏链路（M5/M6/M7）的交付物，当前线上推荐仍由 matcher-v1 规则服务，两者不是同一流程。",
+]
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="CareerOS 蒸馏训练入口（教师：matcher-v1）")
+    parser.add_argument(
+        "--data-root",
+        default=str(BACKEND / "data"),
+        help="数据根目录（含 processed/ 三表与 manifest.json），默认 backend/data",
+    )
+    parser.add_argument("--models-dir", default=str(BACKEND / "models"), help="模型包输出目录")
+    parser.add_argument("--reports-dir", default=str(BACKEND / "reports"), help="报告输出目录")
+    parser.add_argument("--per-occupation", type=int, default=150, help="每个职业生成的合成画像数（默认 150）")
+    parser.add_argument("--seed", type=int, default=distill.DEFAULT_SEED, help="随机种子")
+    parser.add_argument("--explain", action="store_true", help="生成 SHAP 全局解释、置换重要性对照与蜂群图")
+    return parser.parse_args(argv)
+
+
+def build_config(args, per_occupation: int) -> dict:
+    return {
+        "seed": args.seed,
+        "per_occupation": per_occupation,
+        "split_ratios": [0.7, 0.15, 0.15],
+        "k_options": list(distill.K_OPTIONS),
+        "k_criterion": "验证集 Hit@K 达到 K=8 时 Hit 的 98% 的最小 K",
+        "model": {"type": "LogisticRegression", "max_iter": 2000, "C": 1.0, "scaler": "StandardScaler"},
+        "features": "skills.csv 全列顺序，自评等级 0-4，未填写按 0",
+        "label_source": distill.LABEL_SOURCE,
+    }
+
+
+def main(argv=None) -> int:
+    args = parse_args(argv)
+    data_root = Path(args.data_root)
+    models_dir = Path(args.models_dir)
+    reports_dir = Path(args.reports_dir)
+
+    assets = distill.load_assets(data_root)
+    index = distill.build_scoring_index(assets)
+    profiles = distill.generate_profiles(assets, index, args.per_occupation, args.seed)
+    matrix = distill.build_feature_matrix(profiles, assets.skill_ids)
+    teacher_scores = distill.teacher_score_matrix(matrix, index, assets.occupation_ids)
+    teacher = distill.rank_rows(teacher_scores, assets.occupation_ids)
+    labels = [ranking[0] for ranking in teacher]
+    label_array = np.asarray(labels)
+
+    train_idx, val_idx, test_idx = distill.stratified_split(labels, args.seed)
+
+    model = distill.build_pipeline(args.seed)
+    model.fit(matrix[train_idx], label_array[train_idx])
+    class_ids = tuple(str(label) for label in model.classes_)
+
+    val_rankings = distill.rank_rows(model.predict_proba(matrix[val_idx]), class_ids)
+    decision_rule = distill.select_k(val_rankings, [teacher[i] for i in val_idx])
+
+    test_rankings = distill.rank_rows(model.predict_proba(matrix[test_idx]), class_ids)
+    test_teacher = [teacher[i] for i in test_idx]
+    test_size = len(test_idx)
+    popularity = distill.popularity_baseline_ranking([labels[i] for i in train_idx], assets.occupation_ids)
+    metrics = {
+        "model": distill.evaluate_rankings(test_rankings, test_teacher),
+        "baselines": {
+            "random": distill.evaluate_rankings(
+                distill.random_baseline_rankings(assets.occupation_ids, test_size, args.seed + 1),
+                test_teacher,
+            ),
+            "popularity": distill.evaluate_rankings([popularity] * test_size, test_teacher),
+        },
+    }
+
+    config = build_config(args, args.per_occupation)
+    fingerprint = distill.data_fingerprint(data_root)
+    counts = Counter(labels)
+    report = {
+        "meta": {
+            "model_name": "careeros-matcher-distill",
+            "model_version": MODEL_VERSION,
+            "label_source": distill.LABEL_SOURCE,
+            "seed": args.seed,
+            "per_occupation": args.per_occupation,
+            "n_profiles": len(profiles),
+            "generated_by": "backend/scripts/train_distill.py",
+        },
+        "data": {
+            "occupation_count": len(assets.occupation_ids),
+            "skill_count": len(assets.skill_ids),
+            "relation_count": len(assets.relations),
+            "splits": {
+                "train": len(train_idx),
+                "validation": len(val_idx),
+                "test": len(test_idx),
+            },
+            "label_count_min": min(counts.values()),
+            "label_count_max": max(counts.values()),
+            "fingerprint": fingerprint,
+        },
+        "config": config,
+        "config_fingerprint": distill.config_fingerprint(config),
+        "dependencies": distill.dependency_versions(),
+        "metrics": metrics,
+        "decision_rule": decision_rule,
+        "limitations": LIMITATIONS,
+    }
+
+    if args.explain:
+        from packages.training import explain as explain_mod
+
+        background = matrix[train_idx][: min(400, len(train_idx))]
+        comps = explain_mod.explain_samples(model, background, matrix[val_idx])
+        feature_names = [f"{skill_id}（{assets.skill_names[skill_id]}）" for skill_id in assets.skill_ids]
+        shap_top = explain_mod.mean_abs_shap(comps, feature_names)
+        perm_top = explain_mod.permutation_importance_top(
+            model,
+            matrix[val_idx],
+            label_array[val_idx],
+            feature_names,
+            seed=args.seed,
+        )
+        comparison, merged = explain_mod.compare_with_permutation(shap_top, perm_top)
+        figure_path = reports_dir / "figures" / "shap_beeswarm.png"
+        explain_mod.save_beeswarm(comps, matrix[val_idx], feature_names, figure_path)
+        report["explanation"] = {
+            "unit": "logit（预测类的对数几率）",
+            "background": f"训练集前 {len(background)} 条",
+            "max_additivity_residual": round(comps["max_residual"], 10),
+            "top_features": merged,
+            "comparison": comparison,
+            "figure": figure_path.relative_to(reports_dir).as_posix(),
+        }
+
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    (reports_dir / "train_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    (reports_dir / "train_report.md").write_text(distill.render_markdown(report), encoding="utf-8")
+
+    meta = build_meta(
+        model_version=MODEL_VERSION,
+        label_source=distill.LABEL_SOURCE,
+        feature_list=list(assets.skill_ids),
+        occupation_ids=list(class_ids),
+        occupation_names=dict(assets.occupation_names),
+        skill_names=dict(assets.skill_names),
+        skill_names_zh=distill.load_zh_skill_names(data_root),
+        background_mean_scaled=_background_mean(model, matrix[train_idx]),
+        decision_rule=decision_rule,
+        training_metrics={
+            "test": metrics["model"],
+            "baselines": metrics["baselines"],
+            "chosen_k": decision_rule["k"],
+        },
+        config=config,
+        config_fingerprint=report["config_fingerprint"],
+        data_fingerprint=fingerprint,
+        dependencies=report["dependencies"],
+    )
+    paths = save_bundle(model, meta, models_dir)
+
+    model_metrics = metrics["model"]
+    print(f"训练完成：{len(profiles)} 条合成画像，训练/验证/测试 = {len(train_idx)}/{len(val_idx)}/{len(test_idx)}")
+    print(
+        "测试集：Top-1 一致率 {top1_agreement}，Hit@5 {hit_at_5}，MRR {mrr}，NDCG@5 {ndcg_at_5}".format(**model_metrics)
+    )
+    print(f"决策规则：K={decision_rule['k']}（验证集选定）")
+    if fingerprint["matches_manifest"]:
+        print("数据指纹：与 manifest {0} 一致".format(fingerprint["manifest_version"]))
+    else:
+        print("警告：数据文件 sha256 与 manifest 不一致（可能是换行符差异），报告已如实标注。")
+    print(f"报告：{reports_dir / 'train_report.json'}")
+    print(f"报告：{reports_dir / 'train_report.md'}")
+    print(f"模型包：{paths['model']}")
+    print(f"模型包：{paths['meta']}")
+    if args.explain:
+        print(f"解释图：{reports_dir / 'figures' / 'shap_beeswarm.png'}")
+    return 0
+
+
+def _background_mean(model, train_matrix):
+    from packages.training import explain as explain_mod
+
+    return explain_mod.background_mean(model, train_matrix)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

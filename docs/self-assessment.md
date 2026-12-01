@@ -13,7 +13,7 @@
 | Pipeline 训练可复现 | `distill.build_pipeline`（StandardScaler → LogisticRegression，`random_state=seed`）、`DEFAULT_SEED=42` | 重跑报告与元数据 sha256 一致（测试 `test_train_report_is_deterministic`） |
 | ≥3 个评估指标 | `train_report.md` §3 四列指标 | top1_agreement / hit_at_5 / mrr / ndcg_at_5 |
 | 决策/阈值规则由验证集决定 | `distill.select_k`；`bundle_meta.json.decision_rule` | 验证集 Hit@3=0.9303 / Hit@5=0.9757 / Hit@8=0.9919 → 规则选中 **K=5**，`selected_on="validation"` 随包保存 |
-| 报告代码生成、删掉重跑不变 | `python backend/scripts/train.py` → `backend/reports/train_report.{json,md}`；报告头部自述"不要手改" | 删除重跑后两份报告逐字节一致（同上测试 + 手工 sha256 核对） |
+| 报告代码生成、删掉重跑不变 | `python backend/scripts/train_distill.py` → `backend/reports/train_report.{json,md}`；报告头部自述"不要手改" | 删除重跑后两份报告逐字节一致（同上测试 + 手工 sha256 核对） |
 
 ## M6 模型解释（6 分）
 
@@ -63,10 +63,13 @@
 ## 复用与边界声明
 
 - **复用**：数据冻结包 v0.5.0（28/35/492，sha256 未动）、matcher-v1（教师 + 线上 API）、既有质量门框架。
-- **新交付**：`distill.py` / `explain.py` / `bundle.py` / `scripts/train.py` / `scripts/predict.py`、
+- **新交付**：`distill.py` / `explain.py` / `bundle.py` / `scripts/train_distill.py` / `scripts/predict.py`（`scripts/train.py` 为 M2 收尾的 pointwise 另一实现）、
   9 条新测试（训练 6 + e2e 2 + 幂等并入）、`backend/models/` 模型包、`backend/reports/` 训练报告与蜂群图、
   `docs/distill_model_card.md`、`docs/ai-log.md`、本表。
 - **边界**：蒸馏模型为**离线资产**（CLI 推理入口），线上推荐仍由 matcher-v1 规则 API 服务，两者明确分开。
+- **两条训练脚本并存（合并后口径）**：`scripts/train.py` 为 main 侧 M2 收尾的 pointwise 实现
+  （产物 `reports/train_metrics.*`，见 model_card 6.6）；本表 M5 证据对应的蒸馏链路入口是
+  `scripts/train_distill.py`（产物 `backend/reports/` 与 `backend/models/`）。答辩讲 M5 以蒸馏链路为准，两者不混用。
 - **需随提交说明的仓库级变更**：`ruff format` 对 backend/ 与 scripts/ 一次性全量格式化（54 个文件，纯格式、
   逻辑未动、架构测试与 177 条测试通过）；`backend/requirements.txt` 新增 scikit-learn / shap / matplotlib（带版本区间与基线注释）。
 

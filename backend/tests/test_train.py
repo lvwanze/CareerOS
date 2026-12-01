@@ -141,9 +141,7 @@ def test_build_dataset_is_balanced(train, tables):
     occupations, skill_ids, level_matrix, weight_matrix = tables
     rng = random.Random(13)
     profiles = train.synthesize_profiles(rng, occupations[:5], level_matrix, skill_ids, 2)
-    features, labels = train.build_dataset(
-        rng, profiles, occupations, skill_ids, level_matrix, weight_matrix
-    )
+    features, labels = train.build_dataset(rng, profiles, occupations, skill_ids, level_matrix, weight_matrix)
     assert features.shape[0] == labels.shape[0]
     positives = int(labels.sum())
     negatives = len(labels) - positives
@@ -165,9 +163,7 @@ def trained(train, tables):
     occupations, skill_ids, level_matrix, weight_matrix = tables
     rng = random.Random(17)
     profiles = train.synthesize_profiles(rng, occupations[:6], level_matrix, skill_ids, 3)
-    features, labels = train.build_dataset(
-        rng, profiles, occupations, skill_ids, level_matrix, weight_matrix
-    )
+    features, labels = train.build_dataset(rng, profiles, occupations, skill_ids, level_matrix, weight_matrix)
     model = Pipeline(
         [
             ("scaler", StandardScaler()),
@@ -181,9 +177,7 @@ def trained(train, tables):
 def test_predict_ranking_is_permutation(train, tables, trained):
     model, profiles = trained
     occupations, skill_ids, level_matrix, weight_matrix = tables
-    ranking = train.predict_ranking(
-        model, profiles[0]["profile"], occupations, skill_ids, level_matrix, weight_matrix
-    )
+    ranking = train.predict_ranking(model, profiles[0]["profile"], occupations, skill_ids, level_matrix, weight_matrix)
     assert len(ranking) == len(occupations)
     assert len(set(ranking)) == len(occupations)
 
@@ -191,9 +185,7 @@ def test_predict_ranking_is_permutation(train, tables, trained):
 def test_evaluate_reports_every_k(train, tables, trained):
     model, profiles = trained
     occupations, skill_ids, level_matrix, weight_matrix = tables
-    result = train.evaluate(
-        model, profiles[:5], occupations, skill_ids, level_matrix, weight_matrix
-    )
+    result = train.evaluate(model, profiles[:5], occupations, skill_ids, level_matrix, weight_matrix)
     for k in train.EVAL_KS:
         item = result[str(k)]
         assert 0.0 <= item["hit"] <= 1.0

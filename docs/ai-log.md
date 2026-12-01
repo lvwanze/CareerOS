@@ -33,7 +33,7 @@
 ### 4. 实现 M5 训练管线（2026-12-01）
 
 - **我的提示词（要点）**：按表实现 M5：合成画像 → matcher 伪标签 → Pipeline(StandardScaler+LogisticRegression)；指标 Hit@5/MRR/NDCG@5 与随机、热度基线同口径并排；K 在验证集定并随包保存；报告由代码生成、删掉重跑内容不变；禁止伪造任何指标。
-- **AI 产出**：`backend/packages/training/distill.py`、`backend/scripts/train.py`；首跑 4200 条合成画像，测试集 Top-1 一致率 0.6621、Hit@5 0.9696、MRR 0.7938、NDCG@5 0.9636，K=5。
+- **AI 产出**：`backend/packages/training/distill.py`、`backend/scripts/train_distill.py`；首跑 4200 条合成画像，测试集 Top-1 一致率 0.6621、Hit@5 0.9696、MRR 0.7938、NDCG@5 0.9636，K=5。
 - **我的核对**：① 连续两次训练后 `sha256sum` 对比报告与模型包元数据，逐字节一致；② 写一致性测试对比"向量化教师打分"与生产入口 `matcher.recommend_from_index` 的排序，防两套口径漂移；③ 逐项读 `train_report.md`，确认基线数字与模型并排、没有挑有利数字。
 - **结论**：采用。蒸馏口径写进 `docs/distill_model_card.md` 第一节。
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | 模型 | CareerOS Matcher Distill（蒸馏学习版职业排序模型） |
 | 模型版本 | `distill-v1.0.0`（见 `backend/models/bundle_meta.json`） |
-| 训练入口 | `backend/scripts/train.py`（一条命令生成 `backend/reports/` 与 `backend/models/`） |
+| 训练入口 | `backend/scripts/train_distill.py`（一条命令生成 `backend/reports/` 与 `backend/models/`） |
 | 推理入口 | `backend/scripts/predict.py --input <csv>`（可选 `--explain`） |
 | 教师 | `matcher-v1` 规则打分（`backend/packages/training/matcher.py`） |
 | 训练数据 | 合成画像 4200 条（28 职业 × 150，种子 42）；数据指纹见报告 `data.fingerprint` |
@@ -37,7 +37,7 @@
 | 随机排序基线 | 0.0335 | 0.1979 | 0.1431 | 0.5477 |
 
 主指标 Hit@5 是「教师 Top-1 落在模型前 5 名」的比例；三个指标与两个基线同口径并排，数字由
-`backend/scripts/train.py` 计算并写入报告，可一键复现（固定种子，删除重跑内容逐字节一致）。
+`backend/scripts/train_distill.py` 计算并写入报告，可一键复现（固定种子，删除重跑内容逐字节一致）。
 
 **决策规则**：推荐条数 K 在**验证集**上选定（候选 3/5/8，规则：Hit@K 达到 K=8 时 98% 的最小 K →
 验证集 Hit@3 = 0.9303、Hit@5 = 0.9757、Hit@8 = 0.9919，选定 **K = 5**），随模型包导出，推理入口按包内 K 输出。
@@ -67,7 +67,7 @@
 ## 六、可复现与打包
 
 ```bash
-python backend/scripts/train.py --explain          # 生成报告 + 模型包 + 解释图
+python backend/scripts/train_distill.py --explain          # 生成报告 + 模型包 + 解释图
 python backend/scripts/predict.py --input backend/models/samples.csv --explain
 ```
 

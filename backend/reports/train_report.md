@@ -1,6 +1,6 @@
 # 训练与评估报告（matcher 蒸馏 v1）
 
-> 本报告由 `backend/scripts/train.py` 生成，不要手改；删掉后重跑内容不变。
+> 本报告由 `backend/scripts/train_distill.py` 生成，不要手改；删掉后重跑内容不变。
 
 ## 0. 口径声明
 
@@ -41,7 +41,7 @@ Pipeline(StandardScaler → LogisticRegression(max_iter=2000, C=1.0))
 ## 5. 复现与确定性
 
 ```bash
-python backend/scripts/train.py
+python backend/scripts/train_distill.py
 ```
 
 固定随机种子、JSON 键排序、浮点四舍五入到 4 位；删除 `reports/` 后重跑，报告内容逐字节一致。
