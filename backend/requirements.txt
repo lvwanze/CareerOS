@@ -14,6 +14,10 @@
 # ---- 算法侧（M2，backend/packages/training）----
 pandas>=2.0
 numpy>=1.24
+# 离线训练用（backend/scripts/train.py）：StandardScaler + LogisticRegression。
+# 只有训练脚本 import，服务与推理链路不依赖；但 CI 会跑脚本自检，故放主清单。
+# 2026-12-01 新增，已在群内报备。
+scikit-learn>=1.3,<2.0
 
 # ---- 后端侧（M3，backend/packages/service）----
 fastapi>=0.110,<1.0
@@ -26,7 +30,7 @@ httpx>=0.27,<1.0
 
 # ---- 实测基线（2026-11-30，careeros/.venv，Python 3.13.14）----
 #   fastapi==0.163.1  starlette==1.10.0  uvicorn==0.54.0  pydantic==2.14.3
-#   pandas==3.1.1     numpy==2.5.5
+#   pandas==3.1.1     numpy==2.5.5      scikit-learn==1.9.1
 #   pytest==8.4.2     httpx==0.28.1
 #
 # ⚠️ 注意 Python 版本差异：CI 与 Dockerfile 都是 3.11，那里 numpy 最高只能到 2.4.x
