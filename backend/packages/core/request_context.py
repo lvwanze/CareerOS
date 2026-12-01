@@ -21,7 +21,7 @@
 注意：contextvar 是「按协程隔离」的，不要在后台线程里取——uvicorn 是单进程
 多协程，同步路由跑在线程池里时上下文会自动传递，这一点在 FastAPI 中是成立的。
 """
-from contextvars import ContextVar
+from contextvars import ContextVar, Token
 
 # 默认值 "-"：不在请求里（如启动阶段、脚本里）打日志时，字段仍存在，
 # 便于日志解析方按固定 schema 处理，不用区分「有字段」和「没字段」。
@@ -33,11 +33,11 @@ def current_request_id() -> str:
     return _REQUEST_ID.get()
 
 
-def set_request_id(request_id: str):
+def set_request_id(request_id: str) -> Token[str]:
     """设置当前请求的 request_id，返回 token 供 finally 里还原。"""
     return _REQUEST_ID.set(request_id)
 
 
-def reset_request_id(token) -> None:
+def reset_request_id(token: Token[str]) -> None:
     """还原 contextvar，避免复用线程/协程时串号。"""
     _REQUEST_ID.reset(token)

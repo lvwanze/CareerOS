@@ -1,0 +1,16 @@
+# 开发依赖（本地跑 scripts/ci.py 用）
+# 安装：python -m pip install -r backend/requirements-dev.txt
+#
+# 为什么不并进 requirements.txt：那个文件会被 Dockerfile 原样装进镜像，
+# 把 ruff/mypy/coverage 一起带进去，生产镜像白多几十 MB（mypy 自带 typeshed）。
+# 生产镜像只装运行依赖，检查工具留在开发机。
+#
+# 为什么现在必须有这个文件：scripts/ci.py 的五步依赖 ruff / mypy / coverage，
+# 而 requirements.txt 里一个都没有——新人照 README 装完，第一步就
+# ModuleNotFoundError: No module named ruff。
+
+-r requirements.txt
+
+ruff>=0.6,<1.0
+mypy>=1.11
+coverage>=7.0,<8.0
