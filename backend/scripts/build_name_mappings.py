@@ -115,9 +115,7 @@ def create_rows(
 
 def main() -> None:
     REFERENCE.mkdir(parents=True, exist_ok=True)
-    occupations = create_rows(
-        read_csv(PROCESSED / "occupations.csv"), "occupation_id", OCCUPATION_NAMES_ZH
-    )
+    occupations = create_rows(read_csv(PROCESSED / "occupations.csv"), "occupation_id", OCCUPATION_NAMES_ZH)
     skills = create_rows(read_csv(PROCESSED / "skills.csv"), "skill_id", SKILL_NAMES_ZH)
     write_mapping("occupation_name_zh.csv", OCCUPATION_FIELDS, occupations)
     write_mapping("skill_name_zh.csv", SKILL_FIELDS, skills)

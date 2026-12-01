@@ -42,11 +42,13 @@ def rank_of(rank, occupation_id):
 
 def test_TC_REC_01_profile_a_zero_base_liberal_arts():
     """画像 A：零基础文科生，写作/阅读为主，不应推荐软件开发。"""
-    profile = profile_with_skills([
-        (SKILL_WRITING, 2, "self"),
-        (SKILL_READING, 1, "self"),
-        (SKILL_LISTENING, 1, "self"),
-    ])
+    profile = profile_with_skills(
+        [
+            (SKILL_WRITING, 2, "self"),
+            (SKILL_READING, 1, "self"),
+            (SKILL_LISTENING, 1, "self"),
+        ]
+    )
     rank = _rank(profile)
     assert rank_of(rank, OCC_WEB_DESIGNERS) < rank_of(rank, OCC_SOFTWARE_DEVELOPERS)
     assert rank_of(rank, OCC_BI_ANALYSTS) < rank_of(rank, OCC_SOFTWARE_DEVELOPERS)
@@ -54,27 +56,34 @@ def test_TC_REC_01_profile_a_zero_base_liberal_arts():
 
 def test_TC_REC_02_profile_b_student_with_coding_basics():
     """画像 B：有编程基础学生，编程类职业应进入前二。"""
-    profile = profile_with_skills([
-        (SKILL_PROGRAMMING, 3, "verified"),
-        (SKILL_MATHEMATICS, 2, "self"),
-        (SKILL_SYSTEMS_ANALYSIS, 1, "self"),
-    ])
+    profile = profile_with_skills(
+        [
+            (SKILL_PROGRAMMING, 3, "verified"),
+            (SKILL_MATHEMATICS, 2, "self"),
+            (SKILL_SYSTEMS_ANALYSIS, 1, "self"),
+        ]
+    )
     rank = _rank(profile)
-    assert min(
-        rank_of(rank, OCC_COMPUTER_PROGRAMMERS),
-        rank_of(rank, OCC_DATA_SCIENTISTS),
-    ) <= 2
+    assert (
+        min(
+            rank_of(rank, OCC_COMPUTER_PROGRAMMERS),
+            rank_of(rank, OCC_DATA_SCIENTISTS),
+        )
+        <= 2
+    )
 
 
 def test_TC_REC_03_profile_e_highly_matched():
     """画像 E：与目标职业高度匹配，数据科学家应排第一。"""
-    profile = profile_with_skills([
-        (SKILL_PROGRAMMING, 4, "verified"),
-        (SKILL_MATHEMATICS, 3, "verified"),
-        (SKILL_CRITICAL_THINKING, 3, "project"),
-        (SKILL_COMPLEX_PROBLEM_SOLVING, 3, "verified"),
-        (SKILL_ACTIVE_LEARNING, 2, "self"),
-    ])
+    profile = profile_with_skills(
+        [
+            (SKILL_PROGRAMMING, 4, "verified"),
+            (SKILL_MATHEMATICS, 3, "verified"),
+            (SKILL_CRITICAL_THINKING, 3, "project"),
+            (SKILL_COMPLEX_PROBLEM_SOLVING, 3, "verified"),
+            (SKILL_ACTIVE_LEARNING, 2, "self"),
+        ]
+    )
     rank = _rank(profile)
     assert rank_of(rank, OCC_DATA_SCIENTISTS) == 1
     assert rank_of(rank, OCC_STATISTICIANS) <= 3
@@ -90,17 +99,14 @@ def test_TC_REC_04_recommendation_reasons_not_empty():
 
 def test_TC_REC_05_gap_status_matches_verify_list():
     """待验证技能与差距分级口径一致（已具备但未验证 → skills_to_verify）。"""
-    profile = profile_with_skills([
-        (SKILL_PROGRAMMING, 4, "self"),
-        (SKILL_MATHEMATICS, 1, "self"),
-    ])
+    profile = profile_with_skills(
+        [
+            (SKILL_PROGRAMMING, 4, "self"),
+            (SKILL_MATHEMATICS, 1, "self"),
+        ]
+    )
     data = match_profile(profile)
     for path in data["development_paths"]:
-        verify_nodes = [
-            n for n in path["nodes"] if n["status"] == "needs_verification"
-        ]
-        rec = next(
-            r for r in data["recommendations"]
-            if r["occupation_id"] == path["occupation_id"]
-        )
+        verify_nodes = [n for n in path["nodes"] if n["status"] == "needs_verification"]
+        rec = next(r for r in data["recommendations"] if r["occupation_id"] == path["occupation_id"])
         assert {n["skill_id"] for n in verify_nodes} <= set(rec["skills_to_verify"])

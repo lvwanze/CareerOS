@@ -13,6 +13,7 @@
 - 每条都要能指着数据源说清来源（接口 vs 映射 CSV 逐条对账）；
 - 映射文件缺失必须仍返 200，这是组长那份映射提交查无下落时的兜底路径。
 """
+
 import csv
 import hashlib
 import json
@@ -181,7 +182,5 @@ def test_name_zh_residue_values_fall_back_to_english(tmp_path, monkeypatch):
     assert skills["SKILL-ONET-2.B.3.e"]["name_zh"] == "Programming"
 
     detail = client.get("/api/v1/occupations/OCC-ONET-15-1211.00").json()["data"]
-    programming = next(
-        item for item in detail["skills"] if item["skill_id"] == "SKILL-ONET-2.B.3.e"
-    )
+    programming = next(item for item in detail["skills"] if item["skill_id"] == "SKILL-ONET-2.B.3.e")
     assert programming["name_zh"] == "Programming"

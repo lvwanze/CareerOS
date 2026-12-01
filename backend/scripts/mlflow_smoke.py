@@ -82,9 +82,7 @@ def main() -> int:
     print(f"数据版本：{manifest['version']}（{len(requirements)} 个职业）\n")
 
     for label, skill_count in PROFILES:
-        user_skills = {
-            skill_id: {"level": 2, "evidence": "self"} for skill_id in skill_ids[:skill_count]
-        }
+        user_skills = {skill_id: {"level": 2, "evidence": "self"} for skill_id in skill_ids[:skill_count]}
         recommendations = generate_recommendations(user_skills, requirements)
         scores = [item.match_score for item in recommendations]
         metrics = {

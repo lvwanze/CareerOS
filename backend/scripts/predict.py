@@ -1,31 +1,13 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-# @File       : predict.py
-# @Path       : backend/scripts/predict.py
-# @Project    : CareerOS
-# @Author     : 2428324206代旭
-# @Date       : 2026-12-01 19:20:00
-# @Version    : v1.0.0
-"""批量推理 CLI（M7 缺口②：CLI 推理入口，输出预测 + 决策 + 解释）。
+"""predict.py — 模型包推理入口（M7）：加载核对 → 输入校验 → 预测/决策/解释。
 
 用法（仓库根目录）：
-    python backend/scripts/predict.py --input backend/data/samples.csv
-    python backend/scripts/predict.py --input backend/data/samples.csv --json
-    python backend/scripts/predict.py --input x.csv --bundle /tmp/bundle --top-k 3
+    python backend/scripts/predict.py --input backend/models/samples.csv
+    python backend/scripts/predict.py --input backend/models/samples.csv --explain
 
-退出码：0 正常；2 输入不合规（缺列/类型/越界/未知技能，**报错会指明列名与行号**）；
-        3 模型包校验失败（版本/特征清单/数据指纹对不上）。
-
-为什么"输入校验"单独算一条验收（缺口③）：
-    pandas 读 CSV 缺列只会 KeyError，栈里是 pandas 内部帧，看不到"少的是 self_level"；
-    越界等级会被静默截断成合法值，跑出来的分数看着很正常。这两类错误如果不在进模型前
-    拦住，错误会一路走到答辩屏幕上，而没有任何人会当场发现。
-    所以本入口的校验顺序是：列 → 行（空值/类型/越界/未知技能）→ 才进模型。
-
-为什么同时打印"决策"和"解释"：
-    只有分数的话，评审没法判断"这个职业为什么排第一"；
-    只有解释没有决策规则的话，同一份解释可以被解释成任何结论。
-    两者一起给，才叫"可复核的推理入口"。
+退出码：
+    0 成功；2 输入校验失败；3 模型包缺失/损坏/环境不兼容。
 """
 
 from __future__ import annotations
@@ -33,119 +15,175 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import unicodedata
 from pathlib import Path
 
+BACKEND = Path(__file__).resolve().parent.parent
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
 
-def _display_width(text: str) -> int:
-    """按终端显示宽度算长度（中日韩全角占 2 列），避免表头和数据行错位。"""
-    return sum(2 if unicodedata.east_asian_width(char) in "WF" else 1 for char in text)
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from packages.training import distill  # noqa: E402
+from packages.training import explain as explain_mod  # noqa: E402
+from packages.training.bundle import BundleError, load_bundle  # noqa: E402
 
 
-def _print_profile(result: dict, top_n: int = 5) -> None:
-    user_id = result.get("user_id")
-    prediction = result.get("prediction")
-    print(f"=== {user_id} ===")
-    if not prediction:
-        print("预测  无（没有任何职业可排）")
-        print()
-        return
+class InputError(ValueError):
+    """输入文件不满足模型包的特征清单或值域。"""
 
-    print(
-        f"预测  {prediction['occupation_id']}  {prediction['occupation_name']}"
-        f"（score {prediction['score']:.4f}，第 {prediction['rank']} 位）"
-    )
 
-    decision = result["decision"]
-    threshold = decision.get("threshold")
-    print(
-        f"决策  {decision.get('mode')}，top_k={decision.get('top_k')}，"
-        f"阈值={'未设' if threshold is None else threshold}"
-        f"（候选 {decision.get('candidates')} 个）"
-    )
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="CareerOS 模型包推理入口")
+    parser.add_argument("--input", required=True, help="输入 CSV（列见 bundle_meta.feature_list，可选 sample_id）")
+    parser.add_argument("--bundle", default=str(BACKEND / "models"), help="模型包目录，默认 backend/models")
+    parser.add_argument("--explain", action="store_true", help="输出逐样本 SHAP 贡献（对数几率）")
+    parser.add_argument("--output", default=None, help="输出 JSON 路径；缺省打印到标准输出")
+    return parser.parse_args(argv)
 
-    explanation = result["explanation"]
-    print(
-        f"解释  单位={explanation['unit']}，基准值={explanation['base']:.4f}，"
-        f"闭合误差={explanation['closure_error']:.2e}"
-    )
-    for item in explanation["contributions"][:top_n]:
-        print(
-            f"      {item['contribution']:+.4f}  {item['skill_name']}"
-            f"（{item['level']}/{item['required_level']} 级，权重 {item['weight']:.2f}）"
+
+def _format_columns(columns: list[str], limit: int = 5) -> str:
+    shown = ", ".join(columns[:limit])
+    return shown + (f"（共 {len(columns)} 列）" if len(columns) > limit else "")
+
+
+def read_samples(path: Path, feature_list: list[str]) -> tuple[list[str], np.ndarray]:
+    """读取并校验输入。缺列、未知列、非整数、越界都给出可定位的报错。"""
+    try:
+        frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+    except FileNotFoundError:
+        raise InputError(f"输入文件不存在：{path}") from None
+    except pd.errors.ParserError as exc:
+        raise InputError(f"输入 CSV 无法解析：{exc}") from None
+
+    columns = list(frame.columns)
+    missing = [column for column in feature_list if column not in columns]
+    allowed = set(feature_list) | {"sample_id"}
+    unknown = [column for column in columns if column not in allowed]
+    problems = []
+    if missing:
+        problems.append(
+            f"缺少 {len(missing)} 个特征列（列名须与 bundle_meta.feature_list 一致）：{_format_columns(missing)}"
         )
-    hidden = len(explanation["contributions"]) - top_n
-    if hidden > 0:
-        print(f"      …… 另有 {hidden} 项非零贡献未显示")
-    print()
+    if unknown:
+        problems.append(f"包含未知列（只允许 sample_id 与特征列）：{_format_columns(unknown)}")
+    if problems:
+        raise InputError("\n".join(problems))
+    if len(frame) == 0:
+        raise InputError("输入没有任何样本行。")
+
+    values = np.zeros((len(frame), len(feature_list)), dtype=np.float64)
+    value_errors: list[str] = []
+    positions = {column: j for j, column in enumerate(columns)}
+    for i in range(len(frame)):
+        for j, column in enumerate(feature_list):
+            raw = str(frame.iat[i, positions[column]]).strip()
+            if raw == "":
+                value_errors.append(f"第 {i + 1} 行 {column} 为空（0-4 的整数必填）")
+                continue
+            try:
+                level = int(raw)
+            except ValueError:
+                value_errors.append(f"第 {i + 1} 行 {column}={raw!r} 不是整数")
+                continue
+            if not 0 <= level <= 4:
+                value_errors.append(f"第 {i + 1} 行 {column}={raw} 超出范围 [0, 4]")
+                continue
+            values[i, j] = level
+    if value_errors:
+        shown = "\n".join(value_errors[:10])
+        if len(value_errors) > 10:
+            shown += f"\n… 另有 {len(value_errors) - 10} 条"
+        raise InputError("输入值校验失败：\n" + shown)
+
+    if "sample_id" in positions:
+        sample_ids = [str(value).strip() or f"row-{i + 1}" for i, value in enumerate(frame["sample_id"])]
+    else:
+        sample_ids = [f"row-{i + 1}" for i in range(len(frame))]
+    return sample_ids, values
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="CareerOS 模型包批量推理")
-    parser.add_argument("--input", required=True, help="samples.csv 路径（长表：user_id,skill_id,self_level）")
-    parser.add_argument("--bundle", default=None, help="模型包目录，默认 backend/models/bundle")
-    parser.add_argument("--top-k", type=int, default=None, help="决策用的 top_k，默认取包内决策规则")
-    parser.add_argument("--json", action="store_true", help="输出 JSON（机器可读）")
-    args = parser.parse_args(argv)
-
-    backend_dir = Path(__file__).resolve().parents[1]
-    if str(backend_dir) not in sys.path:
-        sys.path.insert(0, str(backend_dir))
-
-    from packages.service.knowledge import load_occupation_requirements
-    from packages.training.bundle import (
-        DEFAULT_BUNDLE_DIR,
-        BundleInputError,
-        BundleLoadError,
-        ensure_bundle,
-        read_samples,
-    )
-
-    bundle_dir = Path(args.bundle) if args.bundle else DEFAULT_BUNDLE_DIR
-    requirements = load_occupation_requirements()
-
+def main(argv=None) -> int:
+    args = parse_args(argv)
     try:
-        profiles = read_samples(Path(args.input))
-    except BundleInputError as exc:
-        print(f"输入不合规：{exc}", file=sys.stderr)
-        return 2
-
-    try:
-        bundle = ensure_bundle(bundle_dir, occupation_requirements=requirements)
-    except BundleLoadError as exc:
-        print(f"模型包校验失败：{exc}", file=sys.stderr)
+        model, meta = load_bundle(Path(args.bundle))
+    except BundleError as exc:
+        print(f"模型包错误：{exc}", file=sys.stderr)
         return 3
 
+    feature_list = list(meta["feature_list"])
     try:
-        results = [bundle.predict(profile, top_k=args.top_k) for profile in profiles]
-    except BundleInputError as exc:
-        # 技能不在包的特征清单里，同属"输入不合规"，走同一个出口
-        print(f"输入不合规：{exc}", file=sys.stderr)
+        sample_ids, values = read_samples(Path(args.input), feature_list)
+    except InputError as exc:
+        print(f"输入错误：{exc}", file=sys.stderr)
         return 2
 
-    if args.json:
-        print(
-            json.dumps(
-                {
-                    "bundle": {
-                        "path": str(bundle.path),
-                        "backend": bundle.meta.backend,
-                        "model_version": bundle.meta.model_version,
-                        "contribution_unit": bundle.meta.contribution_unit,
-                        "dataset_version": bundle.meta.data_fingerprint.get("dataset_version"),
-                    },
-                    "results": results,
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
-        )
-        return 0
+    proba = model.predict_proba(values)
+    class_ids = tuple(str(label) for label in model.classes_)
+    class_position = {label: j for j, label in enumerate(class_ids)}
+    rankings = distill.rank_rows(proba, class_ids)
+    k = int(meta["decision_rule"]["k"])
+    occupation_names = meta.get("occupation_names", {})
+    skill_names = meta.get("skill_names", {})
+    skill_names_zh = meta.get("skill_names_zh", {})
 
-    print(f"模型包：{bundle.path}（backend={bundle.meta.backend}，{bundle.meta.model_version}）")
-    print(f"输入：{args.input}（{len(results)} 条画像）\n")
-    for result in results:
-        _print_profile(result)
+    comps = None
+    if args.explain:
+        comps = explain_mod.explain_samples_with_mean(model, meta["background_mean_scaled"], values)
+
+    predictions = []
+    explanations = []
+    for i, sample_id in enumerate(sample_ids):
+        predictions.append(
+            {
+                "sample_id": sample_id,
+                "predictions": [
+                    {
+                        "occupation_id": occupation_id,
+                        "occupation_name": occupation_names.get(occupation_id, occupation_id),
+                        "probability": round(float(proba[i, class_position[occupation_id]]), 4),
+                    }
+                    for occupation_id in rankings[i][:k]
+                ],
+            }
+        )
+        if comps is not None:
+            row = comps["phi"][i]
+            order = np.argsort(-np.abs(row))
+            explanations.append(
+                {
+                    "sample_id": sample_id,
+                    "predicted": str(comps["predicted"][i]),
+                    "base_value": round(float(comps["base"][i]), 4),
+                    "logit": round(float(comps["logit"][i]), 4),
+                    "unit": "logit（预测类的对数几率）",
+                    "contributions_top8": [
+                        {
+                            "skill_id": feature_list[j],
+                            "skill_name": skill_names.get(feature_list[j], feature_list[j]),
+                            "skill_name_zh": skill_names_zh.get(feature_list[j], ""),
+                            "contribution_logit": round(float(row[j]), 4),
+                        }
+                        for j in order[:8]
+                    ],
+                }
+            )
+
+    payload = {
+        "model_version": meta["model_version"],
+        "decision_rule": {"type": meta["decision_rule"]["type"], "k": k},
+        "sample_count": len(sample_ids),
+        "predictions": predictions,
+    }
+    if comps is not None:
+        payload["explanations"] = explanations
+        payload["additivity_max_residual"] = round(float(comps["max_residual"]), 12)
+
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    if args.output:
+        Path(args.output).write_text(text + "\n", encoding="utf-8")
+        print(f"已写入 {args.output}")
+    else:
+        print(text)
     return 0
 
 

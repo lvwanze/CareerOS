@@ -16,6 +16,7 @@
 2. 404 走 JSONResponse 而不是 HTTPException，后者会被渲染成 {"detail": ...}，与信封不符；
 3. 映射文件缺失时降级成英文名，不让服务起不来。
 """
+
 import csv
 import logging
 
@@ -87,14 +88,16 @@ def _load_occupations() -> dict[str, dict]:
             if occupation is None:
                 continue
             skill = skill_rows.get(row["skill_id"], {})
-            occupation["skills"].append({
-                "skill_id": row["skill_id"],
-                "name": skill.get("name", row["skill_id"]),
-                "name_zh": _name_zh(skill_names_zh, row["skill_id"], skill.get("name", "")),
-                "category": skill.get("category", ""),
-                "importance": float(row["importance"]),
-                "required_level": int(row["required_level"]),
-            })
+            occupation["skills"].append(
+                {
+                    "skill_id": row["skill_id"],
+                    "name": skill.get("name", row["skill_id"]),
+                    "name_zh": _name_zh(skill_names_zh, row["skill_id"], skill.get("name", "")),
+                    "category": skill.get("category", ""),
+                    "importance": float(row["importance"]),
+                    "required_level": int(row["required_level"]),
+                }
+            )
 
     for occupation in occupations.values():
         occupation["skills"].sort(key=lambda item: (-item["importance"], item["skill_id"]))
@@ -117,8 +120,7 @@ def _to_list_item(occupation: dict) -> dict:
 async def list_occupations():
     occupations = _load_occupations()
     items = [
-        _to_list_item(item)
-        for item in sorted(occupations.values(), key=lambda occupation: occupation["occupation_id"])
+        _to_list_item(item) for item in sorted(occupations.values(), key=lambda occupation: occupation["occupation_id"])
     ]
     return ApiResponse(code=200, message="success", data={"items": items, "total": len(items)})
 

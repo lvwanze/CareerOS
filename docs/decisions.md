@@ -301,7 +301,8 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 
 口径影响：`docs/答辩待办清单.md` 第七章口径五由「明确列为第二阶段」改为
 「ADR-010 的第一阶段不做已被最小实现推翻一半，完整系统仍在第二阶段」。
-实现物为 `scripts/monitor.py` 与 `scripts/drill.py`，演练结论回填第 5 章。
+实现物为 `backend/scripts/monitor.py` 与 `backend/scripts/drill.py`（2026-12-01 已落地），
+演练结论回填第 5 章 §5.7。
 
 ---
 

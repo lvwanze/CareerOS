@@ -4,33 +4,37 @@
 # @Path       : backend/scripts/explain.py
 # @Project    : CareerOS
 # @Author     : 2428324206代旭
-# @Date       : 2026-12-01 19:35:00
-# @Version    : v1.0.0
-"""单条解释 CLI（M6 里归代旭的那半条："explain 单条命令，等式误差 <1e-6"）。
+# @Date       : 2026-12-01 20:20:00
+# @Version    : v2.0.0
+"""单条解释命令（M6 验收：`explain 单条命令`，等式误差 < 1e-6）。
 
-用法（仓库根目录）：
-    python backend/scripts/explain.py --input backend/data/samples.csv --user-id U001
-    python backend/scripts/explain.py --input samples.csv --user-id U001 --json
+    python backend/scripts/explain.py --sample-id sample-1
+    python backend/scripts/explain.py --sample-id sample-1 --json
+    python backend/scripts/explain.py --sample-id sample-1 --top 8 --bundle backend/models
 
-退出码：0 等式闭合；1 等式不闭合（差 > 1e-6）；2 输入或画像有问题。
+退出码：0 等式闭合；1 不闭合；2 输入/样本有问题；3 模型包缺失或与当前环境不兼容。
 
-这条命令为什么值得单独存在
-------------------------
-"解释"最容易变成一段读着通顺、却和模型输出对不上的话。所以这里的判据是硬等式：
-
-    基准值 + Σ 各项贡献 == 模型输出（误差 < 1e-6）
-
-不闭合就退出码 1。这比"看着合理"强得多——只要有一项贡献算错、或者解释用的权重
-和打分用的不是同一批，等式立刻不成立，答辩现场跑一次就能自证。
-
-贡献从哪来（与 M6 其它部分的分工）
+它和 `predict.py --explain` 的分工
 --------------------------------
-* 数学部分归赵帝臣：线性模型的 SHAP 值（`shap.LinearExplainer`，对数几率空间）。
-* 本 CLI 归代旭：把画像喂进去、把 base 与逐项贡献排好、**做闭合断言**、打印可读输出。
-* 当前 matcher 后端（M5 未落地）下，贡献用闭式加法分解：
-      c_s = w_s · 达标度_s / Σw，基准值 0（空画像全项未达成）
-  这与线性模型下的 φ_j = w_j(x_j - E[x_j]) 结构完全一致——都是"权重 × 与基准的差"，
-  所以 M5 的模型一到位，只换贡献来源、不换这里的输出与断言。
+`predict.py --explain` 是**批量**入口：一次算完整张 CSV，每行给一组贡献。
+验收要的是一条命令解释**一条**画像——看的人只想读一个样本的基准值、逐项贡献和一行
+等式结论，不想在一屏几十组数字里找。所以这里单独一个入口：一次只喂一行，
+把 base 与 φ 原样打印，末尾给残差与是否闭合。
+
+数学部分不是这里做的
+------------------
+φ（对数几率空间的精确线性 Shapley 值）由 `packages/training/explain.py` 算，
+那是赵帝臣的模块（闭式解 + 与 `shap.LinearExplainer` 对照 atol=1e-8）。
+本文件只负责三件事：**找到那一条样本、按可读顺序排贡献、做闭合断言**。
+把 CLI 与数学分开的好处是：口径要改（换单位、换背景集）只动库，命令行的输出契约不动。
+
+⚠️ 两个容差不是一回事，别混用
+--------------------------
+* 这里断言的是**对数几率**空间的恒等式：`base + Σφ == logit`，容差 1e-6（清单要求）。
+* 前端展示用的自检是 `abs(Σcontribution − match_score) < 5e-4`——那是对
+  `SkillGap.contribution`（单位是 match_score）说的，而 `match_score` 只保留 3 位小数，
+  舍入上限就是 5e-4。拿 1e-6 去卡 3 位小数必然"看起来不闭合"，拿 5e-4 去卡对数几率
+  又会放过真错误。两处口径在 docs/模型包与解释.md §5 写清了。
 """
 
 from __future__ import annotations
@@ -40,114 +44,146 @@ import json
 import sys
 from pathlib import Path
 
-# 等式容差。清单写 <1e-6；这里再收紧两个数量级，纯粹为了"一出问题就红"，
-# 不依赖浮点累加的运气。
-CLOSURE_TOLERANCE = 1e-8
+BACKEND = Path(__file__).resolve().parent.parent
+SCRIPTS = Path(__file__).resolve().parent
+for _path in (str(BACKEND), str(SCRIPTS)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+# 复用 predict.py 的输入读取与校验：同一份 CSV、同一套报错文案，
+# 不允许"批量入口说缺列、单条入口说 KeyError"这种两套体验。
+import predict as predict_cli  # noqa: E402
+from packages.training import explain as explain_mod  # noqa: E402
+from packages.training.bundle import BundleError, load_bundle  # noqa: E402
+
+# 清单要求 < 1e-6；收紧到 1e-9 是为了"一出问题就红"，不靠浮点累加运气。
+CLOSURE_TOLERANCE = 1e-9
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="CareerOS 单条预测解释")
-    parser.add_argument("--input", required=True, help="samples.csv 路径")
-    parser.add_argument("--user-id", required=True, help="要解释哪一条画像")
-    parser.add_argument("--bundle", default=None, help="模型包目录，默认 backend/models/bundle")
-    parser.add_argument("--json", action="store_true", help="输出 JSON")
-    args = parser.parse_args(argv)
-
-    backend_dir = Path(__file__).resolve().parents[1]
-    if str(backend_dir) not in sys.path:
-        sys.path.insert(0, str(backend_dir))
-
-    from packages.service.knowledge import load_occupation_requirements
-    from packages.training.bundle import (
-        DEFAULT_BUNDLE_DIR,
-        BundleInputError,
-        BundleLoadError,
-        ensure_bundle,
-        read_samples,
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="CareerOS 单条预测解释（对数几率空间）")
+    parser.add_argument("--sample-id", required=True, help="要解释的样本（samples.csv 的 sample_id 列）")
+    parser.add_argument(
+        "--input",
+        default=str(BACKEND / "models" / "samples.csv"),
+        help="输入 CSV，默认 backend/models/samples.csv",
     )
+    parser.add_argument("--bundle", default=str(BACKEND / "models"), help="模型包目录，默认 backend/models")
+    parser.add_argument(
+        "--top",
+        type=int,
+        default=10,
+        help="最多显示多少项贡献，默认 10；传 0 表示全部（核对等式时用）",
+    )
+    parser.add_argument("--json", action="store_true", help="输出 JSON")
+    return parser.parse_args(argv)
 
-    bundle_dir = Path(args.bundle) if args.bundle else DEFAULT_BUNDLE_DIR
-    requirements = load_occupation_requirements()
+
+def _contributions(phi_row, feature_list: list[str], meta: dict, top_n: int | None) -> list[dict]:
+    """把 φ 按绝对值降序排成可读列表；0 值项不列（稀释重点）。"""
+    skill_names = meta.get("skill_names") or {}
+    skill_names_zh = meta.get("skill_names_zh") or {}
+    items = []
+    for index, feature in enumerate(feature_list):
+        value = float(phi_row[index])
+        if abs(value) < 1e-12:
+            continue
+        items.append(
+            {
+                "feature": feature,
+                "skill_name": skill_names.get(feature, feature),
+                "skill_name_zh": skill_names_zh.get(feature, ""),
+                "contribution": value,
+            }
+        )
+    items.sort(key=lambda item: abs(item["contribution"]), reverse=True)
+    return items if top_n is None else items[:top_n]
+
+
+def main(argv=None) -> int:
+    args = parse_args(argv)
 
     try:
-        profiles = read_samples(Path(args.input))
-    except BundleInputError as exc:
-        print(f"输入不合规：{exc}", file=sys.stderr)
-        return 2
-
-    profile = next((item for item in profiles if item["user_id"] == args.user_id), None)
-    if profile is None:
-        known = "、".join(item["user_id"] for item in profiles)
-        print(f"找不到画像 {args.user_id!r}，文件里有：{known}", file=sys.stderr)
-        return 2
-
-    try:
-        bundle = ensure_bundle(bundle_dir, occupation_requirements=requirements)
-    except BundleLoadError as exc:
-        print(f"模型包校验失败：{exc}", file=sys.stderr)
+        model, meta = load_bundle(Path(args.bundle))
+    except BundleError as exc:
+        print(f"模型包不可用：{exc}", file=sys.stderr)
         return 3
 
     try:
-        result = bundle.predict(profile)
-    except BundleInputError as exc:
+        sample_ids, values = predict_cli.read_samples(Path(args.input), meta["feature_list"])
+    except predict_cli.InputError as exc:
         print(f"输入不合规：{exc}", file=sys.stderr)
         return 2
-    if result["prediction"] is None:
-        print("这条画像没有任何职业可排，无法解释。", file=sys.stderr)
+
+    if args.sample_id not in sample_ids:
+        shown = "、".join(sample_ids[:10])
+        print(f"找不到样本 {args.sample_id!r}，文件里有：{shown}", file=sys.stderr)
         return 2
 
-    explanation = result["explanation"]
-    total = explanation["base"] + sum(item["contribution"] for item in explanation["contributions"])
-    gap = abs(total - explanation["top1_score"])
+    row = sample_ids.index(args.sample_id)
+    explanation = explain_mod.explain_samples_with_mean(model, meta["background_mean_scaled"], values[row : row + 1])
+
+    base = float(explanation["base"][0])
+    logit = float(explanation["logit"][0])
+    phi_row = explanation["phi"][0]
+    total = base + float(phi_row.sum())
+    residual = abs(total - logit)
+    passed = residual <= CLOSURE_TOLERANCE
+
+    occupation_id = str(explanation["predicted"][0])
+    occupation_name = (meta.get("occupation_names") or {}).get(occupation_id, occupation_id)
+    # --top 0 = 全量。核对等式的人需要看到全部项，否则 Σ 永远差一截
+    top_n = None if args.top <= 0 else args.top
+    contributions = _contributions(phi_row, meta["feature_list"], meta, top_n)
 
     if args.json:
         print(
             json.dumps(
                 {
-                    "user_id": args.user_id,
-                    "bundle": {
-                        "path": str(bundle.path),
-                        "backend": bundle.meta.backend,
-                        "contribution_unit": bundle.meta.contribution_unit,
+                    "sample_id": args.sample_id,
+                    "model": {
+                        "model_version": meta.get("model_version"),
+                        "contribution_unit": meta.get("contribution_unit", "log_odds"),
+                        "decision_k": (meta.get("decision_rule") or {}).get("k"),
                     },
-                    "prediction": result["prediction"],
-                    "explanation": explanation,
-                    "closure": {
-                        "base_plus_contributions": total,
-                        "prediction_score": explanation["top1_score"],
-                        "gap": gap,
+                    "prediction": {"occupation_id": occupation_id, "occupation_name": occupation_name},
+                    "explanation": {
+                        "base": base,
+                        "contributions": contributions,
+                        "contribution_sum": float(phi_row.sum()),
+                        "contributions_total": int((abs(phi_row) > 1e-12).sum()),
+                        "logit": logit,
+                        "residual": residual,
                         "tolerance": CLOSURE_TOLERANCE,
-                        "passed": gap <= CLOSURE_TOLERANCE,
+                        "passed": passed,
                     },
                 },
                 ensure_ascii=False,
                 indent=2,
             )
         )
-        return 0 if gap <= CLOSURE_TOLERANCE else 1
+        return 0 if passed else 1
 
-    prediction = result["prediction"]
-    print(f"画像 {args.user_id}：{len(profile['skills'])} 项技能自评")
-    print(f"预测 {prediction['occupation_id']}  {prediction['occupation_name']}  score={prediction['score']:.4f}")
-    print(f"贡献单位 {explanation['unit']}（{bundle.meta.backend} 后端）")
+    print(f"样本 {args.sample_id} → {occupation_id}  {occupation_name}")
+    print(f"模型 {meta.get('model_version')}（单位 {meta.get('contribution_unit', 'log_odds')}）")
     print()
-    print(f"基准值 base = {explanation['base']:.6f}")
-    print("逐项贡献（按贡献降序）：")
-    for item in explanation["contributions"]:
-        print(
-            f"  {item['contribution']:+.6f}  {item['skill_id']:<22} {item['skill_name']}"
-            f"  自评 {item['level']} / 要求 {item['required_level']}"
-        )
+    print(f"基准值 base = {base:+.6f}    ← 训练集背景均值处的对数几率")
+    print("逐项贡献（正=抬高该职业，负=压低）：")
+    for item in contributions:
+        name_zh = f" / {item['skill_name_zh']}" if item["skill_name_zh"] else ""
+        print(f"  {item['contribution']:+.6f}  {item['skill_name']}{name_zh}")
+    if not contributions:
+        print("  （该样本没有任何非零贡献）")
     print()
-    print(f"base + Σ贡献 = {total:.6f}")
-    print(f"模型输出      = {explanation['top1_score']:.6f}")
-    print(f"差值          = {gap:.3e}（容差 {CLOSURE_TOLERANCE:.0e}）")
+    print(f"base + Σ贡献 = {total:+.6f}")
+    print(f"模型原始输出 = {logit:+.6f}")
+    print(f"残差         = {residual:.3e}（容差 {CLOSURE_TOLERANCE:.0e}，清单要求 < 1e-6）")
 
-    if gap <= CLOSURE_TOLERANCE:
+    if passed:
         print("等式闭合 ✅")
         return 0
 
-    print("等式不闭合 ❌ —— 解释与模型输出不是同一批权重，先对齐再出结论。", file=sys.stderr)
+    print("等式不闭合 ❌ —— 解释与模型不是同一套权重，先对齐再出结论。", file=sys.stderr)
     return 1
 
 

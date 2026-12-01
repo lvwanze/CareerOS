@@ -46,9 +46,6 @@ def test_TC_E2E_02_develop_path_covers_improvement_skills(client, recommend_path
     """待加强技能应在发展路径里出现，否则推荐与路径脱节。"""
     data = client.post(recommend_path, json=payload()).json()["data"]
     for rec in data["recommendations"]:
-        path = next(
-            p for p in data["development_paths"]
-            if p["occupation_id"] == rec["occupation_id"]
-        )
+        path = next(p for p in data["development_paths"] if p["occupation_id"] == rec["occupation_id"])
         node_skills = {node["skill_id"] for node in path["nodes"]}
         assert set(rec["skills_to_improve"]) <= node_skills

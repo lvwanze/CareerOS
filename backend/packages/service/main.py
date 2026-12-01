@@ -12,6 +12,7 @@ from packages.service.logging_conf import configure_logging
 from packages.service.routers.career_tree import deprecated_router as tree_legacy_router
 from packages.service.routers.career_tree import router as tree_router
 from packages.service.routers.health import router as health_router
+from packages.service.routers.learning_advice import router as learning_advice_router
 from packages.service.routers.occupations import router as occupations_router
 from packages.service.routers.recommend import router as recommend_router
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -142,6 +143,7 @@ async def attach_request_id(request: Request, call_next):
 
 
 app.include_router(recommend_router)
+app.include_router(learning_advice_router)
 app.include_router(occupations_router)
 app.include_router(health_router)
 # 发展树：正式路径带 /api 前缀；旧路径 /v1/tree 保留但标弃用（见 routers/career_tree.py）
@@ -165,6 +167,7 @@ def show_route_index():
                 "GET  /ready",
                 "GET  /api/v1/skills",
                 "POST /api/v1/recommendations",
+                "POST /api/v1/learning-advice",
                 "GET  /api/v1/occupations",
                 "GET  /api/v1/occupations/{occupation_id}",
                 "GET  /api/v1/tree/{occupation_id}",
@@ -176,4 +179,3 @@ def show_route_index():
 
 # 发展树路由已迁到 routers/career_tree.py 并改为读真实数据，
 # 原位置的 mock 节点（Python / SQL / 业务分析写死 3 条）已删除。
-

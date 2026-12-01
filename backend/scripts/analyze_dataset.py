@@ -53,7 +53,9 @@ def main():
     orphan = [p for p in pairs if p[0] not in occ_name or p[1] not in skill_name]
     print("\n【1】数据规模与完整性")
     print(f"  职业数 / 技能数 / 关联数 : {len(occ)} / {len(skills)} / {len(rel)}")
-    print(f"  职业主键唯一 / 技能主键唯一: {len(set(occ_ids)) == len(occ_ids)} / {len(set(skill_ids)) == len(skill_ids)}")
+    print(
+        f"  职业主键唯一 / 技能主键唯一: {len(set(occ_ids)) == len(occ_ids)} / {len(set(skill_ids)) == len(skill_ids)}"
+    )
     print(f"  关联对重复数              : {len(pairs) - len(set(pairs))}")
     print(f"  孤立引用数                : {len(orphan)}")
 
@@ -63,7 +65,9 @@ def main():
         by_occ[r["occupation_id"]].add(r["skill_id"])
     counts = sorted(len(v) for v in by_occ.values())
     print("\n【2】IM>=3.0 筛选后每职业技能数分布")
-    print(f"  min={min(counts)}  中位数={statistics.median(counts)}  均值={statistics.mean(counts):.2f}  max={max(counts)}")
+    print(
+        f"  min={min(counts)}  中位数={statistics.median(counts)}  均值={statistics.mean(counts):.2f}  max={max(counts)}"
+    )
     print("  技能最少的职业:")
     for oid in sorted(by_occ, key=lambda o: len(by_occ[o]))[:3]:
         print(f"    {occ_name.get(oid, oid):45s} {len(by_occ[oid])} 个")
@@ -88,8 +92,7 @@ def main():
     print(f"  平均 Jaccard : {statistics.mean(s[0] for s in sims):.3f}")
     print("  最相似 Top-5:")
     for jac, a, b, na, nb, inter in sims[:5]:
-        print(f"    {occ_name.get(a, a)} ↔ {occ_name.get(b, b)}: {jac:.3f}"
-              f"（技能数 {na}/{nb}，交集 {inter}）")
+        print(f"    {occ_name.get(a, a)} ↔ {occ_name.get(b, b)}: {jac:.3f}（技能数 {na}/{nb}，交集 {inter}）")
     print("  → 阈值 0.90 用于相似职业去重；最高相似度由职业本身相近造成，非技能少虚高。")
 
     # 5. 孤立技能

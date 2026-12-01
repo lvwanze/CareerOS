@@ -101,7 +101,13 @@ POST /api/v1/recommendations
 }
 ```
 
-`learning_stage` / `preferences` / `constraints` / `career_goals` 目前原样接收但不参与计算，保留在示例里是为了说明前端画像字段不会被丢弃。
+`learning_stage` / `preferences` / `constraints` 目前原样接收但不参与计算，保留在示例里是为了说明前端画像字段不会被丢弃。
+
+`career_goals.target_occupations`（职业 ID 数组）是例外：它影响**展示顺序**而不影响分数。
+命中的目标职业保证出现在最多 5 条结果内并排到第一位，`recommendation_reasons` 首位追加一条
+「目标方向：这是你在填报时选择的职业」；`match_score` 仍按 §4 的加权公式计算，数值不因置顶变化。
+目标职业若被 Jaccard 相似度去重剔除（如两个相似度 0.94 的职业只保留一个），后端会关闭去重补算把它找回。
+ID 不在知识库或不在结果中时静默忽略——它表达偏好，不是查询条件，不为此返回 4xx。
 
 `evidence_level` 只接受 7 个英文小写值（2026-11-27 冻结，见 `data_contract.md` §2.2.1）：
 
@@ -331,6 +337,120 @@ GET /ready
 - 未就绪：HTTP 503，`status=not_ready`，附 `reason`。
 - 与 `/health` 一致，按运维探针约定保持裸结构，不套统一信封。
 - `?refresh=1` 跳过 10 秒缓存强制重查。
+
+### 3.9 学习建议
+
+POST /api/v1/learning-advice
+
+用途：
+
+针对「某个职业的一项技能」，结合用户自评、等级要求与证据状态，生成一段可执行的学习建议
+（学习目标、分阶段规划、知识要点、如何记录进步四段结构，纯文本；段首带【】标记）。
+本接口只产生展示文案，不参与打分，也不改动任何契约数值字段。
+
+请求体：
+
+```json
+{
+  "occupation_id": "OCC-ONET-15-1252.00",
+  "skill_id": "SKILL-ONET-2.A.1.a",
+  "current_level": 1,
+  "required_level": 3,
+  "evidence_level": "self"
+}
+```
+
+- `occupation_id` / `skill_id` 必须存在于知识库，否则 404 / 422（错误信封与其他接口一致）。
+- `current_level` / `required_level` 为 0～4 的整数；`evidence_level` 同 §3.1 的 7 值枚举，缺省按 `self`。
+
+成功响应：
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "advice": "【学习目标】……\n【分阶段规划】……\n【知识要点】……\n【如何记录进步】……",
+    "source": "ai",
+    "model": "deepseek-ai/DeepSeek-V3"
+  },
+  "request_id": "req_004"
+}
+```
+
+来源语义（`source` 字段如实回报，前端必须展示区别，不得把规则文案包装成 AI 输出）：
+
+| 值 | 含义 | `model` |
+| --- | --- | --- |
+| `ai` | 大模型实时生成 | 实际模型名 |
+| `fallback` | 未配置密钥或调用失败，降级为规则建议 | `null` |
+
+运行时大模型接入（OpenAI 兼容协议，DeepSeek / 硅基流动 SiliconFlow / Qwen / GLM / Kimi 等只需换 Base URL）：
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `LLM_API_KEY` | 无 | 不配置则一律走 `fallback` |
+| `LLM_BASE_URL` | `https://api.deepseek.com/v1` | 兼容 `/chat/completions` 的地址（硅基流动用 `https://api.siliconflow.cn/v1`） |
+| `LLM_MODEL` | `deepseek-chat` | 模型名（硅基流动为 `deepseek-ai/DeepSeek-V3` 这类带厂商前缀的 ID） |
+
+本机开发也可把三项写进 `backend/.env`：路由在调用前读取该文件补充缺失键，进程环境已有的变量优先；
+若操作系统代理配置让 httpx 解析失败（如 `NO_PROXY` 含 `[::1]` 方括号条目），自动重试直连。
+
+降级承诺：模型超时（20 秒）或任何调用异常（网络、限流、余额不足 402、解析失败）都返回 200 + `fallback` 建议，
+不因 AI 不可用让页面空白；同一（职业, 技能, 等级, 证据）组合在进程内缓存，重复请求不重复计费。
+是否第一阶段实现：已实现（AI 路径依赖配置密钥，未配置时自动降级）。
+
+### 3.10 每周进步回顾
+
+POST /api/v1/progress-review
+
+用途：
+
+针对「某个职业的一项技能」，把用户本周的学习进步记录汇总为周总结，并给出下一步目标与学习资料方向。
+三段结构：【本周总结】【下一步目标】【学习资料】；学习资料只给资源类型/书名/检索关键词，
+不附具体网址（避免链接失效或编造）。学习记录本身由前端本地长期保存（SharedPreferences 键
+`careeros.skill_logs`），随请求传入，后端不落库；本接口只产生展示文案，不参与打分。
+
+请求体：
+
+```json
+{
+  "occupation_id": "OCC-ONET-15-1252.00",
+  "skill_id": "SKILL-ONET-2.A.1.a",
+  "current_level": 1,
+  "required_level": 3,
+  "week_start": "2026-12-01",
+  "entries": [
+    {"date": "2026-12-01", "minutes": 45, "activity": "课程学习", "note": "绪论"}
+  ]
+}
+```
+
+- `week_start` 为本周周一日期（yyyy-mm-dd）；`entries` 最多 100 条、可为空（空周也返回提示性总结）。
+- 校验口径与 §3.9 一致：职业不存在 404、技能不存在 422 + `field` 定位、等级越界 422。
+
+成功响应：
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "review": "【本周总结】……\n【下一步目标】……\n【学习资料】……",
+    "source": "ai",
+    "model": "deepseek-ai/DeepSeek-V3",
+    "count": 1,
+    "total_minutes": 45,
+    "active_days": 1
+  },
+  "request_id": "req_005"
+}
+```
+
+- `count` / `total_minutes` / `active_days` 由后端按 `entries` 统计，前端直接展示，不必自行再算。
+- `source` 语义与 §3.9 相同（`ai` / `fallback`）；环境变量同为
+  `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，同样支持 `backend/.env` 与失败降级；
+  缓存键含本周记录摘要，记录一变即重新生成。
 
 ## 4. 推荐结果字段
 

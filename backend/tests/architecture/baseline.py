@@ -21,10 +21,10 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Allowance:
-    rule: str          # 约束名，与 test_*.py 中的 RULE 常量一致
-    target: str        # 越界对象：模块导入路径 或 文件:行特征
-    reason: str        # 为什么放行
-    basis: str         # 依据（ADR 编号 / 清单条目 / 负责人）
+    rule: str  # 约束名，与 test_*.py 中的 RULE 常量一致
+    target: str  # 越界对象：模块导入路径 或 文件:行特征
+    reason: str  # 为什么放行
+    basis: str  # 依据（ADR 编号 / 清单条目 / 负责人）
 
 
 # ---------------------------------------------------------------------------
@@ -41,10 +41,7 @@ SERVICE_TRAINING = [
     Allowance(
         rule="service_not_import_training",
         target="packages.service.routers.recommend -> packages.training.inference",
-        reason=(
-            "调用的是推理入口 generate_recommendations，非训练脚本/训练入口；"
-            "README:335 允许 service 调用算法。"
-        ),
+        reason=("调用的是推理入口 generate_recommendations，非训练脚本/训练入口；README:335 允许 service 调用算法。"),
         basis="ADR-009（docs/decisions.md）；M3 代旭待补专门 ADR 或数据入口层后收紧",
     ),
 ]

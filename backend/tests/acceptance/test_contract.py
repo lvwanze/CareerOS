@@ -26,9 +26,7 @@ from reference.schemas import (
 
 def field_names(model_cls):
     """兼容 Pydantic v1 / v2 地取模型字段名。"""
-    fields = getattr(model_cls, "model_fields", None) or getattr(
-        model_cls, "__fields__", {}
-    )
+    fields = getattr(model_cls, "model_fields", None) or getattr(model_cls, "__fields__", {})
     return set(fields.keys())
 
 
@@ -114,8 +112,13 @@ def test_TC_DATA_09_legacy_missing_skills_is_not_a_contract_field():
 def test_TC_DATA_10_recommendation_required_fields():
     """推荐结果的 7 个字段均为必填。"""
     expected = {
-        "occupation_id", "occupation_name", "match_score", "matched_skills",
-        "skills_to_improve", "skills_to_verify", "recommendation_reasons",
+        "occupation_id",
+        "occupation_name",
+        "match_score",
+        "matched_skills",
+        "skills_to_improve",
+        "skills_to_verify",
+        "recommendation_reasons",
     }
     assert field_names(Recommendation) == expected
     with pytest.raises(ValidationError):
@@ -126,8 +129,10 @@ def test_TC_DATA_10_recommendation_required_fields():
 def test_TC_DATA_11_gap_status_enum():
     """差距状态只接受契约规定的三个值。"""
     base = {
-        "skill_id": SKILL_PROGRAMMING, "current_level": 2,
-        "required_level": 3, "gap": 1,
+        "skill_id": SKILL_PROGRAMMING,
+        "current_level": 2,
+        "required_level": 3,
+        "gap": 1,
     }
     for status in ("mastered", "needs_improvement", "needs_verification"):
         assert SkillGap(**base, status=status).status == status
@@ -157,9 +162,7 @@ def test_TC_DATA_13_api_response_shape():
     """统一响应含 code / message / data / request_id，data 可为 null。"""
     resp = ApiResponse(code=200, message="success", data=None, request_id="req_001")
     payload = resp.model_dump() if hasattr(resp, "model_dump") else resp.dict()
-    assert set(payload) == {
-        "code", "message", "data", "request_id"
-    }
+    assert set(payload) == {"code", "message", "data", "request_id"}
     with pytest.raises(ValidationError):
         ApiResponse(code=200, message="success", data=None)
 

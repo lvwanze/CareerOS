@@ -35,9 +35,7 @@ def main() -> None:
         raise SystemExit(f"找不到 O*NET 内容模型参考表：{source_path}")
 
     descriptions = {
-        row["Element ID"]: row["Description"].strip()
-        for row in read_csv(source_path)
-        if row.get("Description")
+        row["Element ID"]: row["Description"].strip() for row in read_csv(source_path) if row.get("Description")
     }
 
     rows, missing = [], []
@@ -46,13 +44,15 @@ def main() -> None:
         if not description:
             missing.append(f"{skill['skill_id']}({skill['source_id']})")
             continue
-        rows.append({
-            "skill_id": skill["skill_id"],
-            "name_en": skill["name"],
-            "description_en": description,
-            "source": "O*NET 31.0",
-            "note": "Content Model Reference 原文，按 Element ID 对齐",
-        })
+        rows.append(
+            {
+                "skill_id": skill["skill_id"],
+                "name_en": skill["name"],
+                "description_en": description,
+                "source": "O*NET 31.0",
+                "note": "Content Model Reference 原文，按 Element ID 对齐",
+            }
+        )
 
     if missing:
         raise SystemExit(f"以下技能在 O*NET 参考表里查不到说明：{', '.join(missing)}")

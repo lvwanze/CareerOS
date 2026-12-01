@@ -28,6 +28,7 @@
 幂等：--reload 的每个进程都会 import 一次 main，重复 addHandler 会导致一条
 日志打印两遍，所以用 handler 上的私有标记判断。
 """
+
 import json
 import logging
 import sys
@@ -84,7 +85,5 @@ def configure_logging(level: str | None = None) -> None:
     root.addHandler(handler)
 
     if raw != requested:
-        logging.getLogger(__name__).warning(
-            "LOG_LEVEL=%s 不是合法级别，已回落 %s", raw, requested
-        )
+        logging.getLogger(__name__).warning("LOG_LEVEL=%s 不是合法级别，已回落 %s", raw, requested)
     logging.getLogger(__name__).info("日志已初始化 level=%s", requested)

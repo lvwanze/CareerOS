@@ -15,6 +15,7 @@ FastAPI 默认的 {"detail": ...}」。本文件把「所有对外响应都必�
 不测 /health 与 /ready：这两个是运维探针，按约定保持裸结构，
 test_health.py 里已有「不得出现 request_id」的反向断言。
 """
+
 from fastapi.testclient import TestClient
 
 from packages.service.main import app

@@ -126,13 +126,9 @@ class Settings(BaseSettings):
         unknown = unknown_env_keys()
         if not unknown:
             return self
-        details = "；".join(
-            f"{key}（是不是想写 {suggestion}？）" if suggestion else key
-            for key, suggestion in unknown
-        )
+        details = "；".join(f"{key}（是不是想写 {suggestion}？）" if suggestion else key for key, suggestion in unknown)
         raise ValueError(
-            f"发现无法识别的配置键：{details}。"
-            f"合法键见 backend/.env.example；前缀 {ENV_PREFIX} 之外的变量不受影响。"
+            f"发现无法识别的配置键：{details}。合法键见 backend/.env.example；前缀 {ENV_PREFIX} 之外的变量不受影响。"
         )
 
 

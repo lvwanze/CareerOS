@@ -14,11 +14,10 @@ backend/data/raw/
 !backend/data/reference/**
 _main_check/
 backend/predictions.jsonl
-# 模型包（M7）：meta.json + model.pkl 由 backend/scripts/pack_bundle.py 生成，
-# 属构建产物。不入手是因为 meta.json 里有 created_at，每次重跑都会变，
-# 入库只会让每次 diff 都是一行时间戳。要复现就重跑那条命令。
-backend/models/
-*.pkl
+# 模型包（M7）：backend/models/ 下的 model.pkl / bundle_meta.json / samples.csv
+# 是**有意入库**的（clone 下来就能跑推理，不必先训练）。这里只挡训练/导出的中间产物。
+backend/models/*.tmp
+*.pkl.tmp
 # MLflow 本地实验目录（离线评估的 run 存这里）。2026-12-01 起 artifact_location
 # 由 training/tracking.py 钉死在 backend/mlflow/artifacts，正常情况下不会再生成
 # 仓库根的 mlruns/；下一行是兜底：谁用默认参数跑了一次 mlflow，也不会误提交。

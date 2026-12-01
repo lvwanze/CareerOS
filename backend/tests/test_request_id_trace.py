@@ -18,6 +18,7 @@
 等测试跑完再去读只会拿到默认值 "-"。所以必须在 emit 那一刻就格式化，
 拿到的才是真正打到 stdout 的那一行。
 """
+
 import json
 import logging
 
@@ -63,9 +64,7 @@ def _collect(call):
 
 def test_request_id_matches_header_body_and_log_line():
     """响应头、响应体、业务日志行三者必须是同一个 req_ 开头的 id。"""
-    response, lines = _collect(
-        lambda: client.post("/api/v1/recommendations", json=PROFILE)
-    )
+    response, lines = _collect(lambda: client.post("/api/v1/recommendations", json=PROFILE))
 
     assert response.status_code == 200
     header_id = response.headers["x-request-id"]
@@ -85,17 +84,13 @@ def test_inbound_request_id_is_reused():
     """入站已带 X-Request-ID 时原样复用（网关/前端排查链路要对得上）。"""
     incoming = "req_from_gateway"
     response, lines = _collect(
-        lambda: client.post(
-            "/api/v1/recommendations", json=PROFILE, headers={"X-Request-ID": incoming}
-        )
+        lambda: client.post("/api/v1/recommendations", json=PROFILE, headers={"X-Request-ID": incoming})
     )
 
     assert response.status_code == 200
     assert response.headers["x-request-id"] == incoming
     assert response.json()["request_id"] == incoming
-    business_ids = {
-        line["request_id"] for line in lines if line["logger"] == BUSINESS_LOGGER
-    }
+    business_ids = {line["request_id"] for line in lines if line["logger"] == BUSINESS_LOGGER}
     assert business_ids == {incoming}
 
 

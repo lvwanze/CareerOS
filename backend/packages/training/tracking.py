@@ -70,8 +70,7 @@ def _import_mlflow() -> Any:
         import mlflow
     except ModuleNotFoundError as exc:  # pragma: no cover - 环境缺包才触发
         raise RuntimeError(
-            f"未安装 mlflow，离线评估的 run 记不了。安装：{INSTALL_HINT}"
-            "（生产镜像不需要它，所以它在开发依赖里）"
+            f"未安装 mlflow，离线评估的 run 记不了。安装：{INSTALL_HINT}（生产镜像不需要它，所以它在开发依赖里）"
         ) from exc
     return mlflow
 

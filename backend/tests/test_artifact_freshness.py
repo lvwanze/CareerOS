@@ -58,9 +58,7 @@ def test_openapi_snapshot_not_stale() -> None:
 
     # 生成时间戳每次运行都会变，比对时剔除该行；其余内容（路径、模型字段）必须逐字一致。
     def strip_timestamp(text: str) -> str:
-        return "\n".join(
-            line for line in text.splitlines() if not line.startswith("> 生成时间：")
-        )
+        return "\n".join(line for line in text.splitlines() if not line.startswith("> 生成时间："))
 
     assert strip_timestamp(on_disk) == strip_timestamp(rendered), (
         "docs/interfaces.md 已过期：接口变更未同步快照，"

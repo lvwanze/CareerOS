@@ -326,6 +326,12 @@ flutter pub get
 flutter run
 ```
 
+前端测试：`flutter test` 只跑默认 widget 用例；真实联调用例 `test/live_e2e_scratch.dart`
+文件名不匹配 `*_test.dart`，需手动执行 `flutter test test/live_e2e_scratch.dart` 才会跑。
+它不在 `flutter test` 与 CI 里的原因：用例要连真实后端（`setUpAll` 会用 `backend/.venv`
+的 python 自起自停 uvicorn，若 8000 端口已有服务则直接复用），而 CI 未装 Flutter SDK；
+答辩现场请在 `backend/.venv` 装好依赖后再跑这一条。
+
 ### 模块边界
 
 遵循模块解耦原则：
@@ -480,7 +486,7 @@ API 响应统一采用：
   "code": 200,
   "message": "success",
   "data": {},
-  "requestId": "xxx"
+  "request_id": "req_xxx"
 }
 ```
 
