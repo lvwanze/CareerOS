@@ -3,7 +3,7 @@
 对照基准：2026-11-27 合并态（`96db006` + M2 枚举冻结 `4b8b555` + 防漂移测试；P0-1 交付时基准为 `d0ea59a`）。本文件说明"唯一质量门 + CI"这项 P0 的交付内容、实测证据、以及他人存量代码的处理边界。
 依据新发的《CareerOS 答辩验收清单》（2026-11-25 整理稿），P0-1 除质量门与 CI 外，还要求补 `AGENTS.md`，且其中构建/测试命令须与 `ci.py` 一致——已一并交付。
 
-## 一、新增文件（都在仓库根，本地未提交）
+## 一、新增文件（都在仓库根，已随 PR #23 提交）
 
 | 文件 | 作用 |
 |---|---|
@@ -15,7 +15,7 @@
 | `.gitignore` | 补 `.coverage` / `.coverage.*`（覆盖率报告产物不入库） |
 | `AGENTS.md` | 仓库协作规范：结构、环境、构建与测试命令（与 ci.py 逐字一致）、验收两模式口径、提交前检查；对应老师能力矩阵「规格卡·ADR·AGENTS.md」直接复用项 |
 
-## 二、实测证据（2026-11-25，本地 `backend/.venv`，Python 3.13）
+## 二、实测证据（2026-11-27 合并态，本地 `backend/.venv`，Python 3.13）
 
 命令（仓库根目录）：
 
@@ -57,8 +57,8 @@ PASS  coverage  (exit=0)     # TOTAL 733 stmts, 91% cover
 - pytest 的 147 passed 与清单附录的 `def test_` 函数数是同一批测试的不同数法：全仓 122 个函数、参数化展开后 147 条（其中 acceptance 65 个函数展开为 90 条）。换算详见 `docs/测试执行结果.md` §2.2。
 - P0-2「关闭假绿灯」已按组长清单完成（详见 `docs/测试执行结果.md` 2.3.1）：自检模式下依赖 `client` 的接口/端到端用例统一 skip（59 passed / 31 skipped），不再对参考 stub 自证通过；真实后端模式仍 90 passed、全量 147 passed，质量门不受影响。该项独立于本质量门。
 
-## 五、待用户操作
+## 五、交付状态
 
-1. 本轮全部改动为本地未提交状态，由用户决定 commit / push。
-2. push 后 GitHub Actions 会在 PR 上跑出绿色检查，即完成组长"PR 显示绿色检查"的验收；这一步需要在 GitHub 上确认。
+1. 本轮改动已 commit 并 push 至 PR #23 的 `feature/m5-closing-checklist` 分支，无本地未提交改动。
+2. GitHub Actions 已在 PR #23 上跑出绿色检查（quality-gate success），组长"PR 显示绿色检查"的验收已满足；PR 当前 mergeable clean，待组长 review / merge。
 3. CI 用 Python 3.11，本地实测用 3.13；两端依赖版本范围一致（requirements.txt），若 CI 首次跑出版本相关问题，按 workflow 日志微调后重跑。
