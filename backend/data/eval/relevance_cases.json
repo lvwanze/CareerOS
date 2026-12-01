@@ -1,0 +1,1920 @@
+{
+  "version": "1.0",
+  "labeled_by": "赵帝臣（算法负责人）",
+  "labeled_at": "2026-12-01",
+  "method": "weak-labeling",
+  "label_rule": "不是真实用户标注：画像按 O*NET 职业-技能要求构造，期望职业即画像的来源职业，算法有「看到答案」的机会，指标属于上限估计；profile_generic 是对照口径，用于量化画像信息量不足时的表现。详见 docs/model_card.md 6.5。",
+  "case_count": 20,
+  "cases": [
+    {
+      "case_id": "EV-01",
+      "stratum": "few",
+      "occupation_id": "OCC-ONET-15-2051.00",
+      "occupation_name": "Data Scientists",
+      "required_skill_count": 12,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 3,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 3,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 3,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Data Scientists。区分画像取该职业 importance×区分度 最高的 6 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 6 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-02",
+      "stratum": "few",
+      "occupation_id": "OCC-ONET-15-1255.00",
+      "occupation_name": "Web and Digital Interface Designers",
+      "required_skill_count": 12,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 1,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Web and Digital Interface Designers。区分画像取该职业 importance×区分度 最高的 6 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 6 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-03",
+      "stratum": "few",
+      "occupation_id": "OCC-ONET-15-1299.04",
+      "occupation_name": "Penetration Testers",
+      "required_skill_count": 14,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.k",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 3,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 3,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Penetration Testers。区分画像取该职业 importance×区分度 最高的 6 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 6 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-04",
+      "stratum": "few",
+      "occupation_id": "OCC-ONET-15-1231.00",
+      "occupation_name": "Computer Network Support Specialists",
+      "required_skill_count": 14,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.k",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.a",
+            "self_level": 1,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Computer Network Support Specialists。区分画像取该职业 importance×区分度 最高的 6 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 6 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-05",
+      "stratum": "few",
+      "occupation_id": "OCC-ONET-15-1212.00",
+      "occupation_name": "Information Security Analysts",
+      "required_skill_count": 15,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.j",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Information Security Analysts。区分画像取该职业 importance×区分度 最高的 6 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 6 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-06",
+      "stratum": "few",
+      "occupation_id": "OCC-ONET-15-1254.00",
+      "occupation_name": "Web Developers",
+      "required_skill_count": 15,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Web Developers。区分画像取该职业 importance×区分度 最高的 6 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 6 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-07",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-2051.01",
+      "occupation_name": "Business Intelligence Analysts",
+      "required_skill_count": 16,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Business Intelligence Analysts。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-08",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-1252.00",
+      "occupation_name": "Software Developers",
+      "required_skill_count": 16,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.b",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Software Developers。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-09",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-2041.00",
+      "occupation_name": "Statisticians",
+      "required_skill_count": 16,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 3,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 3,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Statisticians。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-10",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-1242.00",
+      "occupation_name": "Database Administrators",
+      "required_skill_count": 17,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Database Administrators。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-11",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-1232.00",
+      "occupation_name": "Computer User Support Specialists",
+      "required_skill_count": 17,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.k",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Computer User Support Specialists。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-12",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-1299.07",
+      "occupation_name": "Blockchain Engineers",
+      "required_skill_count": 17,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.b",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.k",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Blockchain Engineers。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-13",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-2031.00",
+      "occupation_name": "Operations Research Analysts",
+      "required_skill_count": 17,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.h",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Operations Research Analysts。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-14",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-2011.00",
+      "occupation_name": "Actuaries",
+      "required_skill_count": 18,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 3,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 3,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 3,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Actuaries。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-15",
+      "stratum": "mid",
+      "occupation_id": "OCC-ONET-15-1243.00",
+      "occupation_name": "Database Architects",
+      "required_skill_count": 19,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.b",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.h",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Database Architects。区分画像取该职业 importance×区分度 最高的 7 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 7 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-16",
+      "stratum": "many",
+      "occupation_id": "OCC-ONET-15-1221.00",
+      "occupation_name": "Computer and Information Research Scientists",
+      "required_skill_count": 21,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.b",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.h",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.g",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 3,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 3,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 3,
+            "evidence_level": "project"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Computer and Information Research Scientists。区分画像取该职业 importance×区分度 最高的 8 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 8 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-17",
+      "stratum": "many",
+      "occupation_id": "OCC-ONET-15-1211.00",
+      "occupation_name": "Computer Systems Analysts",
+      "required_skill_count": 22,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.3.k",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 3,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Computer Systems Analysts。区分画像取该职业 importance×区分度 最高的 8 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 8 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-18",
+      "stratum": "many",
+      "occupation_id": "OCC-ONET-13-1111.00",
+      "occupation_name": "Management Analysts",
+      "required_skill_count": 22,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Management Analysts。区分画像取该职业 importance×区分度 最高的 8 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 8 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-19",
+      "stratum": "many",
+      "occupation_id": "OCC-ONET-15-1241.00",
+      "occupation_name": "Computer Network Architects",
+      "required_skill_count": 24,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.b",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.l",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.e",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.e",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Computer Network Architects。区分画像取该职业 importance×区分度 最高的 8 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 8 条，代表「只填了人人都有的通用技能」的输入。"
+    },
+    {
+      "case_id": "EV-20",
+      "stratum": "many",
+      "occupation_id": "OCC-ONET-15-1299.08",
+      "occupation_name": "Computer Systems Engineers/Architects",
+      "required_skill_count": 24,
+      "profile": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.B.5.d",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.f",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.m",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.f",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.e",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.3.a",
+            "self_level": 3,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.5.b",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.1.c",
+            "self_level": 2,
+            "evidence_level": "self"
+          }
+        ]
+      },
+      "profile_generic": {
+        "skills": [
+          {
+            "skill_id": "SKILL-ONET-2.A.1.a",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.b",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.2.a",
+            "self_level": 2,
+            "evidence_level": "self"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.c",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.A.1.d",
+            "self_level": 2,
+            "evidence_level": "course"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.g",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.4.h",
+            "self_level": 2,
+            "evidence_level": "project"
+          },
+          {
+            "skill_id": "SKILL-ONET-2.B.2.i",
+            "self_level": 2,
+            "evidence_level": "project"
+          }
+        ]
+      },
+      "rationale": "期望职业为 Computer Systems Engineers/Architects。区分画像取该职业 importance×区分度 最高的 8 条（区分度=1-该技能在 28 职业中的出现率），自评等于 required_level，另加 2 条不属于该职业的技能模拟真实简历杂项；通用画像取 importance 最高的 8 条，代表「只填了人人都有的通用技能」的输入。"
+    }
+  ]
+}
