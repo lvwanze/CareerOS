@@ -1,6 +1,6 @@
 # 质量门与 CI 交付说明（M5 / 组长清单 P0-1）
 
-对照基准：2026-11-27 合并态（`96db006` + M2 枚举冻结 `4b8b555` + 防漂移测试；P0-1 交付时基准为 `d0ea59a`）。本文件说明"唯一质量门 + CI"这项 P0 的交付内容、实测证据、以及他人存量代码的处理边界。
+对照基准：2026-12-01 main（`0d7cb72`，含组长 PR #27 的 M4 收尾；P0-1 交付时基准为 `d0ea59a`）。本文件说明"唯一质量门 + CI"这项 P0 的交付内容、实测证据、以及他人存量代码的处理边界。实测数字唯一权威源为仓库根 `AGENTS.md`，本文与其保持一致。
 依据新发的《CareerOS 答辩验收清单》（2026-11-25 整理稿），P0-1 除质量门与 CI 外，还要求补 `AGENTS.md`，且其中构建/测试命令须与 `ci.py` 一致——已一并交付。
 
 ## 一、新增文件（都在仓库根，已随 PR #23 提交）
@@ -28,14 +28,14 @@ python scripts/ci.py
 ```
 PASS  ruff      (exit=0)     # E4/E7/E9/F/I，全 backend + ci.py 自身
 PASS  mypy      (exit=0)     # 11 个源文件，Success: no issues found
-PASS  pytest    (exit=0)     # 147 passed, 1 warning（真实后端，147 collected）
+PASS  pytest    (exit=0)     # 169 passed, 1 warning（真实后端，169 collected）
 PASS  architecture (exit=0)  # 4 passed
-PASS  coverage  (exit=0)     # TOTAL 733 stmts, 91% cover
+PASS  coverage  (exit=0)     # TOTAL 1022 stmts, 89% cover
 质量门全绿 ✅
 ```
 
-实测基准：2026-11-27，合并态（`96db006` + M2 枚举冻结 `4b8b555` + 本 PR 防漂移测试）。
-- pytest 在两步里各跑一次（测试步骤 + 覆盖率步骤），都是 147 passed。
+实测基准：2026-12-01 main（`0d7cb72`，含组长 PR #27 的 M4 收尾新增 22 条用例）。
+- pytest 在两步里各跑一次（测试步骤 + 覆盖率步骤），都是 169 passed。
 - 唯一 warning 是 Starlette 的 httpx 弃用提示，与本项目无关。
 - CI 侧 workflow 用 `ubuntu-latest` + Python 3.11，Linux 下 CSV 天然 LF，`scripts/ci.py` 不依赖任何 Windows 特化处理。
 
@@ -54,8 +54,8 @@ PASS  coverage  (exit=0)     # TOTAL 733 stmts, 91% cover
 ## 四、与组长清单其他项的关系
 
 - `.gitattributes` 同时覆盖 M1-P0-1「固定 CSV 行尾」的基础设施需求：新 clone 后 CSV 为 LF，`sha256sum` 与 manifest 一致。M1 若已单独提交同类文件，合并时保留其一即可。
-- pytest 的 147 passed 与清单附录的 `def test_` 函数数是同一批测试的不同数法：全仓 122 个函数、参数化展开后 147 条（其中 acceptance 65 个函数展开为 90 条）。换算详见 `docs/测试执行结果.md` §2.2。
-- P0-2「关闭假绿灯」已按组长清单完成（详见 `docs/测试执行结果.md` 2.3.1）：自检模式下依赖 `client` 的接口/端到端用例统一 skip（59 passed / 31 skipped），不再对参考 stub 自证通过；真实后端模式仍 90 passed、全量 147 passed，质量门不受影响。该项独立于本质量门。
+- pytest 的 169 passed 与清单附录的 `def test_` 函数数是同一批测试的不同数法：全仓 144 个函数、参数化展开后 169 条（其中 acceptance 65 个函数展开为 90 条）。换算详见 `docs/测试执行结果.md` §2.2。
+- P0-2「关闭假绿灯」已按组长清单完成（详见 `docs/测试执行结果.md` 2.3.1）：自检模式下依赖 `client` 的接口/端到端用例统一 skip（59 passed / 31 skipped），不再对参考 stub 自证通过；真实后端模式仍 90 passed、全量 169 passed，质量门不受影响。该项独立于本质量门。
 
 ## 五、交付状态
 

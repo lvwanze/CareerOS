@@ -19,7 +19,7 @@
       一律 skip，不对参考 stub 自证通过。
       数据 CSV 行尾由 .gitattributes 固定为 LF；验收测试另走 git blob 读规范字节，
       因此 Windows core.autocrlf 的 CRLF 不会造成假失败。
-    * coverage：输出覆盖率报告用于追踪，不设硬阈值（当前基线约 92%）。
+    * coverage：输出覆盖率报告用于追踪，不设硬阈值（当前基线约 89%，1022 stmts，2026-12-01 main 实测；口径见 AGENTS.md）。
 """
 
 from __future__ import annotations
