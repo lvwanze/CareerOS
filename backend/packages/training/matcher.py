@@ -438,6 +438,9 @@ def recommend(
 
 # 公开别名：service 层要自己构建索引时用这个，不要直接 import 带下划线的名字
 build_index = _build_index
+# 同理：模型包（bundle.py）算"逐技能贡献"时要用同一套达标度公式，
+# 自己再抄一遍 min(level/required, 1) 迟早漂。这里只放行这一个纯函数。
+achievement = _achievement
 
 
 __all__ = [

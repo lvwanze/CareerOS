@@ -1,0 +1,14 @@
+﻿user_id,skill_id,self_level,evidence_level
+U001,SKILL-ONET-2.A.1.a,3,project
+U001,SKILL-ONET-2.A.2.a,3,self
+U001,SKILL-ONET-2.B.3.e,4,project
+U001,SKILL-ONET-2.B.4.g,3,project
+U001,SKILL-ONET-2.B.5.a,2,none
+U002,SKILL-ONET-2.A.1.a,3,self
+U002,SKILL-ONET-2.A.1.e,4,project
+U002,SKILL-ONET-2.A.2.a,4,project
+U002,SKILL-ONET-2.B.4.e,3,self
+U003,SKILL-ONET-2.A.1.d,3,none
+U003,SKILL-ONET-2.B.1.b,3,self
+U003,SKILL-ONET-2.B.1.f,4,project
+U003,SKILL-ONET-2.B.5.d,2,none
