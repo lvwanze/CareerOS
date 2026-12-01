@@ -3,7 +3,7 @@
 用 AST 静态扫描 backend/packages/ 生产代码，检查四类架构约束：
   1. service 不依赖 training（推理调用按 ADR-009 放行，见 baseline.py）
   2. 生产代码不使用 sys.path / os.chdir（测试引导代码不在扫描范围）
-  3. 数据目录推算不散落（现状 4 处登记基线，新增即失败）
+  3. 数据目录推算不散落（现状 1 处：packages/core/settings.py，新增即失败）
   4. 数据指纹：三表 manifest 声明的 sha256 与实际 LF 字节一致
 
 违规判定采用「显式放行清单」：扫出的越界若不在 baseline.py 登记范围内，
@@ -142,10 +142,11 @@ def test_production_no_syspath_or_chdir() -> None:
 # 约束 3：数据目录推算不散落
 # ---------------------------------------------------------------------------
 def test_data_dir_not_scattered() -> None:
-    """数据目录推算点不得新增（现状 4 处已登记基线）。
+    """数据目录推算点只剩 1 处（packages/core/settings.py），新增即失败。
 
-    长期应收敛到一个 data/index 入口层（清单 5.2，归 M2/M3）；
-    本测试锁定现状，防止继续散落。新增第 5 处即失败。
+    2026-12-01 已按 ADR-011 复审条件③收敛：knowledge.py / health.py /
+    occupations.py / matcher.py 四处改为读 get_settings()，基线从 4 条删到 1 条。
+    以后要再算路径，加进 Settings 的字段或属性，不要在业务模块里另推一份。
     """
     allowed = allowances_for("data_dir_not_scattered")
     allowed_count = len(allowed)

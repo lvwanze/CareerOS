@@ -20,17 +20,22 @@ recommend(profile, top_k=5, diversity_theta=0.90) -> list[dict]
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+# 相对导入（.. = packages）而不是 from packages.core.settings import ...：
+# ruff 的 first-party 探测依赖目录结构，绝对写法在 Windows 与 CI 的 Linux 上
+# 会被判成不同分组、要求不同的空行，本机全绿而 CI 报 I001。相对导入固定归 local 组。
+from ..core.settings import get_settings
+
 logger = logging.getLogger(__name__)
 
 # backend/data/processed
-# parents[0]=training  parents[1]=packages  parents[2]=backend
-# 不硬编码绝对路径，换机器或换人 clone 都能跑
-DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "processed"
+# 数据目录统一取 core.settings（ADR-011 复审条件③：数据入口收敛到一处），
+# 本模块不再用 parents[N] 自己推。换机器、换人 clone、换启动目录都不受影响，
+# 因为 settings 是按 core/settings.py 的文件位置算的。
+DATA_DIR = get_settings().processed_dir
 
 # 模型版本号，供 service 层写入 RecommendResponse.model_version
 MODEL_VERSION = "matcher-v1"

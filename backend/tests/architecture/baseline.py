@@ -62,38 +62,22 @@ PROD_PATH_HACKS: list[Allowance] = []
 # ---------------------------------------------------------------------------
 # 约束 3：数据目录推算不散落（集中到统一 data 入口）
 # ---------------------------------------------------------------------------
-# 现状：service 侧 health.py / occupations.py 各算一次 parents[3]/data，
-# knowledge.py 算一次 parents[2]/data（2026-11-25 PR#18 前的第 3 处在
-# routers/recommend.py，随数据读取层抽取迁入，净增 0），training/matcher.py
-# 算一次 parents[2]。新清单 5.2 指出缺一个 data/index 入口层（归 M2/M3）。
-# 单次提交内 M5 不重构他人代码，故登记这 4 处为基线；新增第 5 处即失败。
+# 历史：2026-11-25 时有 4 处各算一次（knowledge.py、routers/health.py、
+# routers/occupations.py、training/matcher.py），当时作为存量基线放行，
+# 并写明复审条件"数据入口收敛完成后同步删除"（ADR-011 复审条件③）。
+# 2026-12-01 已收敛：路径只在 packages/core/settings.py 里算一次（parents[2]），
+# 上面 4 处全部改为读 get_settings()。原 4 条放行项按约定删除，
+# 只留 settings.py 这 1 条——它就是"统一数据入口"本身，删了这条就没有合法位置。
+# 新增第 2 处推算即失败。
 DATA_DIR_RESOLUTION = [
     Allowance(
         rule="data_dir_not_scattered",
-        target="packages/service/routers/health.py:DATA_DIR=parents[3]",
-        reason="service router 自算数据目录，存量实现",
-        basis="新清单 6.3 M5 P1 / 5.2；M3 待收敛 data 入口层",
-    ),
-    Allowance(
-        rule="data_dir_not_scattered",
-        target="packages/service/routers/occupations.py:DATA_DIR=parents[3]",
-        reason="service router 自算数据目录，存量实现",
-        basis="新清单 6.3 M5 P1 / 5.2；M3 待收敛 data 入口层",
-    ),
-    Allowance(
-        rule="data_dir_not_scattered",
-        target="packages/service/knowledge.py:DATA_DIR=parents[2]",
+        target="packages/core/settings.py:DATA_DIR=parents[2]",
         reason=(
-            "service 共享数据读取层自算数据目录，存量基线的第 3 处；"
-            "2026-11-25 PR#18 由 routers/recommend.py 迁入本模块，净增 0 处"
+            "全仓唯一的数据目录推算点（BACKEND_DIR）。其余模块一律读 get_settings()，"
+            "此处保留是收敛后的目标形态，不是待整改的存量"
         ),
-        basis="新清单 6.3 M5 P1 / 5.2；M3 待收敛 data 入口层；PR#18 代旭与 M5 约定同步",
-    ),
-    Allowance(
-        rule="data_dir_not_scattered",
-        target="packages/training/matcher.py:DATA_DIR=parents[2]",
-        reason="training 自算数据目录，存量实现",
-        basis="新清单 6.3 M5 P1 / 5.2；M2 待收敛 data 入口层",
+        basis="ADR-011 复审条件③；2026-12-01 M3 代旭 收敛（原 4 处基线已删）",
     ),
 ]
 

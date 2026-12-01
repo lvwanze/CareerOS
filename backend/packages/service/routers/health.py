@@ -18,16 +18,24 @@
 """
 import csv
 import time
-from pathlib import Path
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+# 相对导入（... = packages）：写成 from packages.core.settings import ... 时，
+# ruff 的 first-party 探测在 Windows 与 CI 的 Linux 上会给出相反结论——同一个
+# `packages.core.settings` 在 knowledge.py 里判 first-party、在本文件判 third-party，
+# 于是两边要求的空行不同，本机全绿、CI 报 I001。相对导入固定归 local 组，两边一致。
+# （recommend.py / prediction_log.py 里是同一个坑，处理方式相同。）
+from ...core.settings import get_settings
+
 router = APIRouter(tags=["health"])
 
-# routers/health.py -> parents[0]=routers [1]=service [2]=packages [3]=backend
-DATA_DIR = Path(__file__).resolve().parents[3] / "data"
-PROCESSED_DIR = DATA_DIR / "processed"
+# 数据目录统一取 core.settings，不再在本文件用 parents[3] 自己推（ADR-011 复审条件③）。
+# 保留 DATA_DIR / PROCESSED_DIR 两个名字：test_health.py 会 monkeypatch PROCESSED_DIR
+# 指向临时目录来验证 503 分支，改名会把那条测试一起改坏。
+DATA_DIR = get_settings().data_dir
+PROCESSED_DIR = get_settings().processed_dir
 
 # 必需列：缺一列就说明数据包不是 V1.0 那一份，宁可 503 也不要带病返回
 REQUIRED_COLUMNS = {

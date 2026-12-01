@@ -25,17 +25,19 @@
 
 import csv
 import logging
-from pathlib import Path
 
 from packages.core.name_text import clean_name
 from packages.core.schemas import SkillOption
+from packages.core.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-# knowledge.py -> service -> packages -> backend
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-PROCESSED_DIR = DATA_DIR / "processed"
-REFERENCE_DIR = DATA_DIR / "reference"
+# 数据目录不再在本模块用 parents[N] 自己推：统一取 core.settings（ADR-011 复审条件③
+# "数据入口收敛完成后删除架构测试放行项"）。这里保留 DATA_DIR 等三个名字，
+# 是因为 tests/test_api_contract.py 直接 import 它们，改名只会制造无谓的改动。
+DATA_DIR = get_settings().data_dir
+PROCESSED_DIR = get_settings().processed_dir
+REFERENCE_DIR = get_settings().reference_dir
 
 # 发展树的第一层分组。用 O*NET 自己的两分法（2.A 基本技能 / 2.B 跨职能技能），
 # 不自造"初级/中级/高级"——那需要难度数据，我们没有，硬分会变成编数据。

@@ -18,21 +18,21 @@
 """
 import csv
 import logging
-from pathlib import Path
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from packages.core.name_text import clean_name
 from packages.core.schemas import ApiResponse
+from packages.core.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1", tags=["occupations"])
 
-# routers/occupations.py -> parents[0]=routers [1]=service [2]=packages [3]=backend
-DATA_DIR = Path(__file__).resolve().parents[3] / "data"
-REFERENCE_DIR = DATA_DIR / "reference"
+# 数据目录统一取 core.settings，不再在本文件用 parents[3] 自己推（ADR-011 复审条件③）。
+DATA_DIR = get_settings().data_dir
+REFERENCE_DIR = get_settings().reference_dir
 
 
 def _load_name_mapping(filename: str, id_field: str) -> dict[str, str]:
