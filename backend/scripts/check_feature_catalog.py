@@ -1,54 +1,33 @@
 """check_feature_catalog.py — 校验特征目录与成品表列名一致（M1-P0-3）
 
 用途：
-    1. 作为「至少被一处代码或测试读取 feature_catalog.yaml」的落点；
-    2. 保证 configs/feature_catalog.yaml 声明的列名与 data/processed/ 三张 CSV 表头一一对应，
-       避免字段元数据出现第二个来源。
+    1. 保证 configs/feature_catalog.yaml 声明的列名与 data/processed/ 三张 CSV 表头一一对应；
+    2. 与生产读取共用同一个解析器（`packages.core.feature_catalog`），
+       字段元数据只有一个来源，校验脚本不再自带第三份解析逻辑。
 
-依赖：Python 3 标准库。若环境已装 PyYAML 则优先用它；否则用内置极简解析（仅支持本文件结构）。
-运行：python scripts/check_feature_catalog.py
+运行：python backend/scripts/check_feature_catalog.py（或在 backend/ 下 `python scripts/check_feature_catalog.py`）
 退出码：全部一致 0；不一致或非空错误 1。
 """
 
 import csv
-import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from packages.core import feature_catalog  # noqa: E402
+
 CATALOG = ROOT / "configs" / "feature_catalog.yaml"
 PROCESSED = ROOT / "data" / "processed"
 
-TABLES = ("occupations.csv", "skills.csv", "occupation_skills.csv")
+TABLES = feature_catalog.CATALOG_TABLES
 
 
 def load_catalog(path):
-    """优先 PyYAML；无则用极简解析提取表格段落里的 - name: 字段（按出现顺序）。"""
-    try:
-        import yaml  # type: ignore
-
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
-    except ImportError:
-        pass
-
-    text = path.read_text(encoding="utf-8")
-    # 只取 tables: 段落到下一个顶层键（forbidden_columns:）之间
-    m = re.search(r"^tables:\s*$(.*?)^forbidden_columns:", text, re.M | re.S)
-    if not m:
-        raise ValueError("feature_catalog.yaml 缺少 tables: 段落")
-    block = m.group(1)
-    result = {}
-    cur_table = None
-    for line in block.splitlines():
-        tm = re.match(r"^  ([\w.]+\.csv):\s*$", line)
-        if tm:
-            cur_table = tm.group(1)
-            result[cur_table] = {"columns": []}
-            continue
-        cm = re.match(r"^\s+- name:\s*(\S+)", line)
-        if cm and cur_table:
-            result[cur_table]["columns"].append({"name": cm.group(1)})
-    return {"tables": result}
+    """读取特征目录（解析实现见 packages.core.feature_catalog，两种解析器共用）。"""
+    return feature_catalog.load(path)
 
 
 def csv_header(path):

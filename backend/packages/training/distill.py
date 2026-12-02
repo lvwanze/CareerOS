@@ -22,14 +22,18 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from packages.training import train_config
+from packages.training.feature_source import read_table
 from packages.training.matcher import build_index
 
 SKILL_LEVEL_MIN = 0
 SKILL_LEVEL_MAX = 4
-DEFAULT_SEED = 42
-K_OPTIONS = (3, 5, 8)
+# 训练参数统一从 backend/configs/training.json 读取（见 train_config.py），
+# 模块常量保留原名以兼容既有导入；值与历史硬编码逐位相同。
+DEFAULT_SEED = train_config.DEFAULTS.seed
+K_OPTIONS = train_config.DEFAULTS.k_options
 # 决策规则：在验证集上取"Hit@K 达到 K=8 时 98% 的最小 K"，兼顾召回与列表长度
-K_EFFICIENCY = 0.98
+K_EFFICIENCY = train_config.DEFAULTS.k_efficiency
 LABEL_SOURCE = "matcher-v1 规则打分（行为克隆 / 蒸馏），非真实用户数据"
 
 
@@ -53,10 +57,12 @@ def load_assets(data_dir: Path) -> KnowledgeAssets:
     否则训练会用一半数据悄悄跑完，报告却看不出异常。
     """
     processed = Path(data_dir) / "processed"
-    occupations = pd.read_csv(processed / "occupations.csv", dtype=str)
-    skills = pd.read_csv(processed / "skills.csv", dtype=str)
-    relations = pd.read_csv(
-        processed / "occupation_skills.csv",
+    # 列清单来自 configs/feature_catalog.yaml（feature_source 校验表头后 usecols）。
+    occupations = read_table(processed, "occupations.csv", dtype=str)
+    skills = read_table(processed, "skills.csv", dtype=str)
+    relations = read_table(
+        processed,
+        "occupation_skills.csv",
         dtype={"occupation_id": str, "skill_id": str},
     )
     relations["importance"] = relations["importance"].astype(float)
@@ -189,9 +195,13 @@ def teacher_rankings_reference(index: dict, profiles: list[dict], occupation_cou
 def stratified_split(
     labels: list[str],
     seed: int,
-    ratios: tuple[float, float, float] = (0.7, 0.15, 0.15),
+    ratios: tuple[float, float, float] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """按标签分层切分，小数据（每类几十条）下验证/测试集也覆盖全部类别。"""
+    """按标签分层切分，小数据（每类几十条）下验证/测试集也覆盖全部类别。
+
+    ratios 缺省取训练配置（backend/configs/training.json）里的 split_ratios。
+    """
+    ratios = ratios if ratios is not None else train_config.DEFAULTS.split_ratios
     rng = np.random.default_rng(seed)
     label_array = np.asarray(labels)
     train_idx: list[np.ndarray] = []
@@ -216,32 +226,39 @@ def stratified_split(
     )
 
 
-def build_pipeline(seed: int):
-    """预处理与模型同一个 Pipeline：训练和推理走完全相同的变换链。"""
+def build_pipeline(seed: int, max_iter: int | None = None, c: float | None = None):
+    """预处理与模型同一个 Pipeline：训练和推理走完全相同的变换链。
+
+    超参缺省取训练配置：logistic_max_iter / logistic_c。
+    """
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import Pipeline
     from sklearn.preprocessing import StandardScaler
 
+    max_iter = max_iter if max_iter is not None else train_config.DEFAULTS.logistic_max_iter
+    c = c if c is not None else train_config.DEFAULTS.logistic_c
     return Pipeline(
         steps=[
             ("scaler", StandardScaler()),
-            ("model", LogisticRegression(max_iter=2000, C=1.0, random_state=seed)),
+            ("model", LogisticRegression(max_iter=max_iter, C=c, random_state=seed)),
         ]
     )
 
 
-def build_comparison_tree(seed: int):
+def build_comparison_tree(seed: int, max_depth: int | None = None):
     """第二个学习模型（X1 同口径对比用）：决策树。
 
     与蒸馏模型共用同一切分、同一测试集、同一指标函数，只作为报告里的对照行，
     不随模型包导出——线上与 predict.py 仍只认 LogisticRegression 蒸馏包。
     树的非线性归纳偏置与线性模型不同，用来验证"换模型排序质量怎么变"这个问题
     至少有两个真实数据点，而不是只有一个模型加两个不学习的基线。
+    max_depth 缺省取训练配置：tree_max_depth。
     """
     from sklearn.pipeline import Pipeline
     from sklearn.tree import DecisionTreeClassifier
 
-    return Pipeline(steps=[("model", DecisionTreeClassifier(max_depth=12, random_state=seed))])
+    max_depth = max_depth if max_depth is not None else train_config.DEFAULTS.tree_max_depth
+    return Pipeline(steps=[("model", DecisionTreeClassifier(max_depth=max_depth, random_state=seed))])
 
 
 def hit_at_k(ranking: list[str], label: str, k: int) -> float:
@@ -298,21 +315,31 @@ def popularity_baseline_ranking(train_labels: list[str], occupation_ids: tuple[s
     return sorted(occupation_ids, key=lambda occupation_id: (-frequency.get(occupation_id, 0), occupation_id))
 
 
-def select_k(val_rankings: list[list[str]], val_teacher: list[list[str]]) -> dict:
-    """决策规则：验证集上选 K，不碰测试集。"""
+def select_k(
+    val_rankings: list[list[str]],
+    val_teacher: list[list[str]],
+    k_options: tuple[int, ...] | None = None,
+    efficiency: float | None = None,
+) -> dict:
+    """决策规则：验证集上选 K，不碰测试集。
+
+    k_options / efficiency 缺省取训练配置；criterion 文案随配置自动更新。
+    """
+    k_options = k_options if k_options is not None else train_config.DEFAULTS.k_options
+    efficiency = efficiency if efficiency is not None else train_config.DEFAULTS.k_efficiency
     labels = [teacher[0] for teacher in val_teacher]
     hits = {
         str(k): round(sum(hit_at_k(r, label, k) for r, label in zip(val_rankings, labels)) / len(labels), 4)
-        for k in K_OPTIONS
+        for k in k_options
     }
     best = max(hits.values())
-    chosen = min(k for k in K_OPTIONS if hits[str(k)] >= K_EFFICIENCY * best)
+    chosen = min(k for k in k_options if hits[str(k)] >= efficiency * best)
     return {
         "type": "top_k",
         "k": chosen,
-        "options": list(K_OPTIONS),
+        "options": list(k_options),
         "hit_at_k_on_validation": hits,
-        "criterion": "验证集 Hit@K 达到 K=8 时 Hit 的 98% 的最小 K",
+        "criterion": f"验证集 Hit@K 达到 K={max(k_options)} 时 Hit 的 {efficiency:.0%} 的最小 K",
         "selected_on": "validation",
     }
 
@@ -410,7 +437,8 @@ def render_markdown(report: dict) -> str:
         "## 2. 方法",
         "",
         "```",
-        "Pipeline(StandardScaler → LogisticRegression(max_iter=2000, C=1.0))",
+        "Pipeline(StandardScaler → LogisticRegression("
+        f"max_iter={train_config.DEFAULTS.logistic_max_iter}, C={train_config.DEFAULTS.logistic_c}))",
         "```",
         "",
         "预处理与模型同一个 Pipeline，训练 / 推理共用，导出后由 `predict.py` 原样加载。",
@@ -434,7 +462,8 @@ def render_markdown(report: dict) -> str:
             f"| {baseline_popularity['mrr']} | {baseline_popularity['ndcg_at_5']} |",
             "",
             "主指标为 Hit@5（教师 Top-1 落在模型前 5 的比例），所有策略同口径并排。"
-            "决策树（`DecisionTreeClassifier(max_depth=12)`）为非线性对照：同切分、同测试集、同指标，"
+            f"决策树（`DecisionTreeClassifier(max_depth={train_config.DEFAULTS.tree_max_depth})`）为非线性对照："
+            "同切分、同测试集、同指标，"
             "用来区分「线性模型欠拟合」与「任务本身难」；它只出现在报告里，不随模型包导出。",
             "",
             "## 4. 决策规则（验证集定，随模型保存）",

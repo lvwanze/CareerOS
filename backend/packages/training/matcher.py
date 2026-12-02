@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from packages.training.feature_source import read_table
 from packages.training.model_config import ACTIVE_CONFIG
 
 # 相对导入（.. = packages）而不是 from packages.core.settings import ...：
@@ -179,13 +180,15 @@ def _load_data() -> dict:
 
     logger.info("首次加载职业技能知识库：%s", data_dir)
 
-    # 职业表和技能表整表按字符串读，避免 SOC 码、ElementID 被数值化
-    occupations = pd.read_csv(data_dir / "occupations.csv", dtype=str)
-    skills = pd.read_csv(data_dir / "skills.csv", dtype=str)
+    # 职业表和技能表整表按字符串读，避免 SOC 码、ElementID 被数值化。
+    # 列清单来自 configs/feature_catalog.yaml（feature_source 校验表头后 usecols）。
+    occupations = read_table(data_dir, "occupations.csv", dtype=str)
+    skills = read_table(data_dir, "skills.csv", dtype=str)
 
     # 关联表只把两个 ID 列设为 str，数值列让 pandas 自行推断
-    relations = pd.read_csv(
-        data_dir / "occupation_skills.csv",
+    relations = read_table(
+        data_dir,
+        "occupation_skills.csv",
         dtype={"occupation_id": str, "skill_id": str},
     )
     relations["importance"] = relations["importance"].astype(float)

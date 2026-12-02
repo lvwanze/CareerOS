@@ -71,16 +71,14 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-12-02，合并 `feat/m3-closing`（PR #31）后的 main；本地 `backend/.venv` 实跑）：
-ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **349 passed**
-（`349 collected`）/ coverage **90%**（2101 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-记录集数：全仓 `backend/tests` 下 `def test_` **298** 个函数，参数化展开后 349 条；
-其中 acceptance **67** 个函数展开为 **92** 条。本条分支并入 21 个函数
-（配置系统 `test_settings.py` 8 + 单条解释 CLI `test_explain_cli.py` 3 + MLflow `test_mlflow_tracking.py` 3 +
-预测记录回读 `test_prediction_log.py` 4→11 即 +7）；B 档扩展新增 23 个函数
-（`test_deep_eval.py` 10 + `test_explain_audit.py` 7 + `test_e2e_synthetic.py` +1 +
-`architecture/test_guardrails.py` 5），X12 新增 `test_monitor_training_baseline.py` 8 条，
-M5–M9 新增训练/SHAP/模型包/合成 e2e 8 条。
+实测基线（2026-12-02 收尾批次，`feat/final-completion` 基于 main `86b7882`；本地 `backend/.venv` 实跑）：
+ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **368 passed + 2 skipped**
+（`370 collected`）/ coverage **87%**（2281 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+2 条 skip 为未装 mlflow 的追踪用例（按 `requirements-dev` 装齐后为 370 passed）。
+记录集数：全仓 `backend/tests` 下 `def test_` **319** 个函数，参数化展开后 370 条；
+其中 acceptance **67** 个函数展开为 **92** 条。本轮 M3/M4 收尾新增 21 个函数
+（`test_train_config.py` 12 + `test_feature_catalog.py` 9）；此前已有 B 档扩展 23 个函数、
+X12 训练基线 8 条、M5–M9 训练/SHAP/模型包/合成 e2e 8 条等。
 历史换算口径：2026-12-01 为 267 条 / 1691 stmts，2026-12-02 上午 main `157dc1b` 为 286 条 / 1712 stmts，
 均已被本轮覆盖；引数前以本节实测为准。
 

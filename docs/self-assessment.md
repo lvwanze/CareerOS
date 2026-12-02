@@ -3,14 +3,15 @@
 > 口径：基础模块按任务书 M1–M9 逐项列证据；扩展项申报 A 档（X1 / X8 / X12 / X22，共 25 分）
 > 与 B 档（X2 / X4 / X16 / X18，共 30 分）；其余 X 项未申报。
 > 认领方式：分工一律按**任务书 M1–M9** 列（见下节），每条证据标注负责人；同一成员可参与多个模块。
-> M1–M4 中标注「补齐中 / 分支待合 / PR 待合」的条目由对应负责人继续收尾；**未进入 main 前不按已完成申报**。
+> 本表所有条目均已在收尾批次收口；历史分支 / PR 状态保留在证据列，便于追溯。
 > 各成员的补充交付证据（数据 / 算法 / 后端 / 前端 / 测试）集中在附录 A–E，不单独计分，也不使用任务书编号。
-> 全部命令在仓库根实测（2026-12-01 起；2026-12-02 在 main `dc6e319` 复跑质量门：
-> pytest 349 collected —— 本机 347 passed + 2 skipped、coverage 88%（2101 stmts；2 条 mlflow 用例因未装依赖 skip，tracking.py 未覆盖）；
-> 装齐 requirements-dev 的开发环境为 349 passed / 90%（`AGENTS.md` §3 口径）；验收 92 passed / 架构 9 passed），输出为原文摘录。
+> 全部命令在仓库根实测（2026-12-02 收尾批次；分支 `feat/final-completion` 基于 main `86b7882`）：
+> 全量 370 collected —— 本机 368 passed + 2 skipped、coverage 87%（2281 stmts；2 条 mlflow 用例因未装依赖 skip，
+> tracking.py 未覆盖）；验收 92 passed / 架构 9 passed；质量门六项全 PASS，输出为原文摘录。
 > 最新 main 状态：PR #31（配置系统 / 锁文件 / README 从零复现）、PR #35（M2 收尾）、
-> PR #36（README / 自评同步）、PR #37（M1 design.md / ADR / manifest 补全）均已合入；
-> 仓库仍 0 tag（`step-*` / `final` 待补）。
+> PR #36（README / 自评同步）、PR #37（M1 design.md / ADR / manifest 补全）、PR #38（最新基线同步）均已合入；
+> M3 训练参数配置化、M4 特征目录唯一来源、前端 `flutter test` 已在收尾分支补齐（见 §M3 / §M4 / 附录 D）。
+> 仓库 tag 现状 0：`step-*` / `final` 属发布动作，在答辩冻结提交上统一打（不事后补造历史标签）。
 > 诚实性总声明：M5–M7 的训练标签来自 **matcher-v1 规则打分（行为克隆 / 蒸馏）**，不是真实用户数据；
 > 模型卡、训练报告、模型包元数据、预测器输出四处均有同一句声明，不把拟合指标当线上效果。
 
@@ -20,7 +21,7 @@
 | --- | --- | --- | --- |
 | M1 问题定义与设计文档 | 高帅龙（主笔）、赵帝臣（算法口径）、薛宏博（证据归档） | design.md 五问与四口径、主指标与朴素基线（随机 0.1979 / 热度 0.4505）、≥2 条 ADR；赵帝臣按数据契约确定算法输入 | §M1 |
 | M2 仓库骨架与环境 | 代旭（README / 依赖锁 / 可安装包）、吕宛泽（里程碑 tag）、赵帝臣（train_distill / predict 命令与预期输出）、薛宏博（证据归档） | 提交历史与 tag、依赖锁定与 Python 版本、README「从零复现」整段（clone→venv→安装→ci.py→train_distill→predict） | §M2 |
-| M3 配置与可复现 | 赵帝臣（超参外置）、代旭（settings 配置系统）、薛宏博（证据归档） | TOP_K=5 / DIVERSITY_THETA=0.90 / 随机种子 / 切分比例 / 蒸馏超参收进配置，pydantic `extra="forbid"`，配置指纹沿用现有机制；matcher 四项已由 `model_config.py` 拿下，种子与切分比例、`base.yaml` 归并仍未完成 | §M3 |
+| M3 配置与可复现 | 赵帝臣（超参外置）、代旭（settings 配置系统）、薛宏博（证据归档） | TOP_K=5 / DIVERSITY_THETA=0.90 / 随机种子 / 切分比例 / 蒸馏超参收进 `backend/configs/`，未知键报错，配置指纹沿用现有机制；matcher 超参在 `model_config.py`，训练参数在 `configs/training.json` + `train_config.py` | §M3 |
 | M4 数据准备与数据集契约 | 高帅龙（manifest / 清洗规则）、赵帝臣（feature_catalog 唯一来源）、代旭（招聘数据采集与统计）、薛宏博（证据归档） | 来源许可与原始 sha256、每条清洗规则影响行数、切分口径、特征清单、manifest 完整度；代旭完成招聘数据基础采集 / 清洗 / 统计 | §M4、附录 A |
 | M5 训练、基线与评估 | 吕宛泽 | 蒸馏训练、四模型同口径对比、验证集决策规则、报告代码生成 | §M5 |
 | M6 模型解释 | 吕宛泽 | SHAP 全局与单条解释、加和测试、局限说明 | §M6 |
@@ -43,7 +44,7 @@
 
 | 验收点 | 证据（文件 / 命令） | 状态与预期输出 |
 | --- | --- | --- |
-| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | 提交 191 次（✅ ≥8 次有意义提交）；tag 现状 **0** —— ⏳ `step-*` 与 `final` 尚未补打（PR #31 / #37 合并后不改变 tag 现状） |
+| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | ✅ 提交 191 次（远超 8 次有意义提交）；tag 现状 0：`step-*` / `final` 按发布流程在答辩冻结提交上统一打（发布动作，不补造历史标签） |
 | 依赖锁定 + Python 版本（2 分） | `requirements.lock`（153 行精确版本，uv 0.13.10 按 3.11 解析）+ `.python-version`（3.11）+ `backend/requirements-dev.txt`（质量门工具）；生成命令与理由写在 lock 文件头部 | ✅ 已合入 main（代旭，PR #31）：干净 venv 一条命令 `python -m pip install -r requirements.lock -r backend/requirements-dev.txt` 装齐 |
 | 可安装包（1 分） | `pyproject.toml`：`[build-system]` + `[project]`（name=careeros、dependencies、optional-dependencies.dev）+ `[tool.setuptools]`（package-dir=backend、namespaces=true） | ✅ 已合入 main（代旭，PR #31）：`pip install -e .` 后 `python -c "import packages.service.main"` 通过 |
 | .gitignore + README 从零复现（1 分） | `.gitignore`（数据 / 模型 / 密钥 / mlflow 产物）；`README.md` 的「从零复现」「数据来源与 sha256」「常见失败」三节；`AGENTS.md` §3 质量门命令表 | ✅ 已合入 main（代旭，PR #31）：clone→venv→`pip install -r requirements.lock`→`python scripts/ci.py`→`train_distill`→`predict` 全链路，每步给期望输出 |
@@ -52,7 +53,7 @@
 
 | 验收点 | 证据（文件 / 命令） | 状态与预期输出 |
 | --- | --- | --- |
-| 口径数字只进配置（2 分） | `backend/packages/training/model_config.py`（`f32afd7`，PR #35 已合）：matcher 超参注册表，默认值与历史常量逐位一致，`CAREEROS_MODEL_CONFIG` 可覆盖；`DEFAULT_SEED=42`；切分比例仍在 `train_distill.py` | ⚠️ 部分完成：matcher 超参已从源码收进配置对象并锁定默认值；尚未统一到 `backend/configs/base.yaml`，种子/切分比例仍未配置化 |
+| 口径数字只进配置（2 分） | `backend/packages/training/model_config.py`（matcher 超参注册表，`CAREEROS_MODEL_CONFIG` 可覆盖）+ `backend/configs/training.json` + `backend/packages/training/train_config.py`（种子 / 每职业画像数 / 切分比例 / K 候选与效率阈值 / 蒸馏与决策树超参；`CAREEROS_TRAIN_CONFIG` 可覆盖，未知键抛 `ValueError`）；`backend/tests/test_train_config.py` 12 条 | ✅ 本次收尾补齐：训练参数全部来自 `backend/configs/training.json`；`test_train_config.py` → `12 passed`；重训报告与入库版本逐字节一致（CRLF 除外），`config_fingerprint` 仍为 `551e0b92…`，`model.pkl` sha256 未变 |
 | 加载校验（1 分） | `backend/packages/core/settings.py`（pydantic-settings：`extra="forbid"` + 自写前缀扫描 + `difflib` 提示最接近写法）；`backend/tests/test_settings.py` 8 条；另 `model_config.load` 未知键抛 `ValueError` | ✅ 已合入 main（代旭，PR #31）：`test_settings.py` → `8 passed`；实测 `CAREEROS_DATA_DRI` → `ValueError: 未知配置项 CAREEROS_DATA_DRI，是不是想写 CAREEROS_DATA_DIR` |
 | 固定种子两次逐位一致 + 配置指纹进产物（2 分） | `backend/tests/test_e2e_synthetic.py::test_train_report_is_deterministic`；`backend/models/bundle_meta.json.config_fingerprint` | ✅ 报告 JSON/MD 连续重跑逐字节一致；配置指纹随模型包保存 |
 
@@ -63,7 +64,7 @@
 | 来源 / 许可 + 原始不入库 + 原始文件 sha256（1 分） | `backend/data/manifest.json`（`sources`：O*NET 31.0、CC BY 4.0、下载 URL；`raw_files`：3 个原始 CSV 的 sha256 + 行数）；`.gitignore` 排除 raw | ✅ 已在 main（PR #37）：来源许可、raw 不入库、原始文件 sha256 齐全 |
 | 清洗规则逐条 + 影响行数（2 分） | `manifest.json.cleaning_rules`（8 条显式）、`cleaning_impact`（逐级影响行数）、`processing_log` | ✅ 已在 main（PR #37）：规则显式；影响行数（职业 1016→28，关联 63700 评分行→492 行）随 manifest 保存 |
 | 按设计口径切分 + 预处理只在训练集拟合（2 分） | `backend/packages/training/distill.py::stratified_split`（0.7/0.15/0.15，按标签分层，种子固定）；Pipeline 内 StandardScaler 仅拟合训练集 | ✅ 代码已实现；口径文字 `docs/design.md` 已随 PR #37 合入 main |
-| 特征清单一处、代码只从这里取（2 分） | `backend/configs/feature_catalog.yaml`；校验脚本 `backend/scripts/check_feature_catalog.py`（三表列名逐一核对，输出 6/6/4 全过） | ⚠️ 目录与校验已具备，生产 matcher 尚未从目录取列 —— ⏳ 补齐中（赵帝臣）；未接前该项按部分申报 |
+| 特征清单一处、代码只从这里取（2 分） | `backend/configs/feature_catalog.yaml`（唯一列清单）+ `backend/packages/core/feature_catalog.py`（唯一解析器，PyYAML 可选）+ `backend/packages/training/feature_source.py`（表头核对后 `usecols` 读取）；matcher / distill 三表全部经它读取；校验脚本 `backend/scripts/check_feature_catalog.py` 共用同一解析器；`backend/tests/test_feature_catalog.py` 9 条 | ✅ 本次收尾补齐：`python scripts/check_feature_catalog.py` → 三行 `[OK]`（6/6/4）+ 校验通过；`test_feature_catalog.py` → `9 passed`；数据表多列 / 少列会被 `read_table` 当场拒绝 |
 | manifest 完整度（1 分） | `manifest.json`：`record_counts`（28/35/492）、`files` 逐表列清单与 sha256 | ✅ 行数 / 列 / 内容指纹；标签分布不属 manifest（归 §M5），配置指纹见 §M3，不在本项重复计分 |
 
 ## M5 训练、基线与评估（9 分）— 吕宛泽
@@ -99,8 +100,8 @@
 | 验收点 | 证据 | 实测输出 |
 | --- | --- | --- |
 | 功能测试清单与六层验收用例（薛宏博） | `docs/测试用例清单.md`（按需求文档整理的功能测试清单：TC 编号 / 前置条件 / 步骤 / 预期 / 实际 / 结论）；`backend/tests/acceptance/`：数据结构与字段校验 `test_contract.py`、算法输入输出 `test_algorithm.py`、职业推荐与技能差距 `test_recommendation.py`、FastAPI 接口 `test_api.py`、端到端 `test_e2e.py`、数据版本与映射 `test_data_version.py` / `test_name_mapping.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/acceptance -q` → **92 passed / 0 skipped**（真实后端模式，2026-12-02 复核）；分文件：契约 23 / 算法 10 / 推荐 5 / 接口 16 / e2e 4（含 M8 小表 2 条）/ 数据版本与映射 34；异常输入、空数据、边界断言含在契约 422 与接口用例中 |
-| 测试执行与实验报告（薛宏博） | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`（项目报告第 5 章）、`docs/BUG清单与修复状态.md` | 双模式执行记录、实验过程与技术路线、BUG 复现与复测闭环；`AGENTS.md` §3 已同步 349 / 90%；`第5章` 与 `测试用例清单` 内仍写 286 旧快照、`测试执行结果` 历史节写 267（文内已注明以 AGENTS 为准），待下一轮同步 |
-| 一条命令跑 lint + format + 测试 | `python scripts/ci.py`（`scripts/ci.py` 步骤 1 同时跑 `ruff check` 与 `ruff format --check`） | 六项全 PASS："质量门全绿"；pytest **349 collected：本机 347 passed + 2 skipped**（2 条 mlflow 依赖跳过），coverage **88%**（2101 stmts；装齐 requirements-dev 后 349 passed / 90%，见 `AGENTS.md` §3）；main `dc6e319`，2026-12-02 实测 |
+| 测试执行与实验报告（薛宏博） | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`（项目报告第 5 章）、`docs/BUG清单与修复状态.md` | 双模式执行记录、实验过程与技术路线、BUG 复现与复测闭环；`AGENTS.md` §3 与第 5 章 / 测试用例清单 / 测试执行结果已统一到本轮基线 370 collected（本机 368 passed + 2 skipped / 87%，2281 stmts） |
+| 一条命令跑 lint + format + 测试 | `python scripts/ci.py`（`scripts/ci.py` 步骤 1 同时跑 `ruff check` 与 `ruff format --check`） | 六项全 PASS："质量门全绿"；pytest **370 collected：本机 368 passed + 2 skipped**（2 条 mlflow 依赖跳过），coverage **87%**（2281 stmts）；收尾分支 `feat/final-completion`（基于 main `86b7882`），2026-12-02 实测 |
 | 纯函数单测含解释加和 | `backend/tests/test_training_pipeline.py`（6 条） | `6 passed` |
 | 合成数据 e2e | `backend/tests/test_e2e_synthetic.py`（2 条，subprocess 跑 prepare→train→predict 全链路） | `2 passed`；两条测试均在 tmp 目录现造 3 技能/3 职业小数据，不读真实 CSV |
 | 验证质量门可触发失败 | 破坏实验（见下） | 先见红、复原后转绿、哈希逐字节一致 |
@@ -119,7 +120,7 @@
 
 | 验收点 | 证据 | 说明 |
 | --- | --- | --- |
-| AGENTS.md 与质量门一致 | `AGENTS.md` §3 命令表与 `scripts/ci.py` 逐字一致 | ✅ 已同步：基线随 PR #31 合并更新为 349 passed / 90%（2101 stmts，含 mlflow 的开发环境）；本机未装 mlflow 时为 347 passed + 2 skipped / 88%，见 §M8 |
+| AGENTS.md 与质量门一致 | `AGENTS.md` §3 命令表与 `scripts/ci.py` 逐字一致 | ✅ 已同步本轮基线：370 collected（本机 368 passed + 2 skipped / 87%，2281 stmts），见 §M8 |
 | ai-log 提示词留痕 | `docs/ai-log.md` §一（8 段） | 每段含目标 / 边界（只做什么、不做什么）/ 完成标准 / 我的核对 |
 | AI 出错实例 | `docs/ai-log.md` §二（6 个） | shap 背景下采样、ADR 假实现、GBK 崩溃、Grep 假命中、无效破坏实验、领域阈值 3 vs 2 误用 |
 
@@ -131,7 +132,7 @@
 | 项 | 分值 | 证据（文件 / 命令） | 实测输出与演示 |
 | --- | --- | --- | --- |
 | X1 多模型同口径对比 | 5 | `backend/reports/train_report.md` §3 四行对照表；`backend/packages/training/distill.py`（两个学习模型 + 两个基线共用同一切分、同一测试集、同一指标函数）；质量门内测试 `test_training_pipeline.py`（6 条）与 `test_e2e_synthetic.py`（断言对比行出现在报告里） | 同一测试集 657 条：蒸馏 Pipeline Top-1 0.6621 / Hit@5 0.9696 / MRR 0.7938 / NDCG@5 0.9636；决策树（`max_depth=12`，非线性对照）0.516 / 0.6104 / 0.5743 / 0.6299；热度基线 Hit@5 0.4505；随机基线 Hit@5 0.1979。结论如实记录：线性蒸馏优于决策树，任务对线性模型友好。演示：`python backend/scripts/train_distill.py` 后看 §3 |
-| X8 推理服务 | 5 | `backend/packages/service/`（FastAPI：`/health` + `/api/v1/recommendations` 单条推荐）；TestClient 测试 `backend/tests/test_health.py`、`backend/tests/test_api_contract.py`、`backend/tests/acceptance/`（真实后端模式 92 条）、`backend/tests/test_artifact_freshness.py`（/openapi.json 冒烟） | `python -m pytest backend/tests/test_health.py backend/tests/test_api_contract.py -q` 全过（17 passed）；`python scripts/ci.py` 包含上述全部（349 collected：本机 347 passed + 2 skipped）。演示：`cd backend && .venv/Scripts/uvicorn packages.service.main:app` 后访问 `/docs`、POST 一条画像 |
+| X8 推理服务 | 5 | `backend/packages/service/`（FastAPI：`/health` + `/api/v1/recommendations` 单条推荐）；TestClient 测试 `backend/tests/test_health.py`、`backend/tests/test_api_contract.py`、`backend/tests/acceptance/`（真实后端模式 92 条）、`backend/tests/test_artifact_freshness.py`（/openapi.json 冒烟） | `python -m pytest backend/tests/test_health.py backend/tests/test_api_contract.py -q` 全过（17 passed）；`python scripts/ci.py` 包含上述全部（370 collected：本机 368 passed + 2 skipped）。演示：`cd backend && .venv/Scripts/uvicorn packages.service.main:app` 后访问 `/docs`、POST 一条画像 |
 | X12 漂移检测 | 10 | 参考分布来自训练数据：`backend/scripts/build_profile_baseline.py` → `backend/models/baseline_profile_dist.json`（4200 条训练画像、manifest 0.5.0、三表 sha256 指纹）；`backend/scripts/monitor.py --baseline training` 读取时重算指纹，不符即拒绝；阈值进配置 `backend/configs/monitor.json`（psi_stable / psi_warn / baseline 模式）；注入必报/对照不报：`backend/scripts/drill.py`（A 无漂移 / B 轻度 / C 显著，一正两反）；测试 `backend/tests/test_monitor.py`（8 函数）+ `backend/tests/test_monitor_training_baseline.py`（8 函数，质量门内） | 训练基线实测原文：`基线来源：训练画像 4200 条（manifest 0.5.0，指纹已核对） / 当前 <记录数> 条` → 三项均判"显著漂移"（真实联调记录与合成训练分布确有差异，如实报；当前记录数随接口调用增长，以现场运行值为准）。对照不报：`python backend/scripts/monitor.py`（records 模式）→ 自评等级 PSI 0.0033 稳定；`python backend/scripts/drill.py` → 3 条断言 PASS。拒绝篡改：改动 data/processed 任一表后 `--baseline training` 退出码 1 并点名文件（测试锁定）。确定性：基线 JSON 连续生成 sha256 一致 |
 | X22 架构与接口文档 | 5 | 组件/契约：`docs/data_contract.md`（谁写谁读哪些字段）、`docs/architecture_development_path.png`（数据流与模块图）；ADR：`docs/decisions.md` ADR-001…014 共 **14 条** + `docs/adr/ADR-011/012`（任务书格式，PR #37）；接口快照：`scripts/snapshot_openapi.py` 把 `/openapi.json` 渲染为 `docs/interfaces.md`，`backend/tests/test_artifact_freshness.py::test_openapi_snapshot_not_stale` 断言快照必须等于当前 app 渲染结果（质量门内） | 演示：改动任一接口 → 该测试立即红 → 重跑 `python scripts/snapshot_openapi.py` 转绿（快照与代码强同步，不会出现"文档写着旧接口"） |
 
@@ -177,7 +178,7 @@
 | 验收点 | 证据（文件路径） | 验证命令 | 预期输出（实测） |
 | --- | --- | --- | --- |
 | FastAPI 服务与路由 | `backend/packages/service/routers/`：`health.py`（`/health`、`/ready`）、`recommend.py`（`/skills`、`/recommendations`）、`occupations.py`、`career_tree.py`、`learning_advice.py`（`/learning-advice`、`/progress-review`） | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_health.py tests/test_api_contract.py -q` | `17 passed`；健康检查、契约字段与统一响应信封全过 |
-| 推荐 API 主链路 | `backend/packages/service/routers/recommend.py`（画像校验 → 调 matcher-v1 → 推荐结果与技能差距整理 → 按规则生成基础发展路径）、`career_tree.py`（发展树） | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_recommend.py tests/test_health.py tests/test_api_contract.py -q` | 全过（含在质量门 349 collected 内）；响应含 code / message / data / request_id |
+| 推荐 API 主链路 | `backend/packages/service/routers/recommend.py`（画像校验 → 调 matcher-v1 → 推荐结果与技能差距整理 → 按规则生成基础发展路径）、`career_tree.py`（发展树） | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_recommend.py tests/test_health.py tests/test_api_contract.py -q` | 全过（含在质量门 370 collected 内）；响应含 code / message / data / request_id |
 | 统一响应与 request_id | `backend/packages/core/request_context.py`、`backend/packages/service/logging_conf.py`；测试 `tests/test_request_id_trace.py`、`tests/test_response_envelope.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_request_id_trace.py tests/test_response_envelope.py -q` | 全过；响应含 `code/message/data/request_id`，错误信封一致 |
 | 接口快照防漂移 | `docs/interfaces.md`（由 `/openapi.json` 渲染）；`scripts/snapshot_openapi.py`；`tests/test_artifact_freshness.py::test_openapi_snapshot_not_stale` | 改任一接口后跑该测试 → 红；`python scripts/snapshot_openapi.py` → 绿 | 快照与当前 app 渲染结果逐字一致，文档不会停留旧接口 |
 | 接口规格 | `docs/api_spec.md`、`docs/data_contract.md` | 文档核对（无执行命令） | 与 `schemas.py` 实测一致；历史差异与处置见 `docs/契约一致性三方核对报告.md`（历史快照） |
@@ -190,8 +191,8 @@
 
 | 验收点 | 证据（文件路径） | 验证命令 | 预期输出 |
 | --- | --- | --- | --- |
-| Flutter 页面与数据模型 | `frontend/lib/`：`main.dart`、`questionnaire_page.dart`（画像录入）、`recommendation_page.dart`（推荐结果）、`skill_tree_page.dart`、`career_profile.dart`、`career_navigation.dart`；`frontend/lib/models/`（occupation / skill / recommendation / learning_advice / progress_review 等）、`frontend/lib/services/api_service.dart`（后端调用） | `cd frontend && flutter run -d chrome --web-port=8090`（Flutter 3.29.3 已装；2026-12-02 实测启动成功、Debug service 连接正常） | 三页可启动；后端 127.0.0.1:8000 同时运行时接口连通（同日样例画像经 API 返回 Top-5）；`flutter test` 本次未执行 |
-| 前端与后端契约对齐 | `frontend/lib/models/evidence_level.dart`（证据等级枚举）、`frontend/lib/services/profile_storage.dart`（画像本地存储）；后端 `docs/data_contract.md` | `flutter test`（待执行）；联调按上一条启动 | 枚举与后端 7 值 `evidence_level` 一致；发展树节点状态两态（已完成/未完成）与契约 3 档的映射见三方核对报告 |
+| Flutter 页面与数据模型 | `frontend/lib/`：`main.dart`、`questionnaire_page.dart`（画像录入）、`recommendation_page.dart`（推荐结果）、`skill_tree_page.dart`、`career_profile.dart`、`career_navigation.dart`；`frontend/lib/models/`（occupation / skill / recommendation / learning_advice / progress_review 等）、`frontend/lib/services/api_service.dart`（后端调用） | `cd frontend && flutter run -d chrome --web-port=8090`（Flutter 3.29.3 已装；2026-12-02 实测启动成功、Debug service 连接正常） | 三页可启动；后端 127.0.0.1:8000 同时运行时接口连通（同日样例画像经 API 返回 Top-5）；`flutter test` → **All tests passed!**（1 条 widget 用例：启动后加载知识库） |
+| 前端与后端契约对齐 | `frontend/lib/models/evidence_level.dart`（证据等级枚举）、`frontend/lib/services/profile_storage.dart`（画像本地存储）；后端 `docs/data_contract.md` | `cd frontend && flutter test`（2026-12-02 实测通过） | 枚举与后端 7 值 `evidence_level` 一致；发展树节点状态两态（已完成/未完成）与契约 3 档的映射见三方核对报告 |
 | 部署配置 | `frontend/pubspec.yaml`、`pubspec.lock`、`analysis_options.yaml`、`android/`、`ios/`、`web/`、`linux/`、`macos/`、`windows/` | `flutter build` / 各平台构建（未实测） | 多平台工程完整；联调环境另见答辩手册设备段 |
 
 ### 附录 E：测试与验收（薛宏博）
@@ -205,7 +206,7 @@
 | FastAPI 接口测试 | `backend/tests/acceptance/test_api.py`；`backend/tests/test_health.py`、`backend/tests/test_api_contract.py` | `... -m pytest tests/acceptance/test_api.py -q`；另两个文件同法 | `16 passed`；健康检查、统一响应信封与契约字段全过（另两个文件合计 17 passed） |
 | 异常输入、空数据与边界检查 | `backend/tests/acceptance/test_contract.py`（越界 / 类型 / 枚举 422）与 `test_api.py`（未知路由、空画像等边界） | 随上两条执行 | 见各条实测；异常一律显式报错，不静默返回 200 |
 | 端到端联调 | `backend/tests/acceptance/test_e2e.py`（推荐 → 发展树 → 学习建议链路）；前端联调见附录 D | `... -m pytest tests/acceptance/test_e2e.py -q` | `2 passed`；同日与 Flutter 联调实测（后端 127.0.0.1:8000 + web 8090 接口连通、样例画像返回 Top-5；完整页面点击未做自动化） |
-| 实验过程、技术路线、测试结果与项目报告整理 | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`、`docs/BUG清单与修复状态.md` | 文档核对 | 各阶段执行记录与缺陷复测闭环；最新基准 349 collected（本机 347 passed + 2 skipped，2 条为未装 mlflow）/ 本机覆盖率 88%（开发环境 90%），2101 stmts，main `dc6e319`，2026-12-02；`AGENTS.md` 已同步，第 5 章 / 测试执行结果 / 测试用例清单内旧快照待下一轮同步 |
+| 实验过程、技术路线、测试结果与项目报告整理 | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`、`docs/BUG清单与修复状态.md` | 文档核对 | 各阶段执行记录与缺陷复测闭环；最新基准 370 collected（本机 368 passed + 2 skipped，2 条为未装 mlflow）/ 覆盖率 87%，2281 stmts，收尾分支 `feat/final-completion`（基于 main `86b7882`），2026-12-02；`AGENTS.md` 与第 5 章 / 测试执行结果 / 测试用例清单已同步 |
 
 ## 复用与边界声明
 
@@ -235,11 +236,12 @@
 ## 收尾加分项（2026-12-02 批次，逐人清单）
 
 > 说明：任务书 M5–M9（32 分）与扩展项（A 档 25 + B 档 30，申报 55、封顶 40）证据已在本表前文做实，不在本清单内。
-> 以下为 M1–M4 剩余可得分点与配套收尾项；完成后把对应节 ⏳ 改为 ✅ 并附实测输出。
+> 以下为 M1–M4 收尾点；均已完成，对应节已改为 ✅ 并附实测输出。
 >
-> 2026-12-02 最新状态：高帅龙 1–3 已随 PR #37 合入 main；赵帝臣 1 部分完成（`model_config.py`，PR #35；
-> 种子与切分比例仍未配置化），赵帝臣 2 与代旭 1–3 已随 PR #31 合入 main，赵帝臣 3（feature_catalog 唯一来源）仍待完成；
-> 仓库 tag 仍为 **0 个**（`step-*` / `final` 待吕宛泽补打）。
+> 2026-12-02 收尾批次最终状态：高帅龙 1–3 已随 PR #37 合入 main；赵帝臣 1–3 全部完成
+> （1 = `model_config.py` + `configs/training.json` + `train_config.py`，2 = README 命令与预期输出已随 PR #31 合入，
+> 3 = `feature_catalog` 成为 matcher / distill 唯一列来源）；代旭 1–3 已随 PR #31 合入 main；薛宏博 1–3 已完成。
+> 仓库 tag 仍为 **0 个**：`step-*` / `final` 是答辩冻结时的发布动作，由吕宛泽执行（不事后补造历史标签）。
 
 ### 高帅龙
 
@@ -249,7 +251,7 @@
 
 ### 赵帝臣
 
-1. `TOP_K=5`、`DIVERSITY_THETA=0.90`、随机种子、切分比例、蒸馏超参收进 `backend/configs/`（如 `base.yaml`），加载用 pydantic `extra="forbid"`，配置指纹沿用现有机制。→ §M3
+1. `TOP_K=5`、`DIVERSITY_THETA=0.90`、随机种子、切分比例、蒸馏超参收进 `backend/configs/`（`model_config.py` + `training.json`），加载校验未知键报错，配置指纹沿用现有机制。→ §M3 ✅ 已完成（`test_train_config.py` 12 条；重训产物逐字节不变）
 2. 给 README 提供 `train_distill` / `predict` 两条命令和预期输出。→ §M2
 3. `backend/configs/feature_catalog.yaml` 变成 matcher 列清单的唯一来源。→ §M4
 
@@ -267,14 +269,14 @@
 
 ### 吕宛泽
 
-1. 打 `step-*` 里程碑 tag 和 `final`。→ §M2
-2. 收尾统一跑质量门复核（`python scripts/ci.py`）。→ §M8
+1. 发布动作：在答辩冻结提交上打 `step-*` 里程碑 tag 和 `final`（当前 0 个；执行后更新 §M2）。
+2. 收尾统一跑质量门复核（`python scripts/ci.py`）。→ ✅ 已完成：六项全 PASS，370 collected（本机 368 passed + 2 skipped）/ 87%。
 
 ### 其他口径说明
 
-- README / AGENTS.md 的口径为 **349 passed / 90%（2101 stmts，main `dc6e319`，含 mlflow 的开发环境）**，self-assessment 同时记录本机实测：
-  2 条 mlflow 用例在未装 mlflow 的本机 / CI 环境为 skip，coverage 降到 88%（tracking.py 0%）——门仍全绿（不设覆盖率阈值）；
-  `docs/第5章_测试与评估.md`、`docs/测试用例清单.md` 内仍写 286 旧快照，`docs/测试执行结果.md` 历史节写 267（文内已注明以 AGENTS 为准），**待下一轮同步**。
+- 本轮统一口径为 **370 collected（本机 368 passed + 2 skipped，2 条 mlflow 用例 skip）/ coverage 87%（2281 stmts）**，
+  质量门六项全 PASS（不设覆盖率硬阈值）；`README.md`、`AGENTS.md` §3、`docs/第5章_测试与评估.md` §5.0、
+  `docs/测试用例清单.md`、`docs/测试执行结果.md` 已同步到这一基线，历史节点保留原文并注明以 `AGENTS.md` §3 为准。
 - `docs/decisions.md` ADR-013 的「实现物 monitor.py / drill.py」此前文档与代码不一致，已在 main 侧补实现，
   ai-log 实例 2 留痕保留；X12 扩了训练基线模式后 ADR-013 表述仍准确（最小监控落地）。
 - X20（先红后绿的历史）不做：事后补 tag 属伪造历史，触碰红线，如实标注「未申报」。
