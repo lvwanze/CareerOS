@@ -24,7 +24,7 @@ backend/
 │                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估、
 │                       attribute.py——可加性归因 CLI）
 └── tests/
-    ├── acceptance/     六层验收测试（M5 交付；65 个 test_ 函数 / 参数化展开 90 条）
+    ├── acceptance/     六层验收测试（M5 交付；67 个 test_ 函数 / 参数化展开 92 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
     ├── architecture/   架构测试 9 条（4 条分层/路径约束 + 5 条规则守门 test_guardrails.py，X16）+ baseline.py 放行清单
     └── test_*.py       后端原有单元与 smoke 测试
@@ -86,15 +86,15 @@ M5–M9 新增训练/SHAP/模型包/合成 e2e 8 条。
 
 ## 4. 验收测试的两种模式（重要口径）
 
-`backend/tests/acceptance/` 是 M5 的 90 条验收测试：
+`backend/tests/acceptance/` 是 M5 的 92 条验收测试：
 
 - **真实后端模式**（仓库内自带 `packages/service`，或设 `CAREEROS_ROOT`）：
-  接口与端到端用例正常执行 → **90 passed / 0 skipped**。
-- **自检模式**（无后端，独立数据包）：依赖 `client` 的接口/端到端用例**一律 skip** → **59 passed / 31 skipped**（TC-EX-10 加入后由 30 增至 31）。
+  接口与端到端用例正常执行 → **92 passed / 0 skipped**。
+- **自检模式**（无后端，独立数据包）：依赖 `client` 的接口/端到端用例**一律 skip** → **59 passed / 33 skipped**（TC-EX-10 加入后由 30 增至 31，M8 小表 e2e 2 条加入后增至 33）。
   这是组长清单 P0-2「关闭假绿灯」的要求：不再退回 `reference/stub_app.py` 对自身断言产出通过状态。
   stub 只作参考实现保留，不作为验收通过依据；数据版本/映射/契约/算法/推荐层仍对 M1 真实数据执行。
 
-**报告口径**：接口与端到端的验收结论一律以真实后端 90 passed 为准；自检模式的接口 skip 不算通过。
+**报告口径**：接口与端到端的验收结论一律以真实后端 92 passed 为准；自检模式的接口 skip 不算通过。
 
 ## 5. 提交前检查
 
