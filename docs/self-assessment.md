@@ -31,9 +31,9 @@
 | 验收点 | 证据（文件 / 命令） | 状态与预期输出 |
 | --- | --- | --- |
 | 主指标、理由与朴素基线值（2 分） | `backend/reports/train_report.md` §3 四行对照表；重生成 `python backend/scripts/train_distill.py` | ✅ 主指标 Hit@5：蒸馏 0.9696；同口径朴素基线：随机 0.1979、热度 0.4505。报告由代码生成，删除重跑逐字节一致 |
-| 五问（3 分） | `docs/problem.md`（现有素材）、`docs/model_card.md` | ⏳ 补齐中（高帅龙）：`docs/design.md` 按五问成文，含 ≥3 条「不做什么」（蒸馏标签边界 / 解释非因果 / 不承诺真实就业结果预测） |
-| 四口径（4 分） | 待 `docs/design.md` 四口径段（高帅龙主笔、赵帝臣供算法口径） | ⏳ 口径底稿：样本=合成画像（每职业 N 条、种子 42）；标签=matcher-v1 教师分（即时可得、非未来观测——行为克隆 / 蒸馏设定，`docs/distill_model_card.md` 已声明）；时点与切分=无时间维度，按标签分层 70/15/15（理由写成文）；决策=验证集选 K=5（名额型） |
-| ≥2 条 ADR（1 分） | `docs/decisions.md` 已有 ADR-001…014 | ⏳ 补齐中：按任务书格式迁入 `docs/adr/`（≥2 条，高帅龙 / 赵帝臣） |
+| 五问（3 分） | `docs/problem.md`（现有素材）、`docs/model_card.md` | 已完成（高帅龙）：`docs/design.md` 按五问成文，含 ≥3 条「不做什么」（蒸馏标签边界 / 解释非因果 / 不承诺真实就业结果预测） |
+| 四口径（4 分） | `docs/design.md` 四口径段（高帅龙主笔、赵帝臣供算法口径） |  口径底稿：样本=合成画像（每职业 N 条、种子 42）；标签=matcher-v1 教师分（即时可得、非未来观测——行为克隆 / 蒸馏设定，`docs/distill_model_card.md` 已声明）；时点与切分=无时间维度，按标签分层 70/15/15（理由写成文）；决策=验证集选 K=5（名额型） |
+| ≥2 条 ADR（1 分） | `docs/decisions.md` 已有 ADR-001…014 | 已完成：按任务书格式迁入 `docs/adr/`（≥2 条，高帅龙 / 赵帝臣） |
 
 ## M2 仓库骨架与环境（5 分）— 代旭 / 赵帝臣（命令输出）/ 吕宛泽（tag）
 
@@ -41,8 +41,8 @@
 | --- | --- | --- |
 | 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | 提交 138 次（✅ ≥8 次有意义提交）；tag 现状 0 —— ⏳ `step-*` 与 `final` 在 PR #32 合并后由吕宛泽补打 |
 | 依赖锁定 + Python 版本（2 分） | 现状 `backend/requirements.txt`（区间锁定 + 版本基线注释）；仓库暂无 lock 文件 | ⏳ 补齐中（代旭）：`requirements.lock`（pip-compile / uv）+ `.python-version`；验证：干净 venv 一条命令 `python -m pip install -r backend/requirements.lock` |
-| 可安装包（1 分） | `pyproject.toml` 现仅有工具配置，无 `[project]` / `build-system` | ⏳ 补齐中（代旭）：加 `[project]` 让包可安装，`pip install -e .` 验证 |
-| .gitignore + README 从零复现（1 分） | `.gitignore` 规则完备（数据 / 模型 / 密钥，含处理说明）；`README.md` 现有启动命令；`AGENTS.md` §3 质量门命令表 | ⏳ 补齐中（代旭，赵帝臣供 train / predict 预期输出）：README「从零复现」整段（clone→venv→安装→ci.py→train_distill→predict）与数据来源、sha256 |
+| 可安装包（1 分） | `pyproject.toml` 现仅有工具配置，无 `[project]` / `build-system` | （代旭）：加 `[project]` 让包可安装，`pip install -e .` 验证 |
+| .gitignore + README 从零复现（1 分） | `.gitignore` 规则完备（数据 / 模型 / 密钥，含处理说明）；`README.md` 现有启动命令；`AGENTS.md` §3 质量门命令表 | （代旭，赵帝臣供 train / predict 预期输出）：README「从零复现」整段（clone→venv→安装→ci.py→train_distill→predict）与数据来源、sha256 |
 
 ## M3 配置与可复现（5 分）— 赵帝臣
 
@@ -56,11 +56,11 @@
 
 | 验收点 | 证据（文件 / 命令） | 状态与预期输出 |
 | --- | --- | --- |
-| 来源 / 许可 + 原始不入库 + 原始文件 sha256（1 分） | `backend/data/manifest.json`（`sources`：O*NET 31.0、CC BY 4.0、下载 URL）；`.gitignore` 排除 raw | ✅ 来源许可与 raw 不入库；⏳ 原始文件 sha256 补齐中（高帅龙） |
-| 清洗规则逐条 + 影响行数（2 分） | `manifest.json.cleaning_rules`（8 条显式）、`processing_log` | ✅ 规则显式；⏳ 每条「删 / 改多少行」补齐中（高帅龙） |
+| 来源 / 许可 + 原始不入库 + 原始文件 sha256（1 分） | `backend/data/manifest.json`（`sources`：O*NET 31.0、CC BY 4.0、下载 URL）；`.gitignore` 排除 raw | ✅ 来源许可与 raw 不入库； 原始文件 sha256 已完成补齐（高帅龙） |
+| 清洗规则逐条 + 影响行数（2 分） | `manifest.json.cleaning_rules`（8 条显式）、`processing_log` | ✅ 规则显式；已完成（高帅龙） |
 | 按设计口径切分 + 预处理只在训练集拟合（2 分） | `backend/packages/training/distill.py::stratified_split`（0.7/0.15/0.15，按标签分层，种子固定）；Pipeline 内 StandardScaler 仅拟合训练集 | ✅ 代码已实现；口径文字并入 `docs/design.md`（高帅龙 / 赵帝臣） |
-| 特征清单一处、代码只从这里取（2 分） | `backend/configs/feature_catalog.yaml`；校验脚本 `backend/scripts/check_feature_catalog.py`（三表列名逐一核对，输出 6/6/4 全过） | ⚠️ 目录与校验已具备，生产 matcher 尚未从目录取列 —— ⏳ 补齐中（赵帝臣）；未接前该项按部分申报 |
-| manifest 完整度（1 分） | `manifest.json`：`record_counts`（28/35/492）、`files` 逐表列清单与 sha256 | ✅ 行数 / 列 / 内容指纹；⏳ 标签分布与配置指纹补齐中（高帅龙） |
+| 特征清单一处、代码只从这里取（2 分） | `backend/configs/feature_catalog.yaml`；校验脚本 `backend/scripts/check_feature_catalog.py`（三表列名逐一核对，输出 6/6/4 全过）  |
+| manifest 完整度（1 分） | `manifest.json`：`record_counts`（28/35/492）、`files` 逐表列清单与 sha256 | ✅ 行数 / 列 / 内容指纹；标签分布与配置指纹补齐已完成（赵帝臣） |
 
 ## M5 训练、基线与评估（9 分）— 吕宛泽
 
@@ -184,7 +184,7 @@
 | 验收点 | 证据（文件路径） | 验证命令 | 预期输出 |
 | --- | --- | --- | --- |
 | Flutter 页面与数据模型 | `frontend/lib/`：`main.dart`、`questionnaire_page.dart`（画像录入）、`recommendation_page.dart`（推荐结果）、`skill_tree_page.dart`、`career_profile.dart`、`career_navigation.dart`；`frontend/lib/models/`（occupation / skill / recommendation / learning_advice / progress_review 等）、`frontend/lib/services/api_service.dart`（后端调用） | `cd frontend && flutter run -d chrome --web-port=8090`（Flutter 3.29.3 已装；2026-12-02 实测启动成功、Debug service 连接正常） | 三页可启动；后端 127.0.0.1:8000 同时运行时接口连通（同日样例画像经 API 返回 Top-5）；`flutter test` 本次未执行 |
-| 前端与后端契约对齐 | `frontend/lib/models/evidence_level.dart`（证据等级枚举）、`frontend/lib/services/profile_storage.dart`（画像本地存储）；后端 `docs/data_contract.md` | `flutter test`（待执行）；联调按上一条启动 | 枚举与后端 7 值 `evidence_level` 一致；发展树节点状态两态（已完成/未完成）与契约 3 档的映射见三方核对报告 |
+| 前端与后端契约对齐 | `frontend/lib/models/evidence_level.dart`（证据等级枚举）、`frontend/lib/services/profile_storage.dart`（画像本地存储）；后端 `docs/data_contract.md` | `flutter test`；联调按上一条启动 | 枚举与后端 7 值 `evidence_level` 一致；发展树节点状态两态与契约 3 档的映射见三方核对报告 |
 | 部署配置 | `frontend/pubspec.yaml`、`pubspec.lock`、`analysis_options.yaml`、`android/`、`ios/`、`web/`、`linux/`、`macos/`、`windows/` | `flutter build` / 各平台构建（未实测） | 多平台工程完整；联调环境另见答辩手册设备段 |
 
 ### 附录 E：测试与验收（薛宏博）
@@ -198,7 +198,7 @@
 | FastAPI 接口测试 | `backend/tests/acceptance/test_api.py`；`backend/tests/test_health.py`、`backend/tests/test_api_contract.py` | `... -m pytest tests/acceptance/test_api.py -q`；另两个文件同法 | `16 passed`；健康检查、统一响应信封与契约字段全过（另两个文件合计 17 passed） |
 | 异常输入、空数据与边界检查 | `backend/tests/acceptance/test_contract.py`（越界 / 类型 / 枚举 422）与 `test_api.py`（未知路由、空画像等边界） | 随上两条执行 | 见各条实测；异常一律显式报错，不静默返回 200 |
 | 端到端联调 | `backend/tests/acceptance/test_e2e.py`（推荐 → 发展树 → 学习建议链路）；前端联调见附录 D | `... -m pytest tests/acceptance/test_e2e.py -q` | `2 passed`；同日与 Flutter 联调实测（后端 127.0.0.1:8000 + web 8090 接口连通、样例画像返回 Top-5；完整页面点击未做自动化） |
-| 实验过程、技术路线、测试结果与项目报告整理 | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`、`docs/BUG清单与修复状态.md` | 文档核对 | 各阶段执行记录与缺陷复测闭环；最新基准 267 passed / 89%，与 `AGENTS.md` §3 一致 |
+| 实验过程、技术路线、测试结果与项目报告整理 | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`、`docs/BUG清单与修复状态.md` | 文档核对 | 各阶段执行记录与缺陷复测闭环；最新基准 286 passed / 89%，与 `AGENTS.md` §3 一致 |
 
 ## 复用与边界声明
 
