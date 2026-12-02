@@ -25,6 +25,13 @@ class SkillGap(BaseModel):
     skill_name_zh: Optional[str] = Field(None, description="技能中文名称")
     gap: int = Field(..., description="技能差距值")
     importance: Optional[float] = Field(None, description="技能重要性分数（原始O*NET IM值）")
+    contribution: Optional[float] = Field(
+        None,
+        description=(
+            "该技能对 match_score 的可加性贡献：w×达成度/Σw。"
+            "全部 contribution 之和等于 match_score（基准值 0），用于解释「分数是怎么来的」"
+        ),
+    )
     status: Literal["mastered", "needs_improvement", "needs_verification"] = Field(
         ..., description="技能状态：已掌握/需提升/需验证"
     )

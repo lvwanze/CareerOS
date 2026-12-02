@@ -184,6 +184,7 @@ match_score 的范围、计算方法及解释已定（[0.000, 1.000]，相对匹
 | required_level | int | 是 | 职业要求等级 |
 | gap | int | 是 | 能力差距 |
 | importance | float | 否 | O*NET 原始 IM 重要程度，非归一化百分比 |
+| contribution | float | 否 | 该技能对 match_score 的可加性贡献，见下方说明 |
 | status | str | 是 | 能力状态 |
 
 status 第一阶段建议采用：
@@ -193,6 +194,17 @@ status 第一阶段建议采用：
 - needs_verification：待验证
 
 gap 的计算规则需要由算法负责人确认。
+
+**contribution 的口径（2026-12-01 新增，ADR 见 `model_card` 6.7）**
+
+- 定义：`contribution_i = w_i × 达成度_i / Σw`，其中 `w_i = (IM-1)/4 × IDF`、`达成度 = min(自评/要求, 1)`。
+- 恒等式：同一 `Recommendation` 内 `Σ contribution_i = match_score`，**基准值为 0**。
+  这是纯代数拆分，不是采样近似，未取整时误差在 1e-16 量级。
+- 取值：恒为非负。原因为权重、达成度均非负；这与模型 SHAP 值可能为负不同（见 6.7 的共线性说明）。
+- 与 `match_score` 的差异只来自显示精度：`match_score` 在响应中保留 3 位小数，
+  `contribution` 为全精度，因此按响应手算会出现 ≤5e-4 的**取整残差**，不是计算误差。
+- 消费方约定：前端展示「各项之和 = 总分」时必须用同一份响应内的字段求和，
+  不能拿 `match_score` 反推单项。
 
 ### 3.7 DevelopmentPath：发展路径
 

@@ -465,6 +465,16 @@ recommendations：
 - skills_to_improve
 - skills_to_verify
 - recommendation_reasons
+- skill_gaps（每项的 `contribution` 见下）
+
+skill_gaps 中每项的 `contribution`（2026-12-01 新增）：
+
+- 含义：该技能对 `match_score` 的可加性贡献，基准值为 0。
+- 恒等式：同一推荐内 `Σ contribution = match_score`（未取整时误差 1e-16 量级）。
+- 取值恒为非负；`match_score` 保留 3 位小数，因此按响应手算有 ≤5e-4 的取整残差。
+- 用途：前端「匹配依据」可把定性文案升级成贡献条，并附一行自检
+  `abs(sum(contribution) - match_score) < 5e-4`。
+- 契约细则见 `data_contract.md` §3.6。
 
 development_paths：
 

@@ -9,8 +9,9 @@
 backend/
 ├── packages/
 │   ├── core/         契约层：schemas.py、name_text.py
-│   ├── training/     算法层：matcher.py、inference.py、evaluation.py（matcher-v1 加权规则 + 离线评估）、
-│   │                 distill.py / explain.py（蒸馏与 SHAP）、deep_eval.py / explain_audit.py（X2 深入评估 / X4 解释审计）
+│   ├── training/     算法层：matcher.py、inference.py、model_config.py（参数注册表）、evaluation.py（matcher-v1 加权规则 + 离线评估）、
+│   │                 distill.py / explain.py（蒸馏与 SHAP）、attribution.py（可加性归因）、
+│   │                 deep_eval.py / explain_audit.py（X2 深入评估 / X4 解释审计）
 │   └── service/      服务层：main.py + routers/{health,occupations,recommend}.py
 ├── data/
 │   ├── manifest.json   M1 冻结包元数据（status=frozen, v0.5.0, 28/35/492 行 + sha256）
@@ -18,9 +19,10 @@ backend/
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
 ├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）+ monitor.json（PSI 阈值/基线模式，X12）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（14 个，含 monitor.py、drill.py、
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（15 个，含 monitor.py、drill.py、
 │                       build_profile_baseline.py——训练画像基线、predict.py、train.py——M2 收尾的
-│                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估）
+│                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估、
+│                       attribute.py——可加性归因 CLI）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；65 个 test_ 函数 / 参数化展开 90 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载

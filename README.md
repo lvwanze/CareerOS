@@ -147,11 +147,14 @@ M2：职业匹配与技能差距算法
 8. 进行基础测试，检查推荐结果合理性。
 
 交付物：
-`packages/training/`：算法代码。
-`predict.py` 或统一推理入口。
-`model_config.py`：算法参数（如适用）。
-`evaluation.py`：基础评估。                                                                                      算法输入输出示例。
-算法使用说明。
+`packages/training/`：算法代码（`matcher.py` 加权打分、`inference.py` 推理层）。
+`predict.py` 或统一推理入口：本项目取后者，统一推理入口为 `packages/training/inference.py`
+的 `generate_recommendations()`；后端每次推荐请求都走它，不依赖手动运行训练脚本。
+`model_config.py`：算法参数注册表，实现在 `packages/training/model_config.py`
+（`MatcherConfig` 全部可调参数 + 越界校验 + JSON 快照导出）。
+`evaluation.py`：基础评估，实现在 `packages/training/evaluation.py`。
+算法输入输出示例：见 `docs/api_spec.md` 第 4 节与 `docs/model_card.md` 第二、三节。
+算法使用说明：见 `docs/model_card.md` 第五、九节。
 
 验收标准：
 能接收统一格式的用户画像。

@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from packages.training.model_config import ACTIVE_CONFIG
 
 logger = logging.getLogger(__name__)
 
@@ -52,13 +53,16 @@ def resolve_data_dir() -> Path:
 
 
 # 模型版本号，供 service 层写入 RecommendResponse.model_version
-MODEL_VERSION = "matcher-v1"
+MODEL_VERSION = ACTIVE_CONFIG.model_version
 
-# ---- 算法超参：集中在这里，方便回归实验时调 ----
-TOP_K_DEFAULT = 5
-DIVERSITY_THETA = 0.90  # 两职业技能集合 Jaccard 超过该值，只保留分数高的那个
-LEVEL_MIN = 0  # 用户自评等级下限
-LEVEL_MAX = 4  # 用户自评等级上限（data_contract 2.2）
+# ---- 算法超参：唯一来源是 model_config.py，本模块只读不写 ----
+# 这里保留同名模块级常量，是为了让 `from packages.training.matcher import
+# DIVERSITY_THETA` 这类既有引用（service、测试、脚本）不用改；
+# 值本身一律从 ACTIVE_CONFIG 取，禁止在此处另写字面量——两处各写一份就会漂。
+TOP_K_DEFAULT = ACTIVE_CONFIG.top_k_default
+DIVERSITY_THETA = ACTIVE_CONFIG.diversity_theta  # Jaccard 超过该值只保留分数高的
+LEVEL_MIN = ACTIVE_CONFIG.level_min  # 用户自评等级下限
+LEVEL_MAX = ACTIVE_CONFIG.level_max  # 用户自评等级上限（data_contract 2.2）
 
 # 状态枚举，与 data_contract.md 3.6 一致
 STATUS_MASTERED = "mastered"
@@ -112,15 +116,22 @@ def _build_index(relations: pd.DataFrame, names: dict, skill_names: dict) -> dic
     relations["skill_name"] = relations["skill_id"].map(skill_names)
 
     # ---- 权重 w = importance_norm × idf ----
-    # importance 归一化到 0~1：原始 O*NET IM 是 1~5，按 (IM-1)/4 压缩
-    relations["importance_norm"] = (relations["importance"] - 1.0) / 4.0
+    # importance 归一化到 0~1：原始 O*NET IM 是 1~5，按 (IM-1)/4 压缩。
+    # 端点取自 model_config，默认值与历史硬编码一致，故分数不变。
+    relations["importance_norm"] = (
+        relations["importance"] - ACTIVE_CONFIG.importance_min
+    ) / ACTIVE_CONFIG.importance_span
 
-    # IDF 用平滑写法 log((1+N)/(1+df))+1。
+    # IDF 用平滑写法 log((smooth+N)/(smooth+df))+offset。
     # 若直接用 log(N/(1+df))，覆盖全部职业的通用技能会得到负值（约 -0.035），
     # 意味着"掌握这项技能反而扣分"，逻辑上不成立。
     n_occupation = relations["occupation_id"].nunique()
     skill_occurrence = relations.groupby("skill_id")["occupation_id"].nunique()
-    idf = np.log((1 + n_occupation) / (1 + relations["skill_id"].map(skill_occurrence))) + 1.0
+    smooth = ACTIVE_CONFIG.idf_smooth
+    idf = (
+        np.log((smooth + n_occupation) / (smooth + relations["skill_id"].map(skill_occurrence)))
+        + ACTIVE_CONFIG.idf_offset
+    )
 
     relations["weight"] = relations["importance_norm"] * idf
 
@@ -228,11 +239,13 @@ def _normalize_evidence(value) -> str:
 def _achievement(self_level: int, required_level: int) -> float:
     """技能达成度，取值 [0, 1]。
 
-    超过要求时封顶为 1.0——多出来的能力不给额外加分，避免"刷级"刷高匹配度。
+    超过要求时封顶（默认 1.0）——多出来的能力不给额外加分，避免"刷级"刷高匹配度。
+    封顶值来自 model_config.achievement_cap，默认与历史硬编码一致。
     """
+    cap = ACTIVE_CONFIG.achievement_cap
     if required_level <= 0:
-        return 1.0
-    return min(self_level / required_level, 1.0)
+        return cap
+    return min(self_level / required_level, cap)
 
 
 def _status_of(self_level: int, required_level: int, evidence_level: str) -> str:
@@ -263,17 +276,25 @@ def _score_occupation(group: pd.DataFrame, user_skills: dict) -> tuple[float, li
 
     match_score = Σ(w × 达标度) / Σw
     分母用「该职业挂载技能的权重和」，因此 1.0 是可达的（全部达标即为满分）。
+
+    每条 gap 附 `contribution = w_i × 达成度_i / Σw`，即该技能对总分的贡献。
+    这是纯代数拆分、不是近似：`Σ contribution == match_score`（浮点误差 1e-15 量级），
+    基准值为 0。线上解释直接用这份数字，不再训第二个模型来「解释」规则打分。
     """
     numerator = 0.0
     denominator = 0.0
     gaps = []
+    weighted: list[float] = []
 
     for row in group.itertuples(index=False):
         weight = row.weight
         denominator += weight
 
         self_level, evidence_level = user_skills.get(row.skill_id, (0, "none"))
-        numerator += weight * _achievement(self_level, row.required_level)
+        achievement = _achievement(self_level, row.required_level)
+        weighted_achievement = weight * achievement
+        numerator += weighted_achievement
+        weighted.append(weighted_achievement)
 
         gaps.append(
             {
@@ -287,6 +308,11 @@ def _score_occupation(group: pd.DataFrame, user_skills: dict) -> tuple[float, li
         )
 
     score = numerator / denominator if denominator > 0 else 0.0
+
+    # 第二遍才填贡献：分母要等全部技能累加完才知道
+    for gap, value in zip(gaps, weighted):
+        gap["contribution"] = (value / denominator) if denominator > 0 else 0.0
+
     return score, gaps
 
 
@@ -300,14 +326,22 @@ def _jaccard(occupation_a: str, occupation_b: str, skill_sets: dict) -> float:
     return len(set_a & set_b) / len(union)
 
 
-def _build_reasons(gaps: list, limit: int = 4) -> list:
-    """生成推荐依据：优先说已达标的，其次说缺口大的。"""
+def _build_reasons(gaps: list, limit: int | None = None) -> list:
+    """生成推荐依据：优先说已达标的，其次说缺口大的。
+
+    limit 为 None 时取 model_config.reason_limit；两条上限
+    （已达标条数、最小缺口）同样来自配置，默认与历史行为一致。
+    """
+    cap = ACTIVE_CONFIG.reason_limit if limit is None else limit
+    mastered_cap = ACTIVE_CONFIG.reason_mastered_limit
+    gap_threshold = ACTIVE_CONFIG.reason_gap_threshold
+
     reasons = []
     for item in gaps:
-        if item["status"] == STATUS_MASTERED and len(reasons) < 2:
+        if item["status"] == STATUS_MASTERED and len(reasons) < mastered_cap:
             reasons.append(f"{item['skill_name']} 已达标")
     for item in gaps:
-        if item["status"] == STATUS_IMPROVE and item["gap"] >= 2 and len(reasons) < limit:
+        if item["status"] == STATUS_IMPROVE and item["gap"] >= gap_threshold and len(reasons) < cap:
             reasons.append(f"{item['skill_name']} 还差 {item['gap']} 级")
     return reasons
 
