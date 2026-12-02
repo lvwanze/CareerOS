@@ -61,8 +61,8 @@ MODEL_VERSION = ACTIVE_CONFIG.model_version
 # 值本身一律从 ACTIVE_CONFIG 取，禁止在此处另写字面量——两处各写一份就会漂。
 TOP_K_DEFAULT = ACTIVE_CONFIG.top_k_default
 DIVERSITY_THETA = ACTIVE_CONFIG.diversity_theta  # Jaccard 超过该值只保留分数高的
-LEVEL_MIN = ACTIVE_CONFIG.level_min              # 用户自评等级下限
-LEVEL_MAX = ACTIVE_CONFIG.level_max              # 用户自评等级上限（data_contract 2.2）
+LEVEL_MIN = ACTIVE_CONFIG.level_min  # 用户自评等级下限
+LEVEL_MAX = ACTIVE_CONFIG.level_max  # 用户自评等级上限（data_contract 2.2）
 
 # 状态枚举，与 data_contract.md 3.6 一致
 STATUS_MASTERED = "mastered"
@@ -129,10 +129,7 @@ def _build_index(relations: pd.DataFrame, names: dict, skill_names: dict) -> dic
     skill_occurrence = relations.groupby("skill_id")["occupation_id"].nunique()
     smooth = ACTIVE_CONFIG.idf_smooth
     idf = (
-        np.log(
-            (smooth + n_occupation)
-            / (smooth + relations["skill_id"].map(skill_occurrence))
-        )
+        np.log((smooth + n_occupation) / (smooth + relations["skill_id"].map(skill_occurrence)))
         + ACTIVE_CONFIG.idf_offset
     )
 
@@ -344,11 +341,7 @@ def _build_reasons(gaps: list, limit: int | None = None) -> list:
         if item["status"] == STATUS_MASTERED and len(reasons) < mastered_cap:
             reasons.append(f"{item['skill_name']} 已达标")
     for item in gaps:
-        if (
-            item["status"] == STATUS_IMPROVE
-            and item["gap"] >= gap_threshold
-            and len(reasons) < cap
-        ):
+        if item["status"] == STATUS_IMPROVE and item["gap"] >= gap_threshold and len(reasons) < cap:
             reasons.append(f"{item['skill_name']} 还差 {item['gap']} 级")
     return reasons
 

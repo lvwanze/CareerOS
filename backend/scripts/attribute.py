@@ -96,12 +96,8 @@ def _prepare(seed: int, per_occupation: int, val_per_occupation: int) -> dict[st
 
     rng_train = train_mod.random.Random(seed)
     rng_val = train_mod.random.Random(seed + 1)
-    train_profiles = train_mod.synthesize_profiles(
-        rng_train, occupations, level_matrix, skill_ids, per_occupation
-    )
-    val_profiles = train_mod.synthesize_profiles(
-        rng_val, occupations, level_matrix, skill_ids, val_per_occupation
-    )
+    train_profiles = train_mod.synthesize_profiles(rng_train, occupations, level_matrix, skill_ids, per_occupation)
+    val_profiles = train_mod.synthesize_profiles(rng_val, occupations, level_matrix, skill_ids, val_per_occupation)
 
     train_features, train_labels = train_mod.build_dataset(
         rng_train, train_profiles, occupations, skill_ids, level_matrix, weight_matrix
@@ -243,9 +239,7 @@ def _collinearity_report(
     dim = corr.shape[0]
     for i in range(dim):
         for j in range(i + 1, dim):
-            if keys[i].split("::")[0] != keys[j].split("::")[0] and (
-                "extra" not in keys[i] and "extra" not in keys[j]
-            ):
+            if keys[i].split("::")[0] != keys[j].split("::")[0] and ("extra" not in keys[i] and "extra" not in keys[j]):
                 continue  # 只看同组内与聚合项，跨组的必然相关不是本次要说明的问题
             pairs.append((abs(float(corr[i, j])), i, j))
     pairs.sort(reverse=True)
@@ -288,9 +282,7 @@ def _matcher_layer(profile: dict[str, Any]) -> dict[str, Any]:
 
     index = matcher_mod._load_data()
     user_skills = matcher_mod._normalize_profile(profile, index)
-    raw_score, _ = matcher_mod._score_occupation(
-        index["by_occupation"][top["occupation_id"]], user_skills
-    )
+    raw_score, _ = matcher_mod._score_occupation(index["by_occupation"][top["occupation_id"]], user_skills)
 
     gaps = sorted(top["skill_gaps"], key=lambda g: -float(g.get("contribution", 0.0)))
     total = sum(float(g.get("contribution", 0.0)) for g in top["skill_gaps"])
@@ -329,8 +321,7 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         "",
         f"> 生成时间 {meta['generated_at']}　模型 `{meta['model_version']}`　"
         f"种子 {meta['seed']}　特征 {meta['feature_dim']} 维",
-        "> 由 `python backend/scripts/attribute.py` 生成，数值可复现；"
-        "本文所有数字均来自同一次运行。",
+        "> 由 `python backend/scripts/attribute.py` 生成，数值可复现；本文所有数字均来自同一次运行。",
         "",
         "## 一、恒等式自检",
         "",
@@ -351,15 +342,18 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         "| ---: | --- | --- | ---: |",
     ]
     for row in ranking[:TOP_BAR]:
-        lines.append(
-            f"| {row['rank']} | {row['name']} | {row['group_label']} | {row['mean_abs_shap']:.4f} |"
-        )
+        lines.append(f"| {row['rank']} | {row['name']} | {row['group_label']} | {row['mean_abs_shap']:.4f} |")
 
-    lines += ["", "按组汇总（看清归因来自画像侧还是职业侧）：", "", "| 组 | 特征数 | 合计 mean&#124;SHAP&#124; | 占比 |", "| --- | ---: | ---: | ---: |"]
+    lines += [
+        "",
+        "按组汇总（看清归因来自画像侧还是职业侧）：",
+        "",
+        "| 组 | 特征数 | 合计 mean&#124;SHAP&#124; | 占比 |",
+        "| --- | ---: | ---: | ---: |",
+    ]
     for row in grouped:
         lines.append(
-            f"| {row['group_label']} | {row['n_features']} | "
-            f"{row['total_mean_abs_shap']:.4f} | {row['share']:.1%} |"
+            f"| {row['group_label']} | {row['n_features']} | {row['total_mean_abs_shap']:.4f} | {row['share']:.1%} |"
         )
 
     lines += [
@@ -373,9 +367,7 @@ def _render_markdown(payload: dict[str, Any]) -> str:
         "| --- | ---: | ---: |",
     ]
     for row in compare["rows"]:
-        lines.append(
-            f"| {row['name']} | {row['shap_rank']} | {row['perm_rank']} |"
-        )
+        lines.append(f"| {row['name']} | {row['shap_rank']} | {row['perm_rank']} |")
 
     lines += [
         "",
@@ -402,8 +394,7 @@ def _render_markdown(payload: dict[str, Any]) -> str:
     ]
     for row in single["contributions"]:
         lines.append(
-            f"| {row['name']} | {row['group_label']} | {row['feature_value']:.3f} | "
-            f"{row['contribution']:+.4f} |"
+            f"| {row['name']} | {row['group_label']} | {row['feature_value']:.3f} | {row['contribution']:+.4f} |"
         )
 
     online = payload["online"]
@@ -671,16 +662,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     json_path = args.out_dir / "explain_global.json"
     md_path = args.out_dir / "explain_global.md"
-    json_path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2, default=float) + "\n", encoding="utf-8"
-    )
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=float) + "\n", encoding="utf-8")
     md_path.write_text(_render_markdown(payload) + "\n", encoding="utf-8")
 
     print(f"恒等式最大误差 {identity_error:.3e}（容忍度 {attr_mod.IDENTITY_TOL:.0e}）")
     print(f"全局前三：{top1['name']} / {top2['name']} / {top3['name']}")
     print(f"mean|SHAP| vs 置换重要性 Spearman = {spearman:.3f}，Top-{TOP_BAR} 重叠 {overlap}/{TOP_BAR}")
-    print(f"单条解释：base={single['base_value']:.4f}，Σφ={single['sum_contributions']:.4f}，"
-          f"logit={single['prediction_logit']:.4f}")
+    print(
+        f"单条解释：base={single['base_value']:.4f}，Σφ={single['sum_contributions']:.4f}，"
+        f"logit={single['prediction_logit']:.4f}"
+    )
     print(f"已写入 {json_path}")
     print(f"已写入 {md_path}")
     print(f"已写入 {bar_path}")

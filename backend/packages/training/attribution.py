@@ -195,10 +195,7 @@ def explain_single(
     resolved_keys = list(keys) if keys is not None else [f"f{i}" for i in range(dim)]
     resolved_names = list(names) if names is not None else resolved_keys
     if len(resolved_keys) != dim or len(resolved_names) != dim:
-        raise ValueError(
-            f"特征名长度与特征维度不一致：keys={len(resolved_keys)} "
-            f"names={len(resolved_names)} dim={dim}"
-        )
+        raise ValueError(f"特征名长度与特征维度不一致：keys={len(resolved_keys)} names={len(resolved_names)} dim={dim}")
 
     contributions = tuple(
         Contribution(

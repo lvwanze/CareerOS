@@ -72,9 +72,9 @@ class MatcherConfig:
     achievement_cap: float = 1.0
 
     # ---- 推荐理由的取数规则 ----
-    reason_limit: int = 4          # 最多几条理由
+    reason_limit: int = 4  # 最多几条理由
     reason_mastered_limit: int = 2  # 其中最多几条「已达标」
-    reason_gap_threshold: int = 2   # 缺口达到几级才写进「还差 N 级」
+    reason_gap_threshold: int = 2  # 缺口达到几级才写进「还差 N 级」
 
     def validate(self) -> None:
         """参数自洽性检查。越界直接抛 ValueError，不让坏配置带病上线。"""
@@ -83,19 +83,11 @@ class MatcherConfig:
         if self.top_k_default <= 0:
             raise ValueError(f"top_k_default 必须为正整数，当前 {self.top_k_default}")
         if not 0.0 <= self.diversity_theta <= 1.0:
-            raise ValueError(
-                f"diversity_theta 必须在 [0, 1]，当前 {self.diversity_theta}"
-                "（取 1.0 即关闭相似去重）"
-            )
+            raise ValueError(f"diversity_theta 必须在 [0, 1]，当前 {self.diversity_theta}（取 1.0 即关闭相似去重）")
         if self.level_min >= self.level_max:
-            raise ValueError(
-                f"level_min({self.level_min}) 必须小于 level_max({self.level_max})"
-            )
+            raise ValueError(f"level_min({self.level_min}) 必须小于 level_max({self.level_max})")
         if self.importance_min >= self.importance_max:
-            raise ValueError(
-                f"importance_min({self.importance_min}) 必须小于 "
-                f"importance_max({self.importance_max})"
-            )
+            raise ValueError(f"importance_min({self.importance_min}) 必须小于 importance_max({self.importance_max})")
         if self.idf_smooth < 0:
             raise ValueError(f"idf_smooth 不能为负，当前 {self.idf_smooth}")
         if self.achievement_cap <= 0:
@@ -193,9 +185,7 @@ def load(path: str | Path | None = None) -> MatcherConfig:
 
     unknown = sorted(set(raw) - set(PARAM_NAMES))
     if unknown:
-        raise ValueError(
-            f"配置文件含未知参数 {unknown}；可用参数为 {list(PARAM_NAMES)}"
-        )
+        raise ValueError(f"配置文件含未知参数 {unknown}；可用参数为 {list(PARAM_NAMES)}")
 
     merged = {**asdict(base), **{k: _coerce(k, v) for k, v in raw.items()}}
     config = MatcherConfig(**merged)
