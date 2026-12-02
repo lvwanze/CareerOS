@@ -1,7 +1,6 @@
 # CareerOS 仓库协作规范（AGENTS.md）
 
-> 对应老师《diabetes-risk 项目架构设计方案》能力矩阵首行「规格卡 · ADR · AGENTS.md」（标「直接复用」）、
-> 组长《CareerOS 答辩验收清单》M5 P0-1。本文件与 `scripts/ci.py` 配套：
+> 本文件与 `scripts/ci.py` 配套：
 > **下面写的构建与测试命令，与质量门脚本实际执行的命令逐字一致**，改脚本 must 同步改这里。
 
 ## 1. 仓库结构
