@@ -14,16 +14,16 @@
 
 | 任务书模块 | 负责人 | 主要工作 | 证据位置 |
 | --- | --- | --- | --- |
-| M1 问题定义与设计文档 | 高帅龙（主笔）、赵帝臣（算法口径） | design.md 五问与四口径、主指标与朴素基线、≥2 条 ADR | §M1 |
-| M2 仓库骨架与环境 | 代旭（README / 依赖锁 / 可安装包）、吕宛泽（里程碑 tag）、赵帝臣（训练与推理命令输出） | 提交历史与 tag、依赖锁定与 Python 版本、README 从零复现 | §M2 |
-| M3 配置与可复现 | 赵帝臣 | 口径数字收进配置、加载校验（extra="forbid"）、固定种子与配置指纹 | §M3 |
-| M4 数据准备与数据集契约 | 高帅龙（manifest / 清洗规则）、赵帝臣（特征目录接入） | 来源许可与原始 sha256、清洗行数与影响、切分口径、特征清单、manifest 完整度 | §M4、附录 A |
+| M1 问题定义与设计文档 | 高帅龙（主笔）、赵帝臣（算法口径）、薛宏博（证据归档） | design.md 五问与四口径、主指标与朴素基线（随机 0.1979 / 热度 0.4505）、≥2 条 ADR；赵帝臣按数据契约确定算法输入 | §M1 |
+| M2 仓库骨架与环境 | 代旭（README / 依赖锁 / 可安装包）、吕宛泽（里程碑 tag）、赵帝臣（train_distill / predict 命令与预期输出）、薛宏博（证据归档） | 提交历史与 tag、依赖锁定与 Python 版本、README「从零复现」整段（clone→venv→安装→ci.py→train_distill→predict） | §M2 |
+| M3 配置与可复现 | 赵帝臣、薛宏博（证据归档） | TOP_K=5 / DIVERSITY_THETA=0.90 / 随机种子 / 切分比例 / 蒸馏超参收进 `backend/configs/`（如 base.yaml），pydantic `extra="forbid"`，配置指纹沿用现有机制 | §M3 |
+| M4 数据准备与数据集契约 | 高帅龙（manifest / 清洗规则）、赵帝臣（feature_catalog 唯一来源）、代旭（招聘数据采集与统计）、薛宏博（证据归档） | 来源许可与原始 sha256、每条清洗规则影响行数、切分口径、特征清单、manifest 完整度；代旭完成招聘数据基础采集 / 清洗 / 统计 | §M4、附录 A |
 | M5 训练、基线与评估 | 吕宛泽 | 蒸馏训练、四模型同口径对比、验证集决策规则、报告代码生成 | §M5 |
 | M6 模型解释 | 吕宛泽 | SHAP 全局与单条解释、加和测试、局限说明 | §M6 |
 | M7 模型包与推理入口 | 吕宛泽 | bundle 元数据、CLI 推理、输入校验、加载核对 | §M7 |
 | M8 测试与质量门 | 薛宏博（测试设计与验收）、吕宛泽（质量门与破坏实验） | 薛：功能测试清单、数据结构与字段校验测试、算法输入输出测试、职业推荐与技能差距测试、FastAPI 接口测试、异常输入 / 空数据 / 边界检查、端到端联调、测试结果与实验报告整理；吕：ci.py 一条命令质量门、纯函数单测、合成 e2e、破坏实验 | §M8、附录 E |
 | M9 与编程智能体协作 | 吕宛泽 | AGENTS.md 与质量门一致、ai-log 提示词留痕、AI 出错实例 | §M9 |
-| 扩展 A 档（X1 / X8 / X12 / X22，25 分） | 吕宛泽（X8 的 FastAPI 服务由代旭维护） | 多模型对比、推理服务、漂移检测、架构与接口文档 | §扩展 A 档 |
+| 扩展 A 档（X1 / X8 / X12 / X22，25 分） | 吕宛泽（主笔）、代旭（X8 服务实现与维护） | 多模型对比、推理服务（FastAPI 初始化、画像校验、推荐 API 调用 matcher-v1、推荐结果与技能差距整理、发展路径、统一响应与异常）、漂移检测、架构与接口文档 | §扩展 A 档、附录 C |
 | 扩展 B 档（X2 / X4 / X16 / X18，30 分） | 吕宛泽 | 深入评估、解释审计、守门测试、CI 与提交前检查 | §扩展 B 档 |
 
 ## M1 问题定义与设计文档（10 分）— 高帅龙（主笔）/ 赵帝臣（口径）
@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | 提交 138 次（✅ ≥8 次有意义提交）；tag 现状 0 —— ⏳ `step-*` 与 `final` 在 PR #32 合并后由吕宛泽补打 |
 | 依赖锁定 + Python 版本（2 分） | 现状 `backend/requirements.txt`（区间锁定 + 版本基线注释）；仓库暂无 lock 文件 | ⏳ 补齐中（代旭）：`requirements.lock`（pip-compile / uv）+ `.python-version`；验证：干净 venv 一条命令 `python -m pip install -r backend/requirements.lock` |
-| 可安装包（1 分） | `pyproject.toml` 现仅有工具配置，无 `[project]` / `build-system` | ❌ 未做，不申报（可选项，若时间允许由代旭补） |
+| 可安装包（1 分） | `pyproject.toml` 现仅有工具配置，无 `[project]` / `build-system` | ⏳ 补齐中（代旭）：加 `[project]` 让包可安装，`pip install -e .` 验证 |
 | .gitignore + README 从零复现（1 分） | `.gitignore` 规则完备（数据 / 模型 / 密钥，含处理说明）；`README.md` 现有启动命令；`AGENTS.md` §3 质量门命令表 | ⏳ 补齐中（代旭，赵帝臣供 train / predict 预期输出）：README「从零复现」整段（clone→venv→安装→ci.py→train_distill→predict）与数据来源、sha256 |
 
 ## M3 配置与可复现（5 分）— 赵帝臣
@@ -165,6 +165,7 @@
 | matcher-v1 单点版本号 | `backend/packages/training/matcher.py` → `MODEL_VERSION = "matcher-v1"`；唯一来源经接口 `data.model_version` 透出 | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/acceptance/test_algorithm.py -q` | `10 passed`；版本号三处（算法/接口/回归基线）一致 |
 | 两组基准画像回归 | `backend/tests/profiles/d4_cases.json`（含 `expected` 与 `tolerance=0.01`）；口径说明 `docs/algorithm_acceptance_brief.md` | 同上 `test_algorithm.py` | 画像 A（12 技能）Top-5 分数 0.751/0.714/0.705/0.647/0.631；画像 B（5 技能）0.383/0.334/0.312/0.307/0.297，容差 0.01 内 |
 | 输入严格校验 | `backend/packages/core/schemas.py`（`self_level` StrictInt、`evidence_level` 7 值 Literal）；契约测试 `tests/acceptance/test_contract.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/acceptance/test_contract.py -q` | `23 passed`；`"3"` / `3.0` / `true` 的 self_level 均 422，非法证据等级 422 |
+| 算法主链路 | `backend/packages/training/matcher.py`：按公共数据契约取算法输入 → 技能需求向量化 → 加权评分排序（matcher-v1 规则）→ Top-5 推荐 → 技能差距（当前 vs 要求等级）→ 输出匹配依据 / 已有技能 / 待提升技能 | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/acceptance/test_algorithm.py tests/acceptance/test_recommendation.py -q` | `10 + 5 passed`；输出字段与 `docs/data_contract.md` 一致（2026-12-02 复核） |
 | 算法超参 | `matcher.py` → `TOP_K_DEFAULT=5`、`DIVERSITY_THETA=0.90`、`LEVEL_MIN=0`、`LEVEL_MAX=4` | 读源码核对 | 与 `docs/data_contract.md` 一致；Jaccard 超过 0.90 的相似职业只保留高分者 |
 
 ### 附录 C：后端服务（代旭）
@@ -172,9 +173,11 @@
 | 验收点 | 证据（文件路径） | 验证命令 | 预期输出（实测） |
 | --- | --- | --- | --- |
 | FastAPI 服务与路由 | `backend/packages/service/routers/`：`health.py`（`/health`、`/ready`）、`recommend.py`（`/skills`、`/recommendations`）、`occupations.py`、`career_tree.py`、`learning_advice.py`（`/learning-advice`、`/progress-review`） | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_health.py tests/test_api_contract.py -q` | `17 passed`；健康检查、契约字段与统一响应信封全过 |
+| 推荐 API 主链路 | `backend/packages/service/routers/recommend.py`（画像校验 → 调 matcher-v1 → 推荐结果与技能差距整理 → 按规则生成基础发展路径）、`career_tree.py`（发展树） | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_recommend.py tests/test_health.py tests/test_api_contract.py -q` | 全过（含在质量门 267 passed 内）；响应含 code / message / data / request_id |
 | 统一响应与 request_id | `backend/packages/core/request_context.py`、`backend/packages/service/logging_conf.py`；测试 `tests/test_request_id_trace.py`、`tests/test_response_envelope.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/test_request_id_trace.py tests/test_response_envelope.py -q` | 全过；响应含 `code/message/data/request_id`，错误信封一致 |
 | 接口快照防漂移 | `docs/interfaces.md`（由 `/openapi.json` 渲染）；`scripts/snapshot_openapi.py`；`tests/test_artifact_freshness.py::test_openapi_snapshot_not_stale` | 改任一接口后跑该测试 → 红；`python scripts/snapshot_openapi.py` → 绿 | 快照与当前 app 渲染结果逐字一致，文档不会停留旧接口 |
 | 接口规格 | `docs/api_spec.md`、`docs/data_contract.md` | 文档核对（无执行命令） | 与 `schemas.py` 实测一致；历史差异与处置见 `docs/契约一致性三方核对报告.md`（历史快照） |
+| 招聘数据采集与统计（代旭） | `docs/招聘数据源调研报告.md`（负责人：代旭；拉勾 + recruit-hub 双源合并，已清洗落表 35,043 条、7 个维度，明细数据不入 Git 的合规说明） | 文档核对 | 规模为讲师红线（≥2 万条）的 1.75 倍；字段口径与 `docs/data_contract.md` §5 / §6 对应 |
 
 ### 附录 D：前端（吕宛泽）
 
@@ -222,16 +225,43 @@
   逻辑未动；合并后当前测试基线见 `AGENTS.md` §3）；`backend/requirements.txt` 新增
   scikit-learn / shap / matplotlib（带版本区间与基线注释）。
 
-## 待补事项（非本表已申报内容）
+## 收尾加分项（2026-12-02 批次，逐人清单）
 
-- **文档一致性**：`docs/答辩待办清单.md`（基准 d0ea59a）、`docs/收尾执行清单.md`（96db006）、`docs/契约一致性三方核对报告.md`（d0ea59a）为历史快照，
-  顶部「历史快照，已被取代，现状以 AGENTS.md / self-assessment 为准」横幅由薛宏博在 2026-12-02 补加，正文旧陈述同步清理
-  （仿 `docs/M2收尾执行清单.md` 的既有横幅格式）。
-- README / 第 5 章 / 质量门说明等文档中的旧数字口径已于 2026-12-01 统一更新（267 passed / 89%，
-  指向 `AGENTS.md` §3 为唯一权威源）；后续数字变动只需改 AGENTS.md 与各文头注记。
-- `docs/decisions.md` ADR-013 的"实现物 monitor.py / drill.py"此前文档与代码不一致，已在 main 侧补实现，
-  ai-log 实例 2 留痕保留；本轮 X12 又扩了训练基线模式，ADR-013 表述仍准确（最小监控落地）。
-- X20（先红后绿的历史）不做：事后补 tag 属伪造历史，触碰红线，如实标注"未申报"。
-- M1–M4 中「补齐中」条目（design.md / docs/adr / 依赖锁 / README 从零段 / 配置收敛 / 原始 sha256 / 清洗行数 / feature_catalog 接入）
-  由对应负责人在 2026-12-02 收尾批次完成后，替换本表对应行的状态与实测输出，再提交。
+> 说明：任务书 M5–M9（32 分）与扩展项（A 档 25 + B 档 30，申报 55、封顶 40）证据已在本表前文做实，不在本清单内。
+> 以下为 M1–M4 剩余可得分点与配套收尾项；完成后把对应节 ⏳ 改为 ✅ 并附实测输出。
 
+### 高帅龙
+
+1. `docs/design.md`：五问（为什么 / 做什么 / 怎么做 / 做到什么程度含 ≥3 条「不做什么」/ 怎么验证）+ 四个口径（样本=合成画像；标签=matcher 教师分；时点与切分=无时间维度、按标签分层 70/15/15 并写理由；决策=验证集定 K=5）+ 主指标 Hit@5 与基线值（随机 0.1979 / 热度 0.4505）。→ §M1
+2. `docs/adr/` 放 ≥2 条 ADR（可迁 `docs/decisions.md` 的 ADR-011 / 012，三五行即可）。→ §M1
+3. `backend/data/manifest.json` 补「每条清洗规则影响多少行」和原始 O*NET 文件的 sha256。→ §M4
+
+### 赵帝臣
+
+1. `TOP_K=5`、`DIVERSITY_THETA=0.90`、随机种子、切分比例、蒸馏超参收进 `backend/configs/`（如 `base.yaml`），加载用 pydantic `extra="forbid"`，配置指纹沿用现有机制。→ §M3
+2. 给 README 提供 `train_distill` / `predict` 两条命令和预期输出。→ §M2
+3. `backend/configs/feature_catalog.yaml` 变成 matcher 列清单的唯一来源。→ §M4
+
+### 代旭
+
+1. README 补「从零复现」整段：clone→venv→安装→`python scripts/ci.py`→`train_distill`→`predict`，写预期输出，补数据来源与 sha256 说明。→ §M2
+2. 依赖锁定：`uv.lock` 或 pip-compile 的 `requirements.lock` + `.python-version`（干净环境一条命令装好）。→ §M2
+3. `pyproject.toml` 加 `[project]` 让包可安装。→ §M2
+
+### 薛宏博
+
+1. 删除 `docs/答辩待办清单.md`、`docs/收尾执行清单.md`；`docs/契约一致性三方核对报告.md` 顶部加「历史快照，已被取代，现状以 AGENTS.md / self-assessment 为准」横幅（现文内仍有 interfaces.md / ci.py 不存在的旧话，会被算文档不一致 −3/处）。→ 附录 E
+2. 收集各人模块证据，统一补进本表 M1–M4 节（文件路径 + 验证命令 + 预期输出）。→ §M1–§M4
+3. 模型卡局限补一句「解释的是模型输出层，不是校准后的概率」；ADR-014 补登记 2 处 `type: ignore`。→ §M6、复用与边界声明
+
+### 吕宛泽
+
+1. 打 `step-*` 里程碑 tag 和 `final`。→ §M2
+2. 收尾统一跑质量门复核（`python scripts/ci.py`）。→ §M8
+
+### 其他口径说明
+
+- README / 第 5 章 / 质量门说明中的旧数字口径已于 2026-12-01 统一为 267 passed / 89%（指向 `AGENTS.md` §3 为唯一权威源）。
+- `docs/decisions.md` ADR-013 的「实现物 monitor.py / drill.py」此前文档与代码不一致，已在 main 侧补实现，
+  ai-log 实例 2 留痕保留；X12 扩了训练基线模式后 ADR-013 表述仍准确（最小监控落地）。
+- X20（先红后绿的历史）不做：事后补 tag 属伪造历史，触碰红线，如实标注「未申报」。
