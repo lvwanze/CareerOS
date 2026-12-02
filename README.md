@@ -116,10 +116,14 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 6. 输出可供算法直接读取的数据文件。
 
 交付物：
-`data/raw/`：原始数据。
-`data/processed/occupations.csv`：职业数据。
-`data/processed/skills.csv`：技能数据。                                                              `data/processed/occupation_skills.csv`：职业技能关联数据。
-`manifest.json`：数据来源、版本、处理记录。
+`data/raw/`：原始数据（不入库；来源 URL、许可与采集日期记在 `manifest.sources`）。
+`data/processed/occupations.csv`：职业数据（28 行，冻结）。
+`data/processed/skills.csv`：技能数据（35 行，冻结）。
+`data/processed/occupation_skills.csv`：职业技能关联数据（492 行，冻结）。
+`manifest.json`：数据来源、版本、处理记录；`files` 逐表记 sha256 与行数，`cleaning_rules` / `processing_log` 记清洗规则与处理过程。
+`docs/data_card.md`、`docs/M1_字段确认清单.md`、`docs/源数据调研报告.md`：字段口径、字段确认与数据源调研。
+`backend/scripts/build_dataset.py`：从原始数据重建三表；`analyze_dataset.py`：只读统计与指纹核对；`check_feature_catalog.py`：特征目录与三表列一致性校验；`backend/configs/feature_catalog.yaml`：特征目录。
+`backend/tests/fixtures/m8_small/`：M8 质量门用的 3×3 只读小表，与冻结三表物理隔离，e2e 用 `tmp_path` 拷贝后运行。
 
 验收标准：
 职业和技能数据能够正常读取。
@@ -127,10 +131,16 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 关联数据不存在明显的孤立 ID。
 能说明数据来源、清洗方式和字段含义。
 至少提供一批可支持 MVP 推荐的职业和技能样本。
+三表 sha256 / 行数锁定，可用 `analyze_dataset.py` 现场重算校验。
 
 协作关系：
 与赵帝臣确认算法需要的字段。
 与代旭确认后端读取的数据结构。
+
+> 补充分交付（加分项，在 `feature/m1-bonus-docs` 分支，提交 `c854624`，**尚未合并进 main**）：
+> `docs/design.md`（五问 + 四口径 + Hit@5 主指标与基线）、`docs/adr/ADR-011.md` / `ADR-012.md`、
+> `manifest.json` 的 `raw_files.files`（三份 O\*NET 原始 CSV 的 sha256 与行数）与 `cleaning_impact`
+> （每条清洗规则影响行数）。合并前三表内容与指纹不受影响。
 
 M2：职业匹配与技能差距算法
 
@@ -292,16 +302,25 @@ CareerOS/
 │   │   ├── core/
 │   │   ├── service/routers/
 │   │   └── training/
+│   ├── models/                   # 模型包：model.pkl + bundle_meta.json + samples.csv（入库，开箱可推理）
+│   ├── reports/                  # 训练与评估报告（json + md，入库，供核对）
 │   ├── configs/
-│   ├── data/
-│   ├── scripts/
+│   ├── data/                     # 三张冻结表 + manifest.json（sha256 登记）
+│   ├── scripts/                  # 训练 / 推理 / 解释 / 数据构建脚本
 │   ├── tests/
 │   ├── .venv/                    # 本地环境，不提交 Git
-│   └── requirements.txt
+│   ├── requirements.txt          # 区间号：CI 与 Docker 装它
+│   └── requirements-dev.txt      # 开发工具（ruff/mypy/coverage/pytest）
 ├── docs/
+├── scripts/                      # ci.py（唯一质量门）/ snapshot_openapi.py / docker_evidence.sh
+├── pyproject.toml                # 质量门配置 + [project] 包元数据
+├── requirements.lock             # 运行时精确版本（uv pip compile 生成，干净环境复现用）
+├── .python-version               # 3.11（与 CI / Dockerfile 对齐）
 ├── .gitignore
 └── README.md
 ```
+
+安装路径记住一句：**要复现数字，用 `requirements.lock`；要跟随上游补丁，用 `requirements.txt`。**
 
 ### 本地启动
 
@@ -334,6 +353,197 @@ flutter run
 它不在 `flutter test` 与 CI 里的原因：用例要连真实后端（`setUpAll` 会用 `backend/.venv`
 的 python 自起自停 uvicorn，若 8000 端口已有服务则直接复用），而 CI 未装 Flutter SDK；
 答辩现场请在 `backend/.venv` 装好依赖后再跑这一条。
+
+### 从零复现（干净环境 → 跑出结果）
+
+这一节给"换台机器重新走一遍"用：五步、每步的期望输出都写在下面。对不上先看第 5 节的
+「常见失败」，别急着改代码。**所有命令都在仓库根目录执行**（不是 `backend/` 里）。
+
+**第 0 步 · 前提**
+
+- Python **3.11 或以上**。仓库根有 `.python-version`（内容 `3.11`），CI 与 `backend/Dockerfile`
+  也都是 3.11；本机用 3.13 能跑，但依赖锁按 3.11 解析，保证镜像装得上。
+- Git。**不需要 Docker**，**不需要联网下载数据**：三张冻结表随仓库分发（共约 38 KB）。
+
+**第 1 步 · 克隆**
+
+```powershell
+git clone git@github.com:lvwanze/CareerOS.git
+cd CareerOS
+```
+
+期望：`ls` 能看到 `backend/ docs/ scripts/ pyproject.toml requirements.lock`。
+克隆完成时三张 CSV 是 **LF 行尾**（`.gitattributes` 强制），这一点后面校验 sha256 时要用。
+
+**第 2 步 · 建环境并装依赖（一条命令）**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.lock -r backend/requirements-dev.txt
+```
+
+期望输出（版本号必须与锁文件一致，节选）：
+
+```
+Successfully installed fastapi-0.165.0 numpy-2.4.6 pandas-3.1.2 pydantic-2.14.4
+  scikit-learn-1.9.1 shap-0.51.0 uvicorn-0.55.0 ... coverage-7.x ruff-0.17.x mypy-2.x
+```
+
+- `requirements.lock` 是**运行时精确版本**（`uv pip compile` 生成，目标 3.11）；
+- `backend/requirements-dev.txt` 补 `ruff / mypy / coverage / pytest`（质量门要用）。
+
+`pyproject.toml` 里有 `[project]`，所以也可以 `pip install -e ".[dev]"` 把 `backend/packages`
+装进环境；但**跑质量门不需要**——`scripts/ci.py` 自己会设 `PYTHONPATH=backend`。
+
+**第 3 步 · 质量门（约 3 分钟）**
+
+```powershell
+python scripts/ci.py
+```
+
+期望输出（末尾汇总必须六项全 PASS）：
+
+```
+349 passed, 5 warnings in 214.63s
+TOTAL                                                  2101    162    542    69    90%
+  PASS  ruff-lint (exit=0)
+  PASS  ruff-format (exit=0)
+  PASS  mypy (exit=0)
+  PASS  architecture (exit=0)
+  PASS  pytest (exit=0)
+  PASS  coverage (exit=0)
+质量门全绿
+```
+
+> 用例条数会随提交增长（2026-12-02 合并 PR #31 后为 349 条 / 2101 stmts / 90%），
+> 判定标准是**六项全 PASS**，不要把上面的具体条数当断言——条数对不上不代表失败，
+> 只有出现 `FAIL` 或非零退出才算不过。
+
+`5 warnings` 是 `StarletteDeprecationWarning` 与 mlflow 的 sqlalchemy 提示，不影响结果。
+
+**第 4 步 · 训练模型包（约 30 秒）**
+
+```powershell
+python backend/scripts/train_distill.py
+```
+
+期望输出：
+
+```
+训练完成：4200 条合成画像，训练/验证/测试 = 2926/617/657
+测试集：Top-1 一致率 0.6621，Hit@5 0.9696，MRR 0.7938，NDCG@5 0.9636
+对比（决策树）：Top-1 一致率 0.516，Hit@5 0.6104，MRR 0.5743，NDCG@5 0.6299
+决策规则：K=5（验证集选定）
+报告：backend/reports/train_report.json
+报告：backend/reports/train_report.md
+模型包：backend/models/model.pkl
+模型包：backend/models/bundle_meta.json
+```
+
+**四个指标必须逐位相同**（固定种子 `DEFAULT_SEED`）。至于"报告文件逐字节相同"，
+条件是**同一套环境**，缺一项就会差一点点。2026-12-01 在本机逐项试过，结论如下：
+
+| 变量 | 不加控制会怎样 | 怎么对齐 |
+|---|---|---|
+| 工作区 CSV 行尾 | `data.fingerprint.sha256_computed` 三行不同 + 多一行 sha256 警告 | 见下一节「sha256 说明」；新克隆是 LF，不受影响 |
+| `numpy` / `pandas` 版本 | JSON 的 `dependencies` 段两行不同 | 用 `requirements.lock`（或显式 pin 到目标版本） |
+| Python 补丁版本 | JSON/MD 的 `dependencies.python` 一行不同 | 需要**同一个补丁版本**（入库那份是 3.12.16） |
+| 是否带 `--explain` | 入库那份有 `explanation` 段，不加就整段缺失 | 复现入库版本要带 `--explain` |
+
+实测数据（3.13.14 + 锁文件 + LF 数据 + `--explain`）：JSON 与 MD 与入库版本的差异
+**只剩 `dependencies.python` 这一个字段**（`3.13.14` vs `3.12.16`），
+数据指纹、配置指纹（`551e0b92…`）、四个指标、解释段全部逐字节相同。
+换句话说：**换解释器补丁版本是唯一还会动的变量**；想完全一致就用 3.12.16 重建环境。
+
+顺带一个提醒：报告里的 `dependencies` 是**如实记录**当时环境，跨机器不同不算错，
+比对时请排除这一段，别把"环境记录"当成"结果不一致"。
+
+**第 5 步 · 推理与单条解释**
+
+```powershell
+python backend/scripts/predict.py --input backend/models/samples.csv
+python backend/scripts/explain.py --sample-id sample-1
+```
+
+期望输出（节选，前者是 JSON、后者是表格）：
+
+```
+{"model_version": "distill-v1.0.0", "decision_rule": {"type": "top_k", "k": 5}, "sample_count": 3,
+ "predictions": [{"sample_id": "sample-1", "predictions": [
+   {"occupation_id": "OCC-ONET-15-1254.00", "occupation_name": "Web Developers", "probability": 0.8484},
+   {"occupation_id": "OCC-ONET-15-1251.00", "occupation_name": "Computer Programmers", "probability": 0.0764}, ...]}]}
+
+样本 sample-1 → OCC-ONET-15-1254.00  Web Developers
+基准值 base = +2.475102
+  +5.025565  Programming / 编程
+  ...
+base + Σ贡献 = +11.896882 ；模型原始输出 = +11.896882
+残差 = 1.776e-15（容差 1e-09，清单要求 < 1e-6）→ 等式闭合 ✅
+```
+
+想跑在线服务，再补一条（`/ready` 要看到 `engine: real` 与 28/35/492 三个数）：
+
+```powershell
+$env:PYTHONPATH="backend"; python -m uvicorn packages.service.main:app --port 8010
+```
+
+### 数据来源与 sha256
+
+- **来源**：O*NET 31.0（2026-08 发布），`https://www.onetcenter.org/dl_files/database/db_31_0_csv/`
+- **许可**：CC BY 4.0，需标注来源；美国就业市场数据，不代表中国就业市场
+- **数据集版本**：`0.5.0`，冻结于 2026-11-18，登记在 `backend/data/manifest.json`
+- **口径**：职业白名单 28 个、技能 35 条、关联 492 条；只收 `importance ≥ 3.0`，
+  不新增列，`required_level = round(LV×4/7)`
+
+| 文件 | 行数 | sha256（LF 字节） |
+|---|---|---|
+| `backend/data/processed/occupations.csv` | 28 | `087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512` |
+| `backend/data/processed/skills.csv` | 35 | `59ca8b64bb1c295cc6fb4a5e84ba3429cb21e20d3a6d09c671132e19825a12db` |
+| `backend/data/processed/occupation_skills.csv` | 492 | `00044bd0943fd019b7805633f0b6412258c71dd4c1fa6b11997020e75e02f8bb` |
+
+**这三个哈希算的是"LF 换行"的字节**，这是最容易踩的一处：
+
+- 仓库里存的就是 LF（`.gitattributes`：`backend/data/**/*.csv text eol=lf`），所以新克隆的
+  工作区文件算出来应当与上表一致；
+- 若你在 Windows 上用 `Get-FileHash` 算出**不一样**的值，通常不是数据被改了，而是这份工作区
+  的文件被检出成 CRLF（老克隆、或有人用 Excel 打开后另存过）。字节变了，哈希自然变；
+- 因此架构测试 `test_data_fingerprint_intact` **不读工作区文件**，而是用
+  `git show HEAD:<path>` 取规范字节再算（见 `backend/tests/architecture/test_architecture.py`
+  的 `_canonical_bytes`）——这样 Windows 的 CRLF 不会把质量门弄红；
+- 校验正确姿势：
+
+```powershell
+git show HEAD:backend/data/processed/occupations.csv > occ.lf.csv
+python -c "import hashlib,pathlib;print(hashlib.sha256(pathlib.Path('occ.lf.csv').read_bytes()).hexdigest())"
+# 087a2484e1a6db12497dda2bbbadf8bc37bfe50adb741c18334d0b5e00cc2512
+```
+
+- 老克隆想把工作区文件改回 LF，别用 `git checkout-index -f`（实测它不重写已存在的文件），
+  正确做法是删掉再从索引检出：
+
+```powershell
+Remove-Item backend/data/processed/occupations.csv,backend/data/processed/skills.csv,backend/data/processed/occupation_skills.csv
+git checkout -- backend/data/processed/
+git ls-files --eol backend/data/processed   # 三行都应是 i/lf w/lf
+```
+
+  （`git status` 不会变化——行尾是检出属性，不是内容修改。）
+
+原始 O*NET CSV 不在仓库里（`backend/data/raw/` 已忽略）。要重建三表，按
+`backend/scripts/build_dataset.py` 头部说明下载三份原始文件并核对哈希，再运行该脚本，
+产出应与上表逐字节一致。
+
+### 常见失败
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `ModuleNotFoundError: No module named uvicorn` | 没装依赖，或用的不是 `.venv` 里的解释器 | 确认已激活 `.venv`；`python -m pip install -r requirements.lock` |
+| `ModuleNotFoundError: No module named packages` | 不在仓库根执行，或没设 `PYTHONPATH` | 脚本一律在仓库根跑；`scripts/ci.py` 会自己设 |
+| 训练时报 `数据文件 sha256 与 manifest 不一致` | 工作区 CSV 是 CRLF（见上一节） | 新克隆应为 LF；老克隆用 `git show HEAD:...` 校验，或重新检出这三份 CSV |
+| Python 3.11 装 numpy 失败 | 用了 `requirements.txt` 且源里解析到 numpy 2.5（要求 ≥3.12） | 用 `requirements.lock`（按 3.11 解析到 2.4.x） |
+| `mlflow` 相关的 3 条测试 skip | 未装 mlflow（它在 dev 清单里，生产镜像不装） | 预期行为，不算漏测 |
+| `python scripts/ci.py` 报 `ruff format` 失败 | 改了代码没格式化 | `.\.venv\Scripts\python -m ruff format backend scripts/ci.py` |
 
 ### 模块边界
 
@@ -453,7 +663,7 @@ FastAPI 接收请求
 - [x] 能够生成基础职业发展路径。（TC-API-05/06 校验真实三层树结构与 `/api/v1/tree`，树页 `skill_tree_page.dart:41` 走真实接口，实测通过）
 - [x] FastAPI 能够正常接收请求并返回结果。（TC-API-01/02，`/health` 与 `/recommendations` 200，实测通过）
 - [x] Flutter 能够展示完整推荐结果。（三页全用 `ApiService`：`questionnaire_page.dart:52`、`recommendation_page.dart:40`、`skill_tree_page.dart:41`，响应模型已解析展示，PR#20 已合入 main）
-- [x] 核心算法与 API 测试通过。（`python -m pytest backend/tests/acceptance -q` → **92 passed / 0 skipped**；全量 **327 passed** / 327 collected；2026-12-02 main `a3fad30` 实测，`python scripts/ci.py` 质量门全绿，覆盖率 90%（1929 stmts，观测值））
+- [x] 核心算法与 API 测试通过。（`python -m pytest backend/tests/acceptance -q` → 92 passed / 0 skipped；全量 `349 passed` / `349 collected`、覆盖率 90%，2026-12-02 合并 PR #31 后实测，口径以 `AGENTS.md` §3 为唯一权威源）
 - [ ] 能够完成一次完整的系统演示。〔前端三页与后端已接通、可现场联调；但演示录制/截图等证据尚未归档，故本项仍不勾。功能已具备，缺的是证据材料〕
 
 ---

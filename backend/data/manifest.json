@@ -23,6 +23,26 @@
       }
     }
   ],
+  "raw_files": {
+    "note": "原始 O*NET 31.0 CSV 未纳入 Git（体积较大），从官方直链下载后放 data/raw/onet31_csv/。下表为 2026-12-01 实测 sha256，与 build_dataset.py 头部记录三项完全一致；clean clone 复现须先按此核对。",
+    "download": "https://www.onetcenter.org/dl_files/database/db_31_0_csv/",
+    "location": "data/raw/onet31_csv/ (gitignored)",
+    "verified_at": "2026-12-01",
+    "files": {
+      "occupation_data.csv": {
+        "sha256": "a09eae1d6609686e44e05b7290993a1c8b523d8ca224bc0eedc194c855c3ee02",
+        "row_count": 1016
+      },
+      "essential_skills.csv": {
+        "sha256": "68c4d31d8c55077238395dca40cc4e6d32e6a608b5474bb8264b1f98ae415bd7",
+        "row_count": 18200
+      },
+      "transferable_skills.csv": {
+        "sha256": "f17d0419e818a3bf2f55076510c76c4aef01cc8f5aee2670d2f44f6f44ac60f7",
+        "row_count": 45500
+      }
+    }
+  },
   "selection_reason": "依据 decisions.md ADR-003 与实测：O*NET 31.0 是唯一同时提供技能重要性(IM 1-5)和要求等级(LV 0-7)两套数值评分的开放数据，与 data_contract.md 的 importance/required_level 一一对应。经负责人确认，第一阶段只用 O*NET 31.0，不引入 ESCO。",
   "files": {
     "occupations.csv": {
@@ -114,6 +134,38 @@
     "缺失值：CSV 留空字符串，不写 null/NA/-；导出 UTF-8 无 BOM、逗号分隔、LF 换行、首行表头",
     "字段严格遵循 data_contract.md V1.0：未新增 occupation_name/skill_name/skill_category/required_level_raw 等列，展示名沿用已有 name/category"
   ],
+  "cleaning_impact": {
+    "note": "2026-12-01 用 data/raw/onet31_csv/ 原始 CSV 实测每条清洗规则的影响行数，逐级复刻 build_dataset.py 的过滤链，数字可现场重算。原始长表行数以评分记录计；关联表按 (职业,技能) 组合计。",
+    "measured_at": "2026-12-01",
+    "occupations": {
+      "raw_rows": 1016,
+      "rule": "职业白名单 28 个（23 个 15- + 5 个 13-）",
+      "kept": 28,
+      "removed_by_whitelist": 988
+    },
+    "skills": {
+      "essential_rows": 18200,
+      "essential_distinct": 10,
+      "transferable_rows": 45500,
+      "transferable_distinct": 25,
+      "rule": "两来源合并、按 skill_id/Element ID 去重，交集为 0",
+      "merged_final": 35
+    },
+    "relations": {
+      "raw_score_rows": 63700,
+      "raw_distinct_pairs": 31850,
+      "after_occupation_whitelist": 980,
+      "removed_by_occupation_whitelist": 30870,
+      "after_dual_score_required": 980,
+      "removed_missing_im_or_lv": 0,
+      "after_im_threshold_3_0": 492,
+      "removed_by_im_threshold": 488,
+      "after_orphan_removal": 492,
+      "removed_orphans": 0,
+      "rule": "只保留 IM 与 LV 双评分齐全且 IM>=3.0 的组合；去孤立后 492 行",
+      "final_rows": 492
+    }
+  },
   "open_issues": [
     "【待转告吕宛泽】data_contract.md 公共契约的 required_level 字段说明建议补『实际值域 1~3』，避免前端/测试按 0~4 全档位断言失败；数据侧不私自改公共契约",
     "赵帝臣 A6：技能粒度偏粗（35 种），实测 28 职业平均 Jaccard 相似度 0.665，若推荐区分度不足再从 O*NET Technology Skills 扩充；扩充时优先补技能差异大的职业（设计/运维/硬件类）",

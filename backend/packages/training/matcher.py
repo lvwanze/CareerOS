@@ -28,17 +28,23 @@ import numpy as np
 import pandas as pd
 from packages.training.model_config import ACTIVE_CONFIG
 
+# 相对导入（.. = packages）而不是 from packages.core.settings import ...：
+# ruff 的 first-party 探测依赖目录结构，绝对写法在 Windows 与 CI 的 Linux 上
+# 会被判成不同分组、要求不同的空行，本机全绿而 CI 报 I001。相对导入固定归 local 组。
+from ..core.settings import get_settings
+
 logger = logging.getLogger(__name__)
 
 # backend/data/processed
-# parents[0]=training  parents[1]=packages  parents[2]=backend
-# 不硬编码绝对路径，换机器或换人 clone 都能跑
-DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "processed"
+# 数据目录统一取 core.settings（ADR-011 复审条件③：数据入口收敛到一处），
+# 本模块不再用 parents[N] 自己推。换机器、换人 clone、换启动目录都不受影响，
+# 因为 settings 是按 core/settings.py 的文件位置算的。
+DATA_DIR = get_settings().processed_dir
 
 # 数据目录覆盖开关。默认不设置 → 用上面的 DATA_DIR（生产行为不变）；
 # 测试要用 tmp_path 里的三张小表时，设 KNOWLEDGE_DATA_DIR=<含三张 csv 的目录>。
-# 注意：这里不新增第二处 parents[...] 推算——架构测试 test_data_dir_not_scattered
-# 锁定推算点总数，覆盖逻辑必须复用 DATA_DIR 这个已登记的基线常量。
+# 注意：覆盖逻辑只在 DATA_DIR 之上叠加运行时解析，不重新引入 parents[...] 推算——
+# 全仓推算点只剩 core/settings.py 一处，架构测试 test_data_dir_not_scattered 只放行它。
 DATA_DIR_ENV = "KNOWLEDGE_DATA_DIR"
 
 
@@ -478,6 +484,9 @@ def recommend(
 
 # 公开别名：service 层要自己构建索引时用这个，不要直接 import 带下划线的名字
 build_index = _build_index
+# 同理：模型包（bundle.py）算"逐技能贡献"时要用同一套达标度公式，
+# 自己再抄一遍 min(level/required, 1) 迟早漂。这里只放行这一个纯函数。
+achievement = _achievement
 
 
 __all__ = [
