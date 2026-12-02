@@ -12,18 +12,19 @@
 
 ## 分工（按任务书 M1–M9）
 
-| 任务书模块 | 负责人 | 主要工作 | 
-| --- | --- | --- | --- |
-| M1 问题定义与设计文档 | 高帅龙（主笔）、赵帝臣（算法口径）、薛宏博（证据归档） | design.md 五问与四口径、主指标与朴素基线（随机 0.1979 / 热度 0.4505）、≥2 条 ADR；赵帝臣按数据契约确定算法输入 | 
-| M2 仓库骨架与环境 | 代旭（README / 依赖锁 / 可安装包）、吕宛泽（里程碑 tag）、赵帝臣（train_distill / predict 命令与预期输出）、薛宏博（证据归档） | 提交历史与 tag、依赖锁定与 Python 版本、README「从零复现」整段（clone→venv→安装→ci.py→train_distill→predict） | 
-| M3 配置与可复现 | 赵帝臣、薛宏博（证据归档） | TOP_K=5 / DIVERSITY_THETA=0.90 / 随机种子 / 切分比例 / 蒸馏超参收进 `backend/configs/`（如 base.yaml），pydantic `extra="forbid"`，配置指纹沿用现有机制 | 
-| M4 数据准备与数据集契约 | 高帅龙（manifest / 清洗规则）、赵帝臣（feature_catalog 唯一来源）、代旭（招聘数据采集与统计）、薛宏博（证据归档） | 来源许可与原始 sha256、每条清洗规则影响行数、切分口径、特征清单、manifest 完整度；代旭完成招聘数据基础采集 / 清洗 / 统计 | 
-| M5 训练、基线与评估 M6 模型解释 M7 模型包与推理入口| 吕宛泽 | 蒸馏训练、四模型同口径对比、验证集决策规则、报告代码生成 SHAP 全局与单条解释、加和测试、局限说明  bundle 元数据、CLI 推理、输入校验、加载核对 | 
-| M8 测试与质量门 | 薛宏博（测试设计与验收）质量门测试 | 薛：功能测试清单、数据结构与字段校验测试、算法输入输出测试、职业推荐与技能差距测试、FastAPI 接口测试、异常输入 / 空数据 / 边界检查、端到端联调、测试结果与实验报告整理；ci.py 一条命令质量门、纯函数单测、合成 e2e、破坏实验 | |
-| M9 与编程智能体协作 | 吕宛泽 | AGENTS.md 与质量门一致、ai-log 提示词留痕、AI 出错实例 | 
-|Flutter 前端与系统集成|吕宛泽|
-| 扩展 A 档（X1 / X8 / X12 / X22，25 分） | 代旭（X8 服务实现与维护） | 多模型对比、推理服务（FastAPI 初始化、画像校验、推荐 API 调用 matcher-v1、推荐结果与技能差距整理、发展路径、统一响应与异常）、漂移检测、架构与接口文档 | §扩展 A 档、附录 C |
-| 扩展 B 档（X2 / X4 / X16 / X18，30 分） | 吕宛泽 | 深入评估、解释审计、守门测试、CI 与提交前检查 | §扩展 B 档 |
+| 任务书模块 | 负责人（按真实 commit） | 主要工作与证据（commit / 文件） |
+| --- | --- | --- |
+| M1 方案设计 | 高帅龙、赵帝臣、吕宛泽 | 高帅龙 c854624：docs/design.md（138 行）、ADR-011/012、manifest 补 raw sha256 与清洗影响；赵帝臣：docs/model_card.md 主笔（基线/指标，8 次提交）；吕宛泽：docs/problem.md、manifest 冻结口径 |
+| M2 工程化 | 代旭、薛宏博、吕宛泽 | 代旭 b28d654：pyproject 打包元数据、requirements.lock、.python-version、README「从零复现」；薛宏博 e783fc9：ruff format 入质量门；吕宛泽：质量门补充与绿基线 |
+| M3 配置与契约 | 代旭、吕宛泽、赵帝臣 | 代旭 68b6e61：core/settings.py 配置系统、extra="forbid"、test_settings.py；吕宛泽 062474f：配置指纹写入 bundle_meta；赵帝臣 350c995：超参外置 model_config.py |
+| M4 数据 | 代旭、高帅龙、吕宛泽 | 代旭 4ac5f0a：招聘数据管线（clean_recruitment.py、job_postings.manifest、数据源调研报告）；高帅龙 39f4b7a / 7aaf592：build_dataset、check_feature_catalog、data_card、feature_catalog；吕宛泽 272d516 / 062474f：manifest 冻结包、中英映射、feature_catalog 更新 |
+| M5 训练与评估 | 吕宛泽、赵帝臣 | 吕宛泽 6333f1b：distill.py、train_distill.py 蒸馏主链、四模型对比（0.6621 / 0.9696 / 0.7938 / 0.9636）、K=5 决策规则；062474f：决策树同口径对比；赵帝臣 93ce4c5：train.py pointwise 训练链路；69ac1af：离线评估与 20 例弱标注集 |
+| M6 可解释性 | 吕宛泽、赵帝臣 | 吕宛泽 6333f1b：SHAP 全局/单条、加性恒等式测试、explain.py；960167a：explain_audit.py；赵帝臣 594a655：explain 命令与 SkillGap.contribution |
+| M7 模型包与推理 | 吕宛泽、代旭 | 吕宛泽 6333f1b：bundle.py、predict.py、bundle_meta 八类元数据与加载校验；代旭 7e95aa7 / 1272252：pack_bundle/predict/explain CLI 并行实现（PR #31） |
+| M8 质量门与测试 | 薛宏博、吕宛泽、高帅龙、代旭 | 薛宏博 9cf28f7：scripts/ci.py 五步门 + Actions + AGENTS 初版；012be65：架构测试；吕宛泽 960167a：guardrails 5 条 + pre-commit；高帅龙 979be9a：M8 fixture/自检/e2e；代旭 a518574：CI 修复 |
+| M9 文档与 AI 记录 | 吕宛泽、薛宏博、赵帝臣 | 吕宛泽：docs/ai-log.md 全部记录（4 次提交）、AGENTS.md 现行维护（6 次）；薛宏博 9cf28f7：AGENTS.md 初版；赵帝臣：AGENTS 4 次增补 |
+| Flutter 前端 | 吕宛泽 | 0b33bea / 435112e / dcd7fc7 / 83d2371：填报/推荐/发展树三页、真实推荐 API 对接、localStorage 清理、学习动态 |
+| 扩展项（A档 X1/X8/X12/X22 · B档 X2/X4/X16/X18） | 吕宛泽、代旭、赵帝臣、薛宏博 | 吕宛泽：X1 四模型对比（062474f）、X2 深入评估、X4 解释审计、X16 守门测试、X18 pre-commit（960167a）；代旭：X8 推理服务与路由/契约、X22 OpenAPI 快照（74d153c）；赵帝臣：X12 PSI 漂移监控与 drill（427ded1）；薛宏博：X18 CI 六步门底座（e783fc9） |
 
 ## M1 问题定义与设计文档（10 分）— 高帅龙（主笔）/ 赵帝臣（口径）
 
