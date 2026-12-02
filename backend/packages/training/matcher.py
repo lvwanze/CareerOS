@@ -279,17 +279,25 @@ def _score_occupation(group: pd.DataFrame, user_skills: dict) -> tuple[float, li
 
     match_score = Σ(w × 达标度) / Σw
     分母用「该职业挂载技能的权重和」，因此 1.0 是可达的（全部达标即为满分）。
+
+    每条 gap 附 `contribution = w_i × 达成度_i / Σw`，即该技能对总分的贡献。
+    这是纯代数拆分、不是近似：`Σ contribution == match_score`（浮点误差 1e-15 量级），
+    基准值为 0。线上解释直接用这份数字，不再训第二个模型来「解释」规则打分。
     """
     numerator = 0.0
     denominator = 0.0
     gaps = []
+    weighted: list[float] = []
 
     for row in group.itertuples(index=False):
         weight = row.weight
         denominator += weight
 
         self_level, evidence_level = user_skills.get(row.skill_id, (0, "none"))
-        numerator += weight * _achievement(self_level, row.required_level)
+        achievement = _achievement(self_level, row.required_level)
+        weighted_achievement = weight * achievement
+        numerator += weighted_achievement
+        weighted.append(weighted_achievement)
 
         gaps.append(
             {
@@ -303,6 +311,11 @@ def _score_occupation(group: pd.DataFrame, user_skills: dict) -> tuple[float, li
         )
 
     score = numerator / denominator if denominator > 0 else 0.0
+
+    # 第二遍才填贡献：分母要等全部技能累加完才知道
+    for gap, value in zip(gaps, weighted):
+        gap["contribution"] = (value / denominator) if denominator > 0 else 0.0
+
     return score, gaps
 
 

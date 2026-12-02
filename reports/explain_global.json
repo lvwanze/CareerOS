@@ -1,0 +1,1506 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T10:19:13",
+    "model_version": "matcher-v1",
+    "seed": 20261201,
+    "feature_dim": 144,
+    "n_background": 14560,
+    "n_instances": 3640,
+    "n_train_samples": 14560,
+    "permutation_repeats": 5,
+    "identity_tolerance": 1e-06,
+    "bar_chart": "explain_global_bar.png",
+    "beeswarm_chart": "explain_beeswarm.png"
+  },
+  "identity": {
+    "n_instances": 3640,
+    "max_error": 2.1316282072803006e-14,
+    "tolerance": 1e-06,
+    "passed": true
+  },
+  "global": {
+    "ranking": [
+      {
+        "rank": 1,
+        "feature": "extra::mean_achievement",
+        "name": "聚合指标::mean_achievement",
+        "group": "extra",
+        "group_label": "聚合指标",
+        "mean_abs_shap": 6.628707
+      },
+      {
+        "rank": 2,
+        "feature": "extra::coverage",
+        "name": "聚合指标::coverage",
+        "group": "extra",
+        "group_label": "聚合指标",
+        "mean_abs_shap": 3.463974
+      },
+      {
+        "rank": 3,
+        "feature": "extra::covered_weight",
+        "name": "聚合指标::covered_weight",
+        "group": "extra",
+        "group_label": "聚合指标",
+        "mean_abs_shap": 2.947962
+      },
+      {
+        "rank": 4,
+        "feature": "achievement::SKILL-ONET-2.B.2.i",
+        "name": "达成度::Complex Problem Solving",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.704123
+      },
+      {
+        "rank": 5,
+        "feature": "extra::gap_count",
+        "name": "聚合指标::gap_count",
+        "group": "extra",
+        "group_label": "聚合指标",
+        "mean_abs_shap": 1.690385
+      },
+      {
+        "rank": 6,
+        "feature": "achievement::SKILL-ONET-2.A.1.c",
+        "name": "达成度::Writing",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.561817
+      },
+      {
+        "rank": 7,
+        "feature": "achievement::SKILL-ONET-2.B.4.g",
+        "name": "达成度::Systems Analysis",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.52916
+      },
+      {
+        "rank": 8,
+        "feature": "achievement::SKILL-ONET-2.B.4.e",
+        "name": "达成度::Judgment and Decision Making",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.522106
+      },
+      {
+        "rank": 9,
+        "feature": "achievement::SKILL-ONET-2.A.2.d",
+        "name": "达成度::Monitoring",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.443018
+      },
+      {
+        "rank": 10,
+        "feature": "achievement::SKILL-ONET-2.A.2.a",
+        "name": "达成度::Critical Thinking",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.434786
+      },
+      {
+        "rank": 11,
+        "feature": "achievement::SKILL-ONET-2.A.1.b",
+        "name": "达成度::Active Listening",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.396331
+      },
+      {
+        "rank": 12,
+        "feature": "self::SKILL-ONET-2.B.3.e",
+        "name": "画像自评等级::Programming",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 1.368961
+      },
+      {
+        "rank": 13,
+        "feature": "achievement::SKILL-ONET-2.A.1.d",
+        "name": "达成度::Speaking",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.357278
+      },
+      {
+        "rank": 14,
+        "feature": "achievement::SKILL-ONET-2.A.2.b",
+        "name": "达成度::Active Learning",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.352343
+      },
+      {
+        "rank": 15,
+        "feature": "achievement::SKILL-ONET-2.A.1.a",
+        "name": "达成度::Reading Comprehension",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.334877
+      },
+      {
+        "rank": 16,
+        "feature": "achievement::SKILL-ONET-2.B.4.h",
+        "name": "达成度::Systems Evaluation",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.274614
+      },
+      {
+        "rank": 17,
+        "feature": "achievement::SKILL-ONET-2.B.5.a",
+        "name": "达成度::Time Management",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 1.138256
+      },
+      {
+        "rank": 18,
+        "feature": "self::SKILL-ONET-2.A.1.e",
+        "name": "画像自评等级::Mathematics",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 1.010283
+      },
+      {
+        "rank": 19,
+        "feature": "required::SKILL-ONET-2.B.4.h",
+        "name": "职业要求等级::Systems Evaluation",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.970429
+      },
+      {
+        "rank": 20,
+        "feature": "weight::SKILL-ONET-2.A.1.a",
+        "name": "技能权重::Reading Comprehension",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.943449
+      },
+      {
+        "rank": 21,
+        "feature": "weight::SKILL-ONET-2.A.1.c",
+        "name": "技能权重::Writing",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.837827
+      },
+      {
+        "rank": 22,
+        "feature": "self::SKILL-ONET-2.B.3.a",
+        "name": "画像自评等级::Operations Analysis",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.837033
+      },
+      {
+        "rank": 23,
+        "feature": "required::SKILL-ONET-2.A.2.a",
+        "name": "职业要求等级::Critical Thinking",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.755916
+      },
+      {
+        "rank": 24,
+        "feature": "achievement::SKILL-ONET-2.B.1.b",
+        "name": "达成度::Coordination",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.723952
+      },
+      {
+        "rank": 25,
+        "feature": "weight::SKILL-ONET-2.B.3.b",
+        "name": "技能权重::Technology Design",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.719426
+      },
+      {
+        "rank": 26,
+        "feature": "weight::SKILL-ONET-2.B.4.h",
+        "name": "技能权重::Systems Evaluation",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.698439
+      },
+      {
+        "rank": 27,
+        "feature": "self::SKILL-ONET-2.B.1.b",
+        "name": "画像自评等级::Coordination",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.66869
+      },
+      {
+        "rank": 28,
+        "feature": "required::SKILL-ONET-2.A.1.a",
+        "name": "职业要求等级::Reading Comprehension",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.63078
+      },
+      {
+        "rank": 29,
+        "feature": "self::SKILL-ONET-2.A.2.c",
+        "name": "画像自评等级::Learning Strategies",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.581996
+      },
+      {
+        "rank": 30,
+        "feature": "self::SKILL-ONET-2.B.3.m",
+        "name": "画像自评等级::Quality Control Analysis",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.577257
+      },
+      {
+        "rank": 31,
+        "feature": "weight::SKILL-ONET-2.B.5.a",
+        "name": "技能权重::Time Management",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.533437
+      },
+      {
+        "rank": 32,
+        "feature": "required::SKILL-ONET-2.B.3.g",
+        "name": "职业要求等级::Operations Monitoring",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.504096
+      },
+      {
+        "rank": 33,
+        "feature": "self::SKILL-ONET-2.B.4.h",
+        "name": "画像自评等级::Systems Evaluation",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.458802
+      },
+      {
+        "rank": 34,
+        "feature": "weight::SKILL-ONET-2.B.2.i",
+        "name": "技能权重::Complex Problem Solving",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.456643
+      },
+      {
+        "rank": 35,
+        "feature": "self::SKILL-ONET-2.B.1.a",
+        "name": "画像自评等级::Social Perceptiveness",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.435999
+      },
+      {
+        "rank": 36,
+        "feature": "self::SKILL-ONET-2.B.3.g",
+        "name": "画像自评等级::Operations Monitoring",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.434851
+      },
+      {
+        "rank": 37,
+        "feature": "self::SKILL-ONET-2.B.1.e",
+        "name": "画像自评等级::Instructing",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.373457
+      },
+      {
+        "rank": 38,
+        "feature": "required::SKILL-ONET-2.B.1.e",
+        "name": "职业要求等级::Instructing",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.370641
+      },
+      {
+        "rank": 39,
+        "feature": "self::SKILL-ONET-2.B.5.a",
+        "name": "画像自评等级::Time Management",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.369669
+      },
+      {
+        "rank": 40,
+        "feature": "required::SKILL-ONET-2.B.1.d",
+        "name": "职业要求等级::Negotiation",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.364645
+      },
+      {
+        "rank": 41,
+        "feature": "required::SKILL-ONET-2.B.3.e",
+        "name": "职业要求等级::Programming",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.361908
+      },
+      {
+        "rank": 42,
+        "feature": "weight::SKILL-ONET-2.A.1.b",
+        "name": "技能权重::Active Listening",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.354512
+      },
+      {
+        "rank": 43,
+        "feature": "weight::SKILL-ONET-2.B.1.d",
+        "name": "技能权重::Negotiation",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.353337
+      },
+      {
+        "rank": 44,
+        "feature": "weight::SKILL-ONET-2.B.1.e",
+        "name": "技能权重::Instructing",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.35041
+      },
+      {
+        "rank": 45,
+        "feature": "required::SKILL-ONET-2.A.1.f",
+        "name": "职业要求等级::Science",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.324235
+      },
+      {
+        "rank": 46,
+        "feature": "achievement::SKILL-ONET-2.B.3.m",
+        "name": "达成度::Quality Control Analysis",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.313745
+      },
+      {
+        "rank": 47,
+        "feature": "required::SKILL-ONET-2.A.1.e",
+        "name": "职业要求等级::Mathematics",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.311631
+      },
+      {
+        "rank": 48,
+        "feature": "weight::SKILL-ONET-2.A.1.f",
+        "name": "技能权重::Science",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.29751
+      },
+      {
+        "rank": 49,
+        "feature": "weight::SKILL-ONET-2.B.5.b",
+        "name": "技能权重::Management of Financial Resources",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.285089
+      },
+      {
+        "rank": 50,
+        "feature": "required::SKILL-ONET-2.B.5.a",
+        "name": "职业要求等级::Time Management",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.266472
+      },
+      {
+        "rank": 51,
+        "feature": "required::SKILL-ONET-2.B.5.b",
+        "name": "职业要求等级::Management of Financial Resources",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.25979
+      },
+      {
+        "rank": 52,
+        "feature": "achievement::SKILL-ONET-2.A.1.e",
+        "name": "达成度::Mathematics",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.256389
+      },
+      {
+        "rank": 53,
+        "feature": "self::SKILL-ONET-2.B.1.f",
+        "name": "画像自评等级::Service Orientation",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.252172
+      },
+      {
+        "rank": 54,
+        "feature": "required::SKILL-ONET-2.B.3.b",
+        "name": "职业要求等级::Technology Design",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.249083
+      },
+      {
+        "rank": 55,
+        "feature": "self::SKILL-ONET-2.B.1.c",
+        "name": "画像自评等级::Persuasion",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.227737
+      },
+      {
+        "rank": 56,
+        "feature": "self::SKILL-ONET-2.B.3.b",
+        "name": "画像自评等级::Technology Design",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.226363
+      },
+      {
+        "rank": 57,
+        "feature": "achievement::SKILL-ONET-2.B.1.c",
+        "name": "达成度::Persuasion",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.226358
+      },
+      {
+        "rank": 58,
+        "feature": "self::SKILL-ONET-2.A.1.f",
+        "name": "画像自评等级::Science",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.224235
+      },
+      {
+        "rank": 59,
+        "feature": "self::SKILL-ONET-2.A.2.d",
+        "name": "画像自评等级::Monitoring",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.223908
+      },
+      {
+        "rank": 60,
+        "feature": "weight::SKILL-ONET-2.A.2.c",
+        "name": "技能权重::Learning Strategies",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.222387
+      },
+      {
+        "rank": 61,
+        "feature": "required::SKILL-ONET-2.B.1.f",
+        "name": "职业要求等级::Service Orientation",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.219233
+      },
+      {
+        "rank": 62,
+        "feature": "achievement::SKILL-ONET-2.B.3.k",
+        "name": "达成度::Troubleshooting",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.216563
+      },
+      {
+        "rank": 63,
+        "feature": "required::SKILL-ONET-2.B.5.d",
+        "name": "职业要求等级::Management of Personnel Resources",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.215732
+      },
+      {
+        "rank": 64,
+        "feature": "self::SKILL-ONET-2.B.4.g",
+        "name": "画像自评等级::Systems Analysis",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.213342
+      },
+      {
+        "rank": 65,
+        "feature": "weight::SKILL-ONET-2.B.3.e",
+        "name": "技能权重::Programming",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.207096
+      },
+      {
+        "rank": 66,
+        "feature": "weight::SKILL-ONET-2.A.2.d",
+        "name": "技能权重::Monitoring",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.204836
+      },
+      {
+        "rank": 67,
+        "feature": "achievement::SKILL-ONET-2.B.3.g",
+        "name": "达成度::Operations Monitoring",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.200897
+      },
+      {
+        "rank": 68,
+        "feature": "weight::SKILL-ONET-2.B.5.d",
+        "name": "技能权重::Management of Personnel Resources",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.191813
+      },
+      {
+        "rank": 69,
+        "feature": "self::SKILL-ONET-2.B.3.k",
+        "name": "画像自评等级::Troubleshooting",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.190114
+      },
+      {
+        "rank": 70,
+        "feature": "required::SKILL-ONET-2.B.3.a",
+        "name": "职业要求等级::Operations Analysis",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.18566
+      },
+      {
+        "rank": 71,
+        "feature": "weight::SKILL-ONET-2.A.1.e",
+        "name": "技能权重::Mathematics",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.18027
+      },
+      {
+        "rank": 72,
+        "feature": "achievement::SKILL-ONET-2.A.2.c",
+        "name": "达成度::Learning Strategies",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.161026
+      },
+      {
+        "rank": 73,
+        "feature": "required::SKILL-ONET-2.A.2.c",
+        "name": "职业要求等级::Learning Strategies",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.15948
+      },
+      {
+        "rank": 74,
+        "feature": "weight::SKILL-ONET-2.B.1.f",
+        "name": "技能权重::Service Orientation",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.156195
+      },
+      {
+        "rank": 75,
+        "feature": "self::SKILL-ONET-2.B.2.i",
+        "name": "画像自评等级::Complex Problem Solving",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.147979
+      },
+      {
+        "rank": 76,
+        "feature": "required::SKILL-ONET-2.B.3.k",
+        "name": "职业要求等级::Troubleshooting",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.146551
+      },
+      {
+        "rank": 77,
+        "feature": "required::SKILL-ONET-2.B.3.m",
+        "name": "职业要求等级::Quality Control Analysis",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.140126
+      },
+      {
+        "rank": 78,
+        "feature": "weight::SKILL-ONET-2.B.4.g",
+        "name": "技能权重::Systems Analysis",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.130877
+      },
+      {
+        "rank": 79,
+        "feature": "self::SKILL-ONET-2.B.1.d",
+        "name": "画像自评等级::Negotiation",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.130586
+      },
+      {
+        "rank": 80,
+        "feature": "achievement::SKILL-ONET-2.B.1.f",
+        "name": "达成度::Service Orientation",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.128149
+      },
+      {
+        "rank": 81,
+        "feature": "self::SKILL-ONET-2.A.1.a",
+        "name": "画像自评等级::Reading Comprehension",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.128029
+      },
+      {
+        "rank": 82,
+        "feature": "weight::SKILL-ONET-2.A.1.d",
+        "name": "技能权重::Speaking",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.126891
+      },
+      {
+        "rank": 83,
+        "feature": "achievement::SKILL-ONET-2.B.3.b",
+        "name": "达成度::Technology Design",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.1227
+      },
+      {
+        "rank": 84,
+        "feature": "weight::SKILL-ONET-2.B.3.k",
+        "name": "技能权重::Troubleshooting",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.116396
+      },
+      {
+        "rank": 85,
+        "feature": "self::SKILL-ONET-2.B.5.d",
+        "name": "画像自评等级::Management of Personnel Resources",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.112817
+      },
+      {
+        "rank": 86,
+        "feature": "required::SKILL-ONET-2.B.5.c",
+        "name": "职业要求等级::Management of Material Resources",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.109565
+      },
+      {
+        "rank": 87,
+        "feature": "weight::SKILL-ONET-2.B.5.c",
+        "name": "技能权重::Management of Material Resources",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.109565
+      },
+      {
+        "rank": 88,
+        "feature": "self::SKILL-ONET-2.A.1.d",
+        "name": "画像自评等级::Speaking",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.102966
+      },
+      {
+        "rank": 89,
+        "feature": "required::SKILL-ONET-2.B.1.a",
+        "name": "职业要求等级::Social Perceptiveness",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.09205
+      },
+      {
+        "rank": 90,
+        "feature": "achievement::SKILL-ONET-2.B.5.b",
+        "name": "达成度::Management of Financial Resources",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.087446
+      },
+      {
+        "rank": 91,
+        "feature": "weight::SKILL-ONET-2.B.3.a",
+        "name": "技能权重::Operations Analysis",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.085184
+      },
+      {
+        "rank": 92,
+        "feature": "weight::SKILL-ONET-2.B.3.g",
+        "name": "技能权重::Operations Monitoring",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.081691
+      },
+      {
+        "rank": 93,
+        "feature": "achievement::SKILL-ONET-2.B.3.e",
+        "name": "达成度::Programming",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.081638
+      },
+      {
+        "rank": 94,
+        "feature": "self::SKILL-ONET-2.B.5.b",
+        "name": "画像自评等级::Management of Financial Resources",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.074653
+      },
+      {
+        "rank": 95,
+        "feature": "required::SKILL-ONET-2.A.2.b",
+        "name": "职业要求等级::Active Learning",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.071949
+      },
+      {
+        "rank": 96,
+        "feature": "achievement::SKILL-ONET-2.B.1.d",
+        "name": "达成度::Negotiation",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.070404
+      },
+      {
+        "rank": 97,
+        "feature": "required::SKILL-ONET-2.A.2.d",
+        "name": "职业要求等级::Monitoring",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.065314
+      },
+      {
+        "rank": 98,
+        "feature": "self::SKILL-ONET-2.A.1.b",
+        "name": "画像自评等级::Active Listening",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.064238
+      },
+      {
+        "rank": 99,
+        "feature": "achievement::SKILL-ONET-2.A.1.f",
+        "name": "达成度::Science",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.063629
+      },
+      {
+        "rank": 100,
+        "feature": "required::SKILL-ONET-2.B.3.j",
+        "name": "职业要求等级::Equipment Maintenance",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.063629
+      },
+      {
+        "rank": 101,
+        "feature": "required::SKILL-ONET-2.B.3.h",
+        "name": "职业要求等级::Operation and Control",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.063629
+      },
+      {
+        "rank": 102,
+        "feature": "required::SKILL-ONET-2.B.3.l",
+        "name": "职业要求等级::Repairing",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.063629
+      },
+      {
+        "rank": 103,
+        "feature": "weight::SKILL-ONET-2.B.3.h",
+        "name": "技能权重::Operation and Control",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.063629
+      },
+      {
+        "rank": 104,
+        "feature": "weight::SKILL-ONET-2.B.3.l",
+        "name": "技能权重::Repairing",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.063629
+      },
+      {
+        "rank": 105,
+        "feature": "weight::SKILL-ONET-2.B.3.j",
+        "name": "技能权重::Equipment Maintenance",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.063629
+      },
+      {
+        "rank": 106,
+        "feature": "achievement::SKILL-ONET-2.B.5.d",
+        "name": "达成度::Management of Personnel Resources",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.061913
+      },
+      {
+        "rank": 107,
+        "feature": "self::SKILL-ONET-2.B.4.e",
+        "name": "画像自评等级::Judgment and Decision Making",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.055929
+      },
+      {
+        "rank": 108,
+        "feature": "self::SKILL-ONET-2.B.3.l",
+        "name": "画像自评等级::Repairing",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.05291
+      },
+      {
+        "rank": 109,
+        "feature": "weight::SKILL-ONET-2.A.2.b",
+        "name": "技能权重::Active Learning",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.052469
+      },
+      {
+        "rank": 110,
+        "feature": "required::SKILL-ONET-2.B.4.g",
+        "name": "职业要求等级::Systems Analysis",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.051462
+      },
+      {
+        "rank": 111,
+        "feature": "achievement::SKILL-ONET-2.B.3.a",
+        "name": "达成度::Operations Analysis",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.046912
+      },
+      {
+        "rank": 112,
+        "feature": "achievement::SKILL-ONET-2.B.1.a",
+        "name": "达成度::Social Perceptiveness",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.044915
+      },
+      {
+        "rank": 113,
+        "feature": "required::SKILL-ONET-2.B.1.c",
+        "name": "职业要求等级::Persuasion",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.043607
+      },
+      {
+        "rank": 114,
+        "feature": "weight::SKILL-ONET-2.B.1.a",
+        "name": "技能权重::Social Perceptiveness",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.042572
+      },
+      {
+        "rank": 115,
+        "feature": "weight::SKILL-ONET-2.B.1.b",
+        "name": "技能权重::Coordination",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.041574
+      },
+      {
+        "rank": 116,
+        "feature": "self::SKILL-ONET-2.A.2.b",
+        "name": "画像自评等级::Active Learning",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.041342
+      },
+      {
+        "rank": 117,
+        "feature": "achievement::SKILL-ONET-2.B.5.c",
+        "name": "达成度::Management of Material Resources",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.039133
+      },
+      {
+        "rank": 118,
+        "feature": "self::SKILL-ONET-2.A.1.c",
+        "name": "画像自评等级::Writing",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.032291
+      },
+      {
+        "rank": 119,
+        "feature": "weight::SKILL-ONET-2.A.2.a",
+        "name": "技能权重::Critical Thinking",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.032002
+      },
+      {
+        "rank": 120,
+        "feature": "self::SKILL-ONET-2.B.3.h",
+        "name": "画像自评等级::Operation and Control",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.030622
+      },
+      {
+        "rank": 121,
+        "feature": "required::SKILL-ONET-2.B.1.b",
+        "name": "职业要求等级::Coordination",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.029959
+      },
+      {
+        "rank": 122,
+        "feature": "self::SKILL-ONET-2.B.5.c",
+        "name": "画像自评等级::Management of Material Resources",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.028349
+      },
+      {
+        "rank": 123,
+        "feature": "achievement::SKILL-ONET-2.B.3.h",
+        "name": "达成度::Operation and Control",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.0282
+      },
+      {
+        "rank": 124,
+        "feature": "weight::SKILL-ONET-2.B.4.e",
+        "name": "技能权重::Judgment and Decision Making",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.027589
+      },
+      {
+        "rank": 125,
+        "feature": "self::SKILL-ONET-2.A.2.a",
+        "name": "画像自评等级::Critical Thinking",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.027383
+      },
+      {
+        "rank": 126,
+        "feature": "achievement::SKILL-ONET-2.B.3.l",
+        "name": "达成度::Repairing",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.023689
+      },
+      {
+        "rank": 127,
+        "feature": "weight::SKILL-ONET-2.B.3.m",
+        "name": "技能权重::Quality Control Analysis",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.01596
+      },
+      {
+        "rank": 128,
+        "feature": "self::SKILL-ONET-2.B.3.d",
+        "name": "画像自评等级::Installation",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.015882
+      },
+      {
+        "rank": 129,
+        "feature": "achievement::SKILL-ONET-2.B.1.e",
+        "name": "达成度::Instructing",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.013149
+      },
+      {
+        "rank": 130,
+        "feature": "achievement::SKILL-ONET-2.B.3.j",
+        "name": "达成度::Equipment Maintenance",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.011296
+      },
+      {
+        "rank": 131,
+        "feature": "self::SKILL-ONET-2.B.3.j",
+        "name": "画像自评等级::Equipment Maintenance",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.005881
+      },
+      {
+        "rank": 132,
+        "feature": "self::SKILL-ONET-2.B.3.c",
+        "name": "画像自评等级::Equipment Selection",
+        "group": "self",
+        "group_label": "画像自评等级",
+        "mean_abs_shap": 0.002761
+      },
+      {
+        "rank": 133,
+        "feature": "required::SKILL-ONET-2.B.4.e",
+        "name": "职业要求等级::Judgment and Decision Making",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.002079
+      },
+      {
+        "rank": 134,
+        "feature": "required::SKILL-ONET-2.B.2.i",
+        "name": "职业要求等级::Complex Problem Solving",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.002079
+      },
+      {
+        "rank": 135,
+        "feature": "weight::SKILL-ONET-2.B.1.c",
+        "name": "技能权重::Persuasion",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.000486
+      },
+      {
+        "rank": 136,
+        "feature": "achievement::SKILL-ONET-2.B.3.c",
+        "name": "达成度::Equipment Selection",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 137,
+        "feature": "required::SKILL-ONET-2.A.1.d",
+        "name": "职业要求等级::Speaking",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 138,
+        "feature": "achievement::SKILL-ONET-2.B.3.d",
+        "name": "达成度::Installation",
+        "group": "achievement",
+        "group_label": "达成度",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 139,
+        "feature": "weight::SKILL-ONET-2.B.3.d",
+        "name": "技能权重::Installation",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 140,
+        "feature": "weight::SKILL-ONET-2.B.3.c",
+        "name": "技能权重::Equipment Selection",
+        "group": "weight",
+        "group_label": "技能权重",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 141,
+        "feature": "required::SKILL-ONET-2.A.1.c",
+        "name": "职业要求等级::Writing",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 142,
+        "feature": "required::SKILL-ONET-2.A.1.b",
+        "name": "职业要求等级::Active Listening",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 143,
+        "feature": "required::SKILL-ONET-2.B.3.d",
+        "name": "职业要求等级::Installation",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.0
+      },
+      {
+        "rank": 144,
+        "feature": "required::SKILL-ONET-2.B.3.c",
+        "name": "职业要求等级::Equipment Selection",
+        "group": "required",
+        "group_label": "职业要求等级",
+        "mean_abs_shap": 0.0
+      }
+    ],
+    "grouped": [
+      {
+        "group": "achievement",
+        "group_label": "达成度",
+        "total_mean_abs_shap": 19.970812,
+        "share": 0.3352,
+        "n_features": 35
+      },
+      {
+        "group": "extra",
+        "group_label": "聚合指标",
+        "total_mean_abs_shap": 14.731028,
+        "share": 0.2473,
+        "n_features": 4
+      },
+      {
+        "group": "self",
+        "group_label": "画像自评等级",
+        "total_mean_abs_shap": 9.729487,
+        "share": 0.1633,
+        "n_features": 35
+      },
+      {
+        "group": "weight",
+        "group_label": "技能权重",
+        "total_mean_abs_shap": 8.046819,
+        "share": 0.1351,
+        "n_features": 35
+      },
+      {
+        "group": "required",
+        "group_label": "职业要求等级",
+        "total_mean_abs_shap": 7.095359,
+        "share": 0.1191,
+        "n_features": 35
+      }
+    ],
+    "base_value": 0.39063
+  },
+  "permutation_comparison": {
+    "top_k": 15,
+    "overlap": 15,
+    "spearman": 0.9466,
+    "rows": [
+      {
+        "name": "聚合指标::mean_achievement",
+        "shap_rank": 1,
+        "perm_rank": 1
+      },
+      {
+        "name": "聚合指标::coverage",
+        "shap_rank": 2,
+        "perm_rank": 3
+      },
+      {
+        "name": "聚合指标::covered_weight",
+        "shap_rank": 3,
+        "perm_rank": 2
+      },
+      {
+        "name": "达成度::Complex Problem Solving",
+        "shap_rank": 4,
+        "perm_rank": 5
+      },
+      {
+        "name": "聚合指标::gap_count",
+        "shap_rank": 5,
+        "perm_rank": 4
+      },
+      {
+        "name": "达成度::Writing",
+        "shap_rank": 6,
+        "perm_rank": 6
+      },
+      {
+        "name": "达成度::Systems Analysis",
+        "shap_rank": 7,
+        "perm_rank": 7
+      },
+      {
+        "name": "达成度::Judgment and Decision Making",
+        "shap_rank": 8,
+        "perm_rank": 9
+      },
+      {
+        "name": "达成度::Monitoring",
+        "shap_rank": 9,
+        "perm_rank": 12
+      },
+      {
+        "name": "达成度::Critical Thinking",
+        "shap_rank": 10,
+        "perm_rank": 8
+      },
+      {
+        "name": "达成度::Active Listening",
+        "shap_rank": 11,
+        "perm_rank": 10
+      },
+      {
+        "name": "画像自评等级::Programming",
+        "shap_rank": 12,
+        "perm_rank": 15
+      },
+      {
+        "name": "达成度::Speaking",
+        "shap_rank": 13,
+        "perm_rank": 11
+      },
+      {
+        "name": "达成度::Active Learning",
+        "shap_rank": 14,
+        "perm_rank": 14
+      },
+      {
+        "name": "达成度::Reading Comprehension",
+        "shap_rank": 15,
+        "perm_rank": 13
+      }
+    ]
+  },
+  "single": {
+    "base_value": 0.39063,
+    "prediction_logit": 7.292908,
+    "prediction_prob": 0.99932,
+    "sum_contributions": 6.902278,
+    "identity_error": 1.2434497875801753e-14,
+    "identity_tolerance": 1e-06,
+    "identity_holds": true,
+    "n_features": 144,
+    "contributions": [
+      {
+        "feature": "extra::mean_achievement",
+        "name": "聚合指标::mean_achievement",
+        "group": "extra",
+        "group_label": "聚合指标",
+        "feature_value": 0.75,
+        "contribution": 4.477775
+      },
+      {
+        "feature": "achievement::SKILL-ONET-2.B.2.i",
+        "name": "达成度::Complex Problem Solving",
+        "group": "achievement",
+        "group_label": "达成度",
+        "feature_value": 0.0,
+        "contribution": 4.034604
+      },
+      {
+        "feature": "achievement::SKILL-ONET-2.B.3.k",
+        "name": "达成度::Troubleshooting",
+        "group": "achievement",
+        "group_label": "达成度",
+        "feature_value": 1.0,
+        "contribution": 3.862654
+      },
+      {
+        "feature": "achievement::SKILL-ONET-2.A.1.d",
+        "name": "达成度::Speaking",
+        "group": "achievement",
+        "group_label": "达成度",
+        "feature_value": 0.0,
+        "contribution": 3.59995
+      },
+      {
+        "feature": "achievement::SKILL-ONET-2.A.2.b",
+        "name": "达成度::Active Learning",
+        "group": "achievement",
+        "group_label": "达成度",
+        "feature_value": 0.0,
+        "contribution": 3.485992
+      },
+      {
+        "feature": "weight::SKILL-ONET-2.A.1.a",
+        "name": "技能权重::Reading Comprehension",
+        "group": "weight",
+        "group_label": "技能权重",
+        "feature_value": 0.676,
+        "contribution": -2.710176
+      },
+      {
+        "feature": "extra::gap_count",
+        "name": "聚合指标::gap_count",
+        "group": "extra",
+        "group_label": "聚合指标",
+        "feature_value": 7.0,
+        "contribution": 1.59072
+      },
+      {
+        "feature": "weight::SKILL-ONET-2.A.1.c",
+        "name": "技能权重::Writing",
+        "group": "weight",
+        "group_label": "技能权重",
+        "feature_value": 0.6,
+        "contribution": 1.524497
+      },
+      {
+        "feature": "extra::coverage",
+        "name": "聚合指标::coverage",
+        "group": "extra",
+        "group_label": "聚合指标",
+        "feature_value": 0.785714,
+        "contribution": -1.300547
+      },
+      {
+        "feature": "achievement::SKILL-ONET-2.A.1.c",
+        "name": "达成度::Writing",
+        "group": "achievement",
+        "group_label": "达成度",
+        "feature_value": 0.5,
+        "contribution": 1.300189
+      },
+      {
+        "feature": "achievement::SKILL-ONET-2.B.4.g",
+        "name": "达成度::Systems Analysis",
+        "group": "achievement",
+        "group_label": "达成度",
+        "feature_value": 1.0,
+        "contribution": -1.292174
+      },
+      {
+        "feature": "achievement::SKILL-ONET-2.B.3.g",
+        "name": "达成度::Operations Monitoring",
+        "group": "achievement",
+        "group_label": "达成度",
+        "feature_value": 1.0,
+        "contribution": 1.204845
+      }
+    ],
+    "label": "验证集第 1 条样本（合成画像 × 教师正例职业）"
+  },
+  "online": {
+    "occupation_id": "OCC-ONET-15-1231.00",
+    "occupation_name": "Computer Network Support Specialists",
+    "match_score": 0.795,
+    "sum_contributions": 0.795167707,
+    "raw_score": 0.795167707,
+    "identity_error": 0.0,
+    "base_value": 0.0,
+    "rounding_residual": 0.000167707,
+    "top_contributions": [
+      {
+        "name": "Troubleshooting",
+        "status": "mastered",
+        "contribution": 0.154527
+      },
+      {
+        "name": "Operations Monitoring",
+        "status": "mastered",
+        "contribution": 0.11471
+      },
+      {
+        "name": "Critical Thinking",
+        "status": "mastered",
+        "contribution": 0.072682
+      },
+      {
+        "name": "Active Listening",
+        "status": "mastered",
+        "contribution": 0.066075
+      },
+      {
+        "name": "Reading Comprehension",
+        "status": "mastered",
+        "contribution": 0.062903
+      },
+      {
+        "name": "Judgment and Decision Making",
+        "status": "mastered",
+        "contribution": 0.062903
+      }
+    ],
+    "n_skills": 14
+  },
+  "collinearity": {
+    "n_features": 144,
+    "n_negative_coef": 85,
+    "coef_min": -33.356,
+    "coef_max": 64.322,
+    "n_constant_features": 9,
+    "constant_features": [
+      "required::SKILL-ONET-2.A.1.b",
+      "required::SKILL-ONET-2.A.1.c",
+      "required::SKILL-ONET-2.A.1.d",
+      "required::SKILL-ONET-2.B.3.c",
+      "required::SKILL-ONET-2.B.3.d",
+      "weight::SKILL-ONET-2.B.3.c",
+      "weight::SKILL-ONET-2.B.3.d",
+      "achievement::SKILL-ONET-2.B.3.c"
+    ],
+    "top_pairs": [
+      {
+        "a": "技能权重::Equipment Maintenance",
+        "b": "技能权重::Repairing",
+        "corr": 1.0
+      },
+      {
+        "a": "技能权重::Operation and Control",
+        "b": "技能权重::Repairing",
+        "corr": 1.0
+      },
+      {
+        "a": "技能权重::Operation and Control",
+        "b": "技能权重::Equipment Maintenance",
+        "corr": 1.0
+      },
+      {
+        "a": "职业要求等级::Equipment Maintenance",
+        "b": "职业要求等级::Repairing",
+        "corr": 1.0
+      },
+      {
+        "a": "职业要求等级::Operation and Control",
+        "b": "职业要求等级::Repairing",
+        "corr": 1.0
+      }
+    ]
+  },
+  "conclusions": [
+    "全局最重要的三项是 `聚合指标::mean_achievement`（6.6287）、`聚合指标::coverage`（3.4640）、`聚合指标::covered_weight`（2.9480），均属「聚合指标」一侧。",
+    "按组汇总，达成度占全部归因的 33.5%，其次为 聚合指标 24.7%——说明排序信号主要来自「用户填了什么」与「职业要什么」的对齐程度，而不是单纯的热度。",
+    "mean|SHAP| 与置换重要性的 Spearman 秩相关为 0.947，Top-15 重叠 15/15；两者方向一致，归因可信。",
+    "加性恒等式最大误差 2.13e-14（容忍度 1e-06），基准值 + 逐项贡献可精确还原预测值。",
+    "共线性使 85/144 个特征的系数为负，个别技能的 SHAP 符号与直觉相反；这不是算错，而是贡献被分摊到相关特征上。因此对外解释用 matcher 的精确分解（Σc = match_score，基准值 0），模型 SHAP 只作为特征设计的体检工具。"
+  ],
+  "limitations": [
+    "**背景集只用训练集。** 基准值是训练集特征均值上的模型输出，被解释样本若与训练分布偏离（例如验证集里的极端画像），归因描述的是「相对训练平均」的偏移，不是「相对该用户」的偏移。本次背景集为 14560 条训练样本，未混入验证集。",
+    "**相关特征会分摊贡献（量化）。** 特征里 `达成度 = min(自评/要求, 1)` 由自评与要求逐点构造，`覆盖率`/`平均达成度` 又是全技能聚合，彼此高度相关。本次模型 85/144 个系数为负，系数范围 -33.356 ~ 64.322，另有 9 个特征在样本上方差为 0（贡献恒为 0）。SHAP 默认按特征独立分摊，相关特征之间会把同一份功劳拆开，所以单看某一项的绝对值会低估其真实作用，个别符号也会反直觉。",
+    "**归因不是因果。** SHAP 解释的是「模型怎么算的」，不是「提高这项技能就能提高匹配度」。模型是从 matcher 的伪标签里学出来的，归因链条的尽头是规则，不是真实招聘结果。",
+    "**校准层不在本次范围内。** 归因在 log-odds 空间可加，概率空间不可加；模型输出的是「教师是否把这职业排进前 K」的概率，与线上 `match_score`（加权平均）不是同一把尺子，两者不可直接比较，也都没有做概率校准。线上解释用 matcher 的代数分解，避免把这层校准问题带给用户。"
+  ]
+}

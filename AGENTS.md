@@ -19,9 +19,10 @@ backend/
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
 ├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）+ monitor.json（PSI 阈值/基线模式，X12）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（14 个，含 monitor.py、drill.py、
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（15 个，含 monitor.py、drill.py、
 │                       build_profile_baseline.py——训练画像基线、predict.py、train.py——M2 收尾的
-│                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估）
+│                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估、
+│                       attribute.py——可加性归因 CLI）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；65 个 test_ 函数 / 参数化展开 90 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载

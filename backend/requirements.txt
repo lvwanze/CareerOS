@@ -32,6 +32,7 @@ httpx>=0.27,<1.0
 # ---- 实测基线（2026-11-30，careeros/.venv，Python 3.13.14）----
 #   fastapi==0.163.1  starlette==1.10.0  uvicorn==0.54.0  pydantic==2.14.3
 #   pandas==3.1.1     numpy==2.5.5      scikit-learn==1.9.1
+#   matplotlib==3.11.2
 #   pytest==8.4.2     httpx==0.28.1
 #
 # ---- 2026-12-01 追加（backend/.venv，Python 3.12.16，M5/M6 交付）----
