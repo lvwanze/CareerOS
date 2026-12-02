@@ -116,10 +116,14 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 6. 输出可供算法直接读取的数据文件。
 
 交付物：
-`data/raw/`：原始数据。
-`data/processed/occupations.csv`：职业数据。
-`data/processed/skills.csv`：技能数据。                                                              `data/processed/occupation_skills.csv`：职业技能关联数据。
-`manifest.json`：数据来源、版本、处理记录。
+`data/raw/`：原始数据（不入库；来源 URL、许可与采集日期记在 `manifest.sources`）。
+`data/processed/occupations.csv`：职业数据（28 行，冻结）。
+`data/processed/skills.csv`：技能数据（35 行，冻结）。
+`data/processed/occupation_skills.csv`：职业技能关联数据（492 行，冻结）。
+`manifest.json`：数据来源、版本、处理记录；`files` 逐表记 sha256 与行数，`cleaning_rules` / `processing_log` 记清洗规则与处理过程。
+`docs/data_card.md`、`docs/M1_字段确认清单.md`、`docs/源数据调研报告.md`：字段口径、字段确认与数据源调研。
+`backend/scripts/build_dataset.py`：从原始数据重建三表；`analyze_dataset.py`：只读统计与指纹核对；`check_feature_catalog.py`：特征目录与三表列一致性校验；`backend/configs/feature_catalog.yaml`：特征目录。
+`backend/tests/fixtures/m8_small/`：M8 质量门用的 3×3 只读小表，与冻结三表物理隔离，e2e 用 `tmp_path` 拷贝后运行。
 
 验收标准：
 职业和技能数据能够正常读取。
@@ -127,10 +131,16 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 关联数据不存在明显的孤立 ID。
 能说明数据来源、清洗方式和字段含义。
 至少提供一批可支持 MVP 推荐的职业和技能样本。
+三表 sha256 / 行数锁定，可用 `analyze_dataset.py` 现场重算校验。
 
 协作关系：
 与赵帝臣确认算法需要的字段。
 与代旭确认后端读取的数据结构。
+
+> 补充分交付（加分项，在 `feature/m1-bonus-docs` 分支，提交 `c854624`，**尚未合并进 main**）：
+> `docs/design.md`（五问 + 四口径 + Hit@5 主指标与基线）、`docs/adr/ADR-011.md` / `ADR-012.md`、
+> `manifest.json` 的 `raw_files.files`（三份 O\*NET 原始 CSV 的 sha256 与行数）与 `cleaning_impact`
+> （每条清洗规则影响行数）。合并前三表内容与指纹不受影响。
 
 M2：职业匹配与技能差距算法
 

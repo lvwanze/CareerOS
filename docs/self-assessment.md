@@ -7,6 +7,8 @@
 > 各成员的补充交付证据（数据 / 算法 / 后端 / 前端 / 测试）集中在附录 A–E，不单独计分，也不使用任务书编号。
 > 全部命令在仓库根实测（2026-12-01；基线为 PR #30 合并后的 main `ae08984`，
 > X12/B 档相关为同一日 `feat/deductions-x12` 工作区（head `960167a`）），输出为原文摘录。
+> 2026-12-02 维护：PR #35（M2 收尾）已合并进 main `a3fad30`，新增 `model_config.py` 参数注册表、
+> `attribution.py` 可加性归因与 `SkillGap.contribution`，M6 节补对应行；其余条目与基线数字未变。
 > 诚实性总声明：M5–M7 的训练标签来自 **matcher-v1 规则打分（行为克隆 / 蒸馏）**，不是真实用户数据；
 > 模型卡、训练报告、模型包元数据、预测器输出四处均有同一句声明，不把拟合指标当线上效果。
 
@@ -79,6 +81,7 @@
 | 全局解释 | `backend/reports/figures/shap_beeswarm.png`（190KB，蜂群图）；`train_report.md` §7 top 特征表 + 与置换重要性对照 | 前 10 特征重合 7/10，报告内并列表 |
 | 单条解释 | `python backend/scripts/predict.py --input backend/models/samples.csv --explain` | 每条含 base_value、logit、**全部 35 项**技能贡献（非 top-N，按 \|贡献\| 降序、带中英文名），单位 "logit（预测类的对数几率）"；背景=全量训练集（人群平均），随包导出 `background_mean_scaled` |
 | 解释加和测试 | `backend/tests/test_training_pipeline.py::test_shap_additivity_holds`；`test_shap_matches_library` | 残差 `< 1e-6`；与 `shap.LinearExplainer` 全量背景对照 atol=1e-8 |
+| 可加性归因（PR #35，赵帝臣） | `backend/packages/training/attribution.py`（线上 matcher 精确分解 + 离线闭式解）、`backend/scripts/attribute.py`（归因报告 CLI）、`SkillGap.contribution`；测试 `backend/tests/test_attribution.py`、`backend/tests/test_model_config.py` | `base + Σφ == logit` 误差 `< 1e-6`（实测 1e-14 量级）；`Σ contribution ≈ match_score`，容差 `5e-4`；导出解释报告 JSON / MD 与柱状、蜂群图 |
 | 局限说明 | `docs/distill_model_card.md` §四/§五 | 线性模型边界、logit 单位、背景=训练集（非子采样）、解释不构成因果 |
 
 ## M7 模型包与校验（7 分）— 吕宛泽
