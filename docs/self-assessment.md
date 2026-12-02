@@ -11,7 +11,7 @@
 > 最新 main 状态：PR #31（配置系统 / 锁文件 / README 从零复现）、PR #35（M2 收尾）、
 > PR #36（README / 自评同步）、PR #37（M1 design.md / ADR / manifest 补全）、PR #38（最新基线同步）均已合入；
 > M3 训练参数配置化、M4 特征目录唯一来源、前端 `flutter test` 已在收尾分支补齐（见 §M3 / §M4 / 附录 D）。
-> 发布 tag 已打：`step-1`…`step-10` 对应 10 个里程碑集成提交，`final` 指向本次收尾提交；逐条映射见 §M2 表后注。
+> 发布 tag 已打：`step-1`…`step-10` 对应 10 个里程碑集成提交，`final` 指向收尾功能提交 `f0cb602`；逐条映射见 §M2 表后注。
 > 诚实性总声明：M5–M7 的训练标签来自 **matcher-v1 规则打分（行为克隆 / 蒸馏）**，不是真实用户数据；
 > 模型卡、训练报告、模型包元数据、预测器输出四处均有同一句声明，不把拟合指标当线上效果。
 
@@ -44,7 +44,7 @@
 
 | 验收点 | 证据（文件 / 命令） | 状态与预期输出 |
 | --- | --- | --- |
-| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | ✅ 提交 203 次（远超 8 次有意义提交）；tag 已打 11 个：`step-1`…`step-10` + `final`，映射见本节表后注 |
+| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | ✅ 提交 204 次（远超 8 次有意义提交）；tag 已打 11 个：`step-1`…`step-10` + `final`，映射见本节表后注 |
 | 依赖锁定 + Python 版本（2 分） | `requirements.lock`（153 行精确版本，uv 0.13.10 按 3.11 解析）+ `.python-version`（3.11）+ `backend/requirements-dev.txt`（质量门工具）；生成命令与理由写在 lock 文件头部 | ✅ 已合入 main（代旭，PR #31）：干净 venv 一条命令 `python -m pip install -r requirements.lock -r backend/requirements-dev.txt` 装齐 |
 | 可安装包（1 分） | `pyproject.toml`：`[build-system]` + `[project]`（name=careeros、dependencies、optional-dependencies.dev）+ `[tool.setuptools]`（package-dir=backend、namespaces=true） | ✅ 已合入 main（代旭，PR #31）：`pip install -e .` 后 `python -c "import packages.service.main"` 通过 |
 | .gitignore + README 从零复现（1 分） | `.gitignore`（数据 / 模型 / 密钥 / mlflow 产物）；`README.md` 的「从零复现」「数据来源与 sha256」「常见失败」三节；`AGENTS.md` §3 质量门命令表 | ✅ 已合入 main（代旭，PR #31）：clone→venv→`pip install -r requirements.lock`→`python scripts/ci.py`→`train_distill`→`predict` 全链路，每步给期望输出 |
@@ -53,7 +53,7 @@
 > `step-1` PR #4 算法与模型首次集成 → `step-2` PR #6 契约与算法收口 → `step-3` PR #16 前端接真实 API →
 > `step-4` PR #18 API 契约 v2 / 真实发展树 → `step-5` PR #19 六层验收测试 → `step-6` PR #21 可观测性与部署 →
 > `step-7` PR #30 M5–M9 训练 / 解释 / 模型包 → `step-8` PR #33 M8 质量门 → `step-9` PR #35 M2 收尾 →
-> `step-10` PR #31 M3 配置 / 锁文件收尾；`final` 指向本次收尾提交（M3 训练配置 + M4 特征目录 + 文档同步）。
+> `step-10` PR #31 M3 配置 / 锁文件收尾；`final` 指向收尾功能提交 `f0cb602`（M3 训练配置 + M4 特征目录 + 文档同步）。
 
 ## M3 配置与可复现（5 分）— 赵帝臣
 
@@ -247,7 +247,7 @@
 > 2026-12-02 收尾批次最终状态：高帅龙 1–3 已随 PR #37 合入 main；赵帝臣 1–3 全部完成
 > （1 = `model_config.py` + `configs/training.json` + `train_config.py`，2 = README 命令与预期输出已随 PR #31 合入，
 > 3 = `feature_catalog` 成为 matcher / distill 唯一列来源）；代旭 1–3 已随 PR #31 合入 main；薛宏博 1–3 已完成。
-> 仓库 tag 已就位：`step-1`…`step-10` + `final` 共 11 个，均指向 main 上的真实集成提交（映射见 §M2 表后注）。
+> 仓库 tag 已就位：`step-*` 指向 main 上的真实集成提交，`final` 指向收尾功能提交 `f0cb602`，共 11 个（映射见 §M2 表后注）。
 
 ### 高帅龙
 
@@ -275,7 +275,7 @@
 
 ### 吕宛泽
 
-1. 发布动作：`step-1`…`step-10` 里程碑 tag 和 `final` 已打（共 11 个；映射见 §M2 表后注）。
+1. 发布动作：`step-1`…`step-10` 里程碑 tag 和 `final`（`f0cb602`）已打（共 11 个；映射见 §M2 表后注）。
 2. 收尾统一跑质量门复核（`python scripts/ci.py`）。→ ✅ 已完成：六项全 PASS，370 collected（本机 368 passed + 2 skipped）/ 87%。
 
 ### 其他口径说明
