@@ -1,0 +1,4 @@
+occupation_id,name,description,category,source,source_id
+OCC-ONET-15-2051.00,Data Scientists,M8 fixture: data and AI occupation,Computer and Mathematical,ONET,15-2051.00
+OCC-ONET-15-1252.00,Software Developers,M8 fixture: software engineering occupation,Computer and Mathematical,ONET,15-1252.00
+OCC-ONET-13-1082.00,Business Intelligence Analysts,M8 fixture: analytics occupation,Business and Financial Operations,ONET,13-1082.00
