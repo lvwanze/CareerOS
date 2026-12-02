@@ -320,20 +320,20 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 
 | 类别 | 位置 | 数量 | 理由与归属 |
 |---|---|---|---|
-| `# noqa: E402` | `backend/scripts/`（drill / predict / train / train_distill / build_profile_baseline / evaluate_deep）与 `backend/tests/`（architecture / smoke_test / test_monitor_training_baseline） | 24 | 脚本被直接运行时，必须在导入包之前补 `sys.path`（`sys.path.insert` 语句本身也在导入区），属结构性原因而非风格问题；测试进程同理。M2/M5/组长脚本，无业务逻辑豁免。2026-12-01 B 档新增 `evaluate_deep.py` 3 处（21→24） |
+| `# noqa: E402` | `backend/scripts/`（drill / predict / train / train_distill / build_profile_baseline / evaluate_deep / explain / attribute）与 `backend/tests/`（architecture / smoke_test / test_monitor_training_baseline） | 37 | 脚本被直接运行时，必须在导入包之前补 `sys.path`（`sys.path.insert` 语句本身也在导入区），属结构性原因而非风格问题；测试进程同理。M2/M5/组长脚本，无业务逻辑豁免。2026-12-01 B 档新增 `evaluate_deep.py` 3 处（21→24）；2026-12-02 新增 `attribute.py` 10 处（加分项一）与 `explain.py` 3 处（M3 单条解释 CLI，代旭），24→37 |
 | `# noqa: BLE001` | `backend/scripts/check_feature_catalog.py` | 1 | YAML 解析入口的兜底：捕获后统一打印诊断并以退出码 2 结束，重抛会淹没现场。M1 数据校验脚本 |
 | `# noqa: SLF001` | `backend/tests/test_artifact_freshness.py` | 1 | 访问稳定内部函数做产物新鲜度比对，行内已注明。M5 测试 |
 | `pytest.mark.skip` | `backend/tests/acceptance/conftest.py`（`_STUB_SKIP_REASON`） | 1 处机制 | 自检模式（无后端）下依赖 `client` 的接口/端到端用例统一 skip，属 AGENTS.md §4 的"关闭假绿灯"政策：自检模式结论为 59 passed / 31 skipped，验收口径以真实后端 90 passed 为准。不掩盖失败，只跳过"无法验" |
 | `pytest.mark.skipif` | `backend/tests/acceptance/test_name_mapping.py` | 1 | 中英映射文件未就位时整模块 skip（诚实表达无法验）；文件就位即执行 |
 | ruff `per-file-ignores` | `pyproject.toml [tool.ruff.lint.per-file-ignores]` | 按文件 | 仅 F401/F541/E731 等纯格式类，仅限他人存量文件，逐文件注明 M1/M2/M3 归属 |
 | mypy `ignore_errors` | `pyproject.toml [tool.mypy]` overrides | 4 模块 | schemas / matcher / recommend / health 四个存量类型债模块，注释注明"负责人修好后删除 override" |
-| `# type: ignore` | `backend/packages/service/logging_conf.py:82`（`[attr-defined]`）、`backend/scripts/check_feature_catalog.py:28`（裸 ignore） | 2 | ①运行时给 logging handler 挂自定义标记 `_careeros_json`，mypy 静态看不到动态属性，收窄为 `[attr-defined]` 而非裸 ignore；②`import yaml` 为可选依赖（缺失时脚本以退出码 2 给诊断），pyyaml 无 stub，裸 ignore 仅为该导入行。两处均不改变断言，M3 后端日志 / M1 数据校验脚本归属 |
+| `# type: ignore` | `backend/packages/service/logging_conf.py:84`（`[attr-defined]`）、`backend/scripts/check_feature_catalog.py:28`（裸 ignore）、`backend/tests/test_settings.py:142`（`[misc]`） | 3 | ①运行时给 logging handler 挂自定义标记 `_careeros_json`，mypy 静态看不到动态属性，收窄为 `[attr-defined]` 而非裸 ignore；②`import yaml` 为可选依赖（缺失时脚本以退出码 2 给诊断），pyyaml 无 stub，裸 ignore 仅为该导入行；③`test_settings.py` 要验证"路径只由 settings 算"，需强行改写已校验字段，pydantic 的 model 语义在类型层报 `[misc]`，收窄到该行。三处均不改变断言，归属分别为 M3 后端日志 / M1 数据校验脚本 / M3 配置测试 |
 
 - **明确不存在的项**：全仓无 `xfail`、无用于跳过断言性用例的 `pytest.skip`、无全局
   `--noqa`、无 `continue-on-error`；`SKIP`/`XFAIL` 均不参与验收口径计算。
 - **复审条件**：对应模块重构或负责人清理类型债时删除相应豁免；每轮交付前用
   `grep -rn "noqa\|pytest.mark.skip\|type: ignore" backend scripts/ci.py --include="*.py"`
-  对照本表核对数量（`type: ignore` 两类 2 处已登记于上表）。
+  对照本表核对数量（`noqa: E402` 37 处、`type: ignore` 3 处已登记于上表）。
 - **影响**：`pyproject.toml` 头部注释引用本 ADR；本表与 `docs/self-assessment.md`
   的"检查豁免"一节互为引用。
 
@@ -351,5 +351,6 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 | v6 | 2026-11-26 | 新增 ADR-013（漂移监控口径反转：最小监控落地，完整成长记录仍在第二阶段，M2/M5） |
 | v7 | 2026-12-01 | 新增 ADR-014（静态检查豁免的集中登记与复审口径，组长） |
 | v8 | 2026-12-01 | ADR-014 登记数更新：E402 21→24（B 档 `evaluate_deep.py` 新增 3 处，属同一结构性原因） |
+| v9 | 2026-12-02 | ADR-014 登记数更新：E402 24→37（`attribute.py` 10 处 + `explain.py` 3 处）、`type: ignore` 2→3（`test_settings.py` 1 处 `[misc]`） |
 
 
