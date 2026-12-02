@@ -44,7 +44,7 @@
 
 | 验收点 | 证据（文件 / 命令） | 状态与预期输出 |
 | --- | --- | --- |
-| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | ✅ 提交 200 次（远超 8 次有意义提交）；tag 已打 11 个：`step-1`…`step-10` + `final`，映射见本节表后注 |
+| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | ✅ 提交 203 次（远超 8 次有意义提交）；tag 已打 11 个：`step-1`…`step-10` + `final`，映射见本节表后注 |
 | 依赖锁定 + Python 版本（2 分） | `requirements.lock`（153 行精确版本，uv 0.13.10 按 3.11 解析）+ `.python-version`（3.11）+ `backend/requirements-dev.txt`（质量门工具）；生成命令与理由写在 lock 文件头部 | ✅ 已合入 main（代旭，PR #31）：干净 venv 一条命令 `python -m pip install -r requirements.lock -r backend/requirements-dev.txt` 装齐 |
 | 可安装包（1 分） | `pyproject.toml`：`[build-system]` + `[project]`（name=careeros、dependencies、optional-dependencies.dev）+ `[tool.setuptools]`（package-dir=backend、namespaces=true） | ✅ 已合入 main（代旭，PR #31）：`pip install -e .` 后 `python -c "import packages.service.main"` 通过 |
 | .gitignore + README 从零复现（1 分） | `.gitignore`（数据 / 模型 / 密钥 / mlflow 产物）；`README.md` 的「从零复现」「数据来源与 sha256」「常见失败」三节；`AGENTS.md` §3 质量门命令表 | ✅ 已合入 main（代旭，PR #31）：clone→venv→`pip install -r requirements.lock`→`python scripts/ci.py`→`train_distill`→`predict` 全链路，每步给期望输出 |
@@ -285,4 +285,3 @@
   `docs/测试用例清单.md`、`docs/测试执行结果.md` 已同步到这一基线，历史节点保留原文并注明以 `AGENTS.md` §3 为准。
 - `docs/decisions.md` ADR-013 的「实现物 monitor.py / drill.py」此前文档与代码不一致，已在 main 侧补实现，
   ai-log 实例 2 留痕保留；X12 扩了训练基线模式后 ADR-013 表述仍准确（最小监控落地）。
-- X20（先红后绿的历史）不做：事后补 tag 属伪造历史，触碰红线，如实标注「未申报」。
