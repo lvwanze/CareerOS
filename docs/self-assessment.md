@@ -5,13 +5,13 @@
 > 认领方式：分工一律按**任务书 M1–M9** 列（见下节），每条证据标注负责人；同一成员可参与多个模块。
 > 本表所有条目均已在收尾批次收口；历史分支 / PR 状态保留在证据列，便于追溯。
 > 各成员的补充交付证据（数据 / 算法 / 后端 / 前端 / 测试）集中在附录 A–E，不单独计分，也不使用任务书编号。
-> 全部命令在仓库根实测（2026-12-02 收尾批次；分支 `feat/final-completion` 基于 main `86b7882`）：
+> 全部命令在仓库根实测（2026-12-02 收尾批次；分支 `feat/final-completion` 基于 main `8da4990`）：
 > 全量 370 collected —— 本机 368 passed + 2 skipped、coverage 87%（2281 stmts；2 条 mlflow 用例因未装依赖 skip，
 > tracking.py 未覆盖）；验收 92 passed / 架构 9 passed；质量门六项全 PASS，输出为原文摘录。
 > 最新 main 状态：PR #31（配置系统 / 锁文件 / README 从零复现）、PR #35（M2 收尾）、
 > PR #36（README / 自评同步）、PR #37（M1 design.md / ADR / manifest 补全）、PR #38（最新基线同步）均已合入；
 > M3 训练参数配置化、M4 特征目录唯一来源、前端 `flutter test` 已在收尾分支补齐（见 §M3 / §M4 / 附录 D）。
-> 仓库 tag 现状 0：`step-*` / `final` 属发布动作，在答辩冻结提交上统一打（不事后补造历史标签）。
+> 发布 tag 已打：`step-1`…`step-10` 对应 10 个里程碑集成提交，`final` 指向本次收尾提交；逐条映射见 §M2 表后注。
 > 诚实性总声明：M5–M7 的训练标签来自 **matcher-v1 规则打分（行为克隆 / 蒸馏）**，不是真实用户数据；
 > 模型卡、训练报告、模型包元数据、预测器输出四处均有同一句声明，不把拟合指标当线上效果。
 
@@ -44,10 +44,16 @@
 
 | 验收点 | 证据（文件 / 命令） | 状态与预期输出 |
 | --- | --- | --- |
-| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | ✅ 提交 191 次（远超 8 次有意义提交）；tag 现状 0：`step-*` / `final` 按发布流程在答辩冻结提交上统一打（发布动作，不补造历史标签） |
+| 提交历史 + 里程碑 tag（1 分） | `git rev-list --count HEAD`；`git tag -l` | ✅ 提交 200 次（远超 8 次有意义提交）；tag 已打 11 个：`step-1`…`step-10` + `final`，映射见本节表后注 |
 | 依赖锁定 + Python 版本（2 分） | `requirements.lock`（153 行精确版本，uv 0.13.10 按 3.11 解析）+ `.python-version`（3.11）+ `backend/requirements-dev.txt`（质量门工具）；生成命令与理由写在 lock 文件头部 | ✅ 已合入 main（代旭，PR #31）：干净 venv 一条命令 `python -m pip install -r requirements.lock -r backend/requirements-dev.txt` 装齐 |
 | 可安装包（1 分） | `pyproject.toml`：`[build-system]` + `[project]`（name=careeros、dependencies、optional-dependencies.dev）+ `[tool.setuptools]`（package-dir=backend、namespaces=true） | ✅ 已合入 main（代旭，PR #31）：`pip install -e .` 后 `python -c "import packages.service.main"` 通过 |
 | .gitignore + README 从零复现（1 分） | `.gitignore`（数据 / 模型 / 密钥 / mlflow 产物）；`README.md` 的「从零复现」「数据来源与 sha256」「常见失败」三节；`AGENTS.md` §3 质量门命令表 | ✅ 已合入 main（代旭，PR #31）：clone→venv→`pip install -r requirements.lock`→`python scripts/ci.py`→`train_distill`→`predict` 全链路，每步给期望输出 |
+
+> **tag 映射**（均指向实际集成提交，可用 `git show <tag>` 核对）：
+> `step-1` PR #4 算法与模型首次集成 → `step-2` PR #6 契约与算法收口 → `step-3` PR #16 前端接真实 API →
+> `step-4` PR #18 API 契约 v2 / 真实发展树 → `step-5` PR #19 六层验收测试 → `step-6` PR #21 可观测性与部署 →
+> `step-7` PR #30 M5–M9 训练 / 解释 / 模型包 → `step-8` PR #33 M8 质量门 → `step-9` PR #35 M2 收尾 →
+> `step-10` PR #31 M3 配置 / 锁文件收尾；`final` 指向本次收尾提交（M3 训练配置 + M4 特征目录 + 文档同步）。
 
 ## M3 配置与可复现（5 分）— 赵帝臣
 
@@ -101,7 +107,7 @@
 | --- | --- | --- |
 | 功能测试清单与六层验收用例（薛宏博） | `docs/测试用例清单.md`（按需求文档整理的功能测试清单：TC 编号 / 前置条件 / 步骤 / 预期 / 实际 / 结论）；`backend/tests/acceptance/`：数据结构与字段校验 `test_contract.py`、算法输入输出 `test_algorithm.py`、职业推荐与技能差距 `test_recommendation.py`、FastAPI 接口 `test_api.py`、端到端 `test_e2e.py`、数据版本与映射 `test_data_version.py` / `test_name_mapping.py` | `cd backend && PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/acceptance -q` → **92 passed / 0 skipped**（真实后端模式，2026-12-02 复核）；分文件：契约 23 / 算法 10 / 推荐 5 / 接口 16 / e2e 4（含 M8 小表 2 条）/ 数据版本与映射 34；异常输入、空数据、边界断言含在契约 422 与接口用例中 |
 | 测试执行与实验报告（薛宏博） | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`（项目报告第 5 章）、`docs/BUG清单与修复状态.md` | 双模式执行记录、实验过程与技术路线、BUG 复现与复测闭环；`AGENTS.md` §3 与第 5 章 / 测试用例清单 / 测试执行结果已统一到本轮基线 370 collected（本机 368 passed + 2 skipped / 87%，2281 stmts） |
-| 一条命令跑 lint + format + 测试 | `python scripts/ci.py`（`scripts/ci.py` 步骤 1 同时跑 `ruff check` 与 `ruff format --check`） | 六项全 PASS："质量门全绿"；pytest **370 collected：本机 368 passed + 2 skipped**（2 条 mlflow 依赖跳过），coverage **87%**（2281 stmts）；收尾分支 `feat/final-completion`（基于 main `86b7882`），2026-12-02 实测 |
+| 一条命令跑 lint + format + 测试 | `python scripts/ci.py`（`scripts/ci.py` 步骤 1 同时跑 `ruff check` 与 `ruff format --check`） | 六项全 PASS："质量门全绿"；pytest **370 collected：本机 368 passed + 2 skipped**（2 条 mlflow 依赖跳过），coverage **87%**（2281 stmts）；收尾分支 `feat/final-completion`（基于 main `8da4990`），2026-12-02 实测 |
 | 纯函数单测含解释加和 | `backend/tests/test_training_pipeline.py`（6 条） | `6 passed` |
 | 合成数据 e2e | `backend/tests/test_e2e_synthetic.py`（2 条，subprocess 跑 prepare→train→predict 全链路） | `2 passed`；两条测试均在 tmp 目录现造 3 技能/3 职业小数据，不读真实 CSV |
 | 验证质量门可触发失败 | 破坏实验（见下） | 先见红、复原后转绿、哈希逐字节一致 |
@@ -206,7 +212,7 @@
 | FastAPI 接口测试 | `backend/tests/acceptance/test_api.py`；`backend/tests/test_health.py`、`backend/tests/test_api_contract.py` | `... -m pytest tests/acceptance/test_api.py -q`；另两个文件同法 | `16 passed`；健康检查、统一响应信封与契约字段全过（另两个文件合计 17 passed） |
 | 异常输入、空数据与边界检查 | `backend/tests/acceptance/test_contract.py`（越界 / 类型 / 枚举 422）与 `test_api.py`（未知路由、空画像等边界） | 随上两条执行 | 见各条实测；异常一律显式报错，不静默返回 200 |
 | 端到端联调 | `backend/tests/acceptance/test_e2e.py`（推荐 → 发展树 → 学习建议链路）；前端联调见附录 D | `... -m pytest tests/acceptance/test_e2e.py -q` | `2 passed`；同日与 Flutter 联调实测（后端 127.0.0.1:8000 + web 8090 接口连通、样例画像返回 Top-5；完整页面点击未做自动化） |
-| 实验过程、技术路线、测试结果与项目报告整理 | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`、`docs/BUG清单与修复状态.md` | 文档核对 | 各阶段执行记录与缺陷复测闭环；最新基准 370 collected（本机 368 passed + 2 skipped，2 条为未装 mlflow）/ 覆盖率 87%，2281 stmts，收尾分支 `feat/final-completion`（基于 main `86b7882`），2026-12-02；`AGENTS.md` 与第 5 章 / 测试执行结果 / 测试用例清单已同步 |
+| 实验过程、技术路线、测试结果与项目报告整理 | `docs/测试执行结果.md`、`docs/第5章_测试与评估.md`、`docs/BUG清单与修复状态.md` | 文档核对 | 各阶段执行记录与缺陷复测闭环；最新基准 370 collected（本机 368 passed + 2 skipped，2 条为未装 mlflow）/ 覆盖率 87%，2281 stmts，收尾分支 `feat/final-completion`（基于 main `8da4990`），2026-12-02；`AGENTS.md` 与第 5 章 / 测试执行结果 / 测试用例清单已同步 |
 
 ## 复用与边界声明
 
@@ -241,7 +247,7 @@
 > 2026-12-02 收尾批次最终状态：高帅龙 1–3 已随 PR #37 合入 main；赵帝臣 1–3 全部完成
 > （1 = `model_config.py` + `configs/training.json` + `train_config.py`，2 = README 命令与预期输出已随 PR #31 合入，
 > 3 = `feature_catalog` 成为 matcher / distill 唯一列来源）；代旭 1–3 已随 PR #31 合入 main；薛宏博 1–3 已完成。
-> 仓库 tag 仍为 **0 个**：`step-*` / `final` 是答辩冻结时的发布动作，由吕宛泽执行（不事后补造历史标签）。
+> 仓库 tag 已就位：`step-1`…`step-10` + `final` 共 11 个，均指向 main 上的真实集成提交（映射见 §M2 表后注）。
 
 ### 高帅龙
 
@@ -269,7 +275,7 @@
 
 ### 吕宛泽
 
-1. 发布动作：在答辩冻结提交上打 `step-*` 里程碑 tag 和 `final`（当前 0 个；执行后更新 §M2）。
+1. 发布动作：`step-1`…`step-10` 里程碑 tag 和 `final` 已打（共 11 个；映射见 §M2 表后注）。
 2. 收尾统一跑质量门复核（`python scripts/ci.py`）。→ ✅ 已完成：六项全 PASS，370 collected（本机 368 passed + 2 skipped）/ 87%。
 
 ### 其他口径说明

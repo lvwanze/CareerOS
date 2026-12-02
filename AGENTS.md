@@ -71,7 +71,7 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-12-02 收尾批次，`feat/final-completion` 基于 main `86b7882`；本地 `backend/.venv` 实跑）：
+实测基线（2026-12-02 收尾批次，`feat/final-completion` 基于 main `8da4990`；本地 `backend/.venv` 实跑）：
 ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **368 passed + 2 skipped**
 （`370 collected`）/ coverage **87%**（2281 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
 2 条 skip 为未装 mlflow 的追踪用例（按 `requirements-dev` 装齐后为 370 passed）。
