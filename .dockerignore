@@ -32,6 +32,10 @@ backend/tests
 # 开发工具清单也不进：镜像按 requirements.txt 装运行依赖
 backend/requirements-dev.txt
 
+# 本地配置不进构建上下文：.env 里可能有本机路径甚至口令，配置应由编排器注入
+# （compose 的 environment 段）。模板 .env.example 留着无妨，它不含真实值。
+backend/.env
+
 # 运行时用不到的数据不进镜像。实测 2026-11-30：backend/data 共 49 MB，
 # 而服务真正读的只有 processed 三表（38 KB）+ reference 三表（20 KB）。
 # 排除下列三项可省 49 MB，其中镜像体积约省 45%。

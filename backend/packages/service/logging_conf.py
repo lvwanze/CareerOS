@@ -31,10 +31,10 @@
 
 import json
 import logging
-import os
 import sys
 
 from packages.core.request_context import current_request_id
+from packages.core.settings import get_settings
 
 # logging 的合法级别名。环境变量写错时回落 INFO 而不是抛 ValueError——
 # 一个拼错的环境变量不该让整个服务起不来。
@@ -64,12 +64,14 @@ class JsonLineFormatter(logging.Formatter):
 def configure_logging(level: str | None = None) -> None:
     """给 root logger 挂一个 JSON 行 handler；重复调用不会重复挂。
 
-    级别取值优先级：函数参数 > 环境变量 LOG_LEVEL > INFO。
-    读环境变量是为了让 docker-compose 里的 `LOG_LEVEL=DEBUG` 真的生效——
+    级别取值优先级：函数参数 > 配置项 CAREEROS_LOG_LEVEL / 老键 LOG_LEVEL > INFO。
+    读配置项是为了让 docker-compose 里的 `LOG_LEVEL=DEBUG` 真的生效——
     此前这里写死 "INFO"，compose 那段 environment 是不起作用的假开关。
+    2026-12-01 起这个键统一由 core.settings 读（.env 也会被加载），
+    本函数只负责"合不合法、要不要回落"，不再自己碰 os.environ。
     """
     root = logging.getLogger()
-    raw = (level or os.environ.get("LOG_LEVEL") or "INFO").upper()
+    raw = (level or get_settings().log_level or "INFO").upper()
     requested = raw if raw in _LEVELS else "INFO"
     root.setLevel(requested)
 

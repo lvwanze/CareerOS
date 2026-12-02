@@ -30,20 +30,24 @@ from pathlib import Path
 
 from packages.core.name_text import clean_name
 from packages.core.schemas import SkillOption
+from packages.core.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-# knowledge.py -> service -> packages -> backend
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-PROCESSED_DIR = DATA_DIR / "processed"
-REFERENCE_DIR = DATA_DIR / "reference"
+# 数据目录不再在本模块用 parents[N] 自己推：统一取 core.settings（ADR-011 复审条件③
+# "数据入口收敛完成后删除架构测试放行项"）。这里保留 DATA_DIR 等三个名字，
+# 是因为 tests/test_api_contract.py 直接 import 它们，改名只会制造无谓的改动。
+DATA_DIR = get_settings().data_dir
+PROCESSED_DIR = get_settings().processed_dir
+REFERENCE_DIR = get_settings().reference_dir
 
 # 数据目录覆盖开关，与 training.matcher 共用同一个变量名。
-# 未设置时三段常量保持原值，生产行为与冻结表路径完全不变；
+# 未设置时三段常量保持 settings 里的值，生产行为与冻结表路径完全不变；
 # 测试设 KNOWLEDGE_DATA_DIR=<含三张 csv 的目录> 后，读取函数运行时解析。
 #
-# 这里刻意不新增第二处 parents[...] 推算：架构测试
-# test_data_dir_not_scattered 锁定推算点总数，覆盖逻辑复用已登记的常量。
+# 全仓唯一的目录推算现在只剩 core/settings.py 一处（架构测试
+# test_data_dir_not_scattered 只放行它），本模块已无任何 parents[...]，
+# 覆盖逻辑只是在常量之上叠加运行时解析，不重新引入第二处推算。
 # 另外 DATA_DIR 常量本身被 prediction_log.py 依赖（DATA_DIR.parent / predictions.jsonl），
 # 必须保持可导入，故只叠加动态解析函数、不删除常量。
 DATA_DIR_ENV = "KNOWLEDGE_DATA_DIR"

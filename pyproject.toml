@@ -12,6 +12,74 @@
 #
 # 运行：python scripts/ci.py   （在仓库根目录）
 
+# ---------------------------------------------------------------------------
+# 包元数据（让这个仓可以被安装：pip install -e . / pip install -e ".[dev]"）
+# ---------------------------------------------------------------------------
+# 为什么要有 [project] 这一段：
+#   之前 `import packages.service.main` 能跑，靠的是 pytest 的 pythonpath=["backend"]
+#   和 CI 里设的 PYTHONPATH。换个人、换条命令（比如在 /tmp 里起脚本）就 ImportError，
+#   而且"这个项目要装哪些依赖"只写在 requirements.txt 里，工具链（pip-compile、IDE、
+#   打包）读不到。加了 [project] 之后：依赖有了机器可读的声明、`pip install -e .`
+#   能把 backend/ 下的 packages 装进环境、pip-compile 能直接从它生成锁文件。
+#
+# 为什么包名是 packages 而不是 careeros：
+#   全部代码都按 `import packages.service...` 写，改名要动 50 多个 import，
+#   收益只是"名字好看"，不值当。distribution 名（careeros）与 import 名（packages）
+#   不同是允许的，setuptools 里由 package-dir / packages.find 指定。
+#
+# 与 requirements.txt 的关系（两处会同时存在，规则如下）：
+#   * [project].dependencies —— 声明的"来源"，锁文件由它生成；
+#   * requirements.txt       —— CI 与 Docker 装的那份（区间号），保持现状不动；
+#   * requirements.lock      —— 干净环境复现用（精确版本），见 README「从零复现」。
+#   新增依赖三处都要动：这里 → requirements.txt → 重新生成 lock（命令在 README）。
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "careeros"
+version = "0.1.0"
+description = "CareerOS：职业画像 → 职业推荐（规则引擎 + 蒸馏模型，含离线评估与解释）"
+readme = "README.md"
+# CI 与镜像都是 3.11（见 .github/workflows/ci.yml 与 backend/Dockerfile）；
+# 本机开发用 3.13 也能跑，但锁文件按 3.11 解析，保证镜像里装得下。
+requires-python = ">=3.11"
+license = { text = "Course project - internal use only" }
+dependencies = [
+    # 算法侧
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "scikit-learn>=1.5,<2.0",
+    "shap>=0.46,<1.0",
+    "matplotlib>=3.8",
+    # 后端侧
+    "fastapi>=0.110,<1.0",
+    "uvicorn[standard]>=0.27,<1.0",
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.4,<3.0",
+]
+
+[project.optional-dependencies]
+# 测试/检查/实验工具。生产镜像不装这些（见 backend/requirements-dev.txt 的说明）。
+dev = [
+    "pytest>=8.0,<9.0",
+    "httpx>=0.27,<1.0",
+    "ruff>=0.6,<1.0",
+    "mypy>=1.11",
+    "coverage>=7.0,<8.0",
+    "mlflow>=2.14,<4.0",
+]
+
+[tool.setuptools]
+# 代码在 backend/packages 下（工作目录约定见 backend/Dockerfile 的 /app/backend）
+package-dir = { "" = "backend" }
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["packages*"]
+# backend/packages 没有 __init__.py（命名空间包），必须允许
+namespaces = true
+
 [tool.ruff]
 line-length = 120
 target-version = "py311"
