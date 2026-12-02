@@ -69,16 +69,16 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-12-01 B 档 X2/X4/X16/X18 施工后，分支 `feat/deductions-x12` 工作区；本地 `backend/.venv` 实跑）：
-ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **267 passed**
-（`267 collected`）/ coverage **89%**（1691 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-记录集数：全仓 `backend/tests` 下 `def test_` **230** 个函数，参数化展开后 267 条；
-其中 acceptance 65 个函数展开为 90 条；B 档扩展新增 23 个函数
+实测基线（2026-12-02，main `157dc1b`；本地 `backend/.venv` 实跑）：
+ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **286 passed**
+（`286 collected`）/ coverage **89%**（1712 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+记录集数：全仓 `backend/tests` 下 `def test_` **245** 个函数，参数化展开后 286 条；
+其中 acceptance **67** 个函数展开为 **92** 条；B 档扩展新增 23 个函数
 （`test_deep_eval.py` 10 + `test_explain_audit.py` 7 + `test_e2e_synthetic.py` +1 +
 `architecture/test_guardrails.py` 5），X12 新增 `test_monitor_training_baseline.py` 8 条，
 M5–M9 新增训练/SHAP/模型包/合成 e2e 8 条，main 侧 M2 收尾另带入
 train/evaluation/monitor/prediction_log 等 47 个函数，均为普通用例。
-历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。
+较 2026-12-01 快照（267 条 / 1691 stmts）的增量来自 M8 读取入口覆盖测试与 fixture/e2e 新增用例；历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。
 
 ## 4. 验收测试的两种模式（重要口径）
 
