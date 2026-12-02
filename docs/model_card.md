@@ -167,11 +167,20 @@ Jaccard(A, B) = |A ∩ B| / |A ∪ B|         A、B 为职业技能集合
 
 | 参数 | 值 | 位置 | 说明 |
 | --- | --- | --- | --- |
-| `MODEL_VERSION` | `matcher-v1` | `matcher.py` | 随输出返回，便于问题定位 |
-| `TOP_K_DEFAULT` | 5 | `matcher.py` | 默认返回条数，可由调用方覆盖 |
-| `DIVERSITY_THETA` | 0.90 | `matcher.py` | 去重阈值，`>= 1.0` 即关闭 |
-| `LEVEL_MIN / MAX` | 0 / 4 | `matcher.py` | 用户自评等级边界 |
-| `_build_reasons` 上限 | 4 | `matcher.py` | 推荐依据条数上限 |
+| `model_version` | `matcher-v1` | `model_config.py` | 随输出返回，便于问题定位 |
+| `top_k_default` | 5 | `model_config.py` | 默认返回条数，可由调用方覆盖 |
+| `diversity_theta` | 0.90 | `model_config.py` | 去重阈值，`>= 1.0` 即关闭 |
+| `level_min / level_max` | 0 / 4 | `model_config.py` | 用户自评等级边界 |
+| `importance_min / importance_max` | 1.0 / 5.0 | `model_config.py` | O*NET IM 归一化区间 |
+| `idf_smooth / idf_offset` | 1.0 / 1.0 | `model_config.py` | IDF 平滑，保证通用技能权重非负 |
+| `achievement_cap` | 1.0 | `model_config.py` | 达成度封顶，超过要求不加分 |
+| `reason_limit / mastered_limit / gap_threshold` | 4 / 2 / 2 | `model_config.py` | 推荐依据取数规则 |
+
+上表由 `packages/training/model_config.py:MatcherConfig` 单一定义，`matcher.py` 只读不写，
+不再保留第二份字面量。需要带一份参数快照做回归实验时，用
+`python -c "from packages.training import model_config as m; print(m.dump())"` 导出 JSON，
+再用环境变量 `CAREEROS_MODEL_CONFIG` 指回去即可复现同一组参数；
+导出时会校验越界与拼写错误（未知键直接报错，不会静默沿用默认值）。
 
 阈值 0.90 的依据是 `data_card.md` 记录的职业区分度分析：均值 0.6655 与最高 0.9412 之间取 0.90，恰好只剔除「近乎同一职业」的 3 对，不影响正常差异的职业。
 
@@ -280,6 +289,52 @@ Jaccard(A, B) = |A ∩ B| / |A ∪ B|         A、B 为职业技能集合
 2. **它衡量的是「复现教师」而不是「推荐得准」**：Hit@5 = 97.5% 说明规则排序可以被一个 144 维线性模型高度还原，说明排序信号是线性的、可解释的；但它不代表线上准确率——教师自己也只有 6.5 那个上限。
 3. **为什么不直接上线学生模型**：没有真实标签，学生学到的只是教师的排序，上线不会更好；模型文件也未入库（无持久化需求）。它的价值在于证明特征工程与训练评估链路完整，且给后续「有真实标注时替换教师」留了接口。
 
+### 6.7 可加性归因（`backend/scripts/attribute.py`，`attribution` 单条命令）
+
+论文与答辩里最常见的追问是「为什么这个结果是 0.207，你能把每一项加起来给我看吗」。本节给出可执行答案：
+一条命令产出全局归因、单条解释、图表与局限，且**加性恒等式当场校验**。
+
+```bash
+python backend/scripts/attribute.py                    # 全局 + 一条示例单条，写 reports/
+python backend/scripts/attribute.py --single p.json --occupation OCC-ONET-15-1252.00
+```
+
+**两条归因链路，各自满足可加性：**
+
+| 链路 | 归因对象 | 基准值 | 恒等式 | 实测误差 |
+| --- | --- | ---: | --- | ---: |
+| 线上：matcher 规则打分 | `skill_gaps[].contribution` | 0 | `Σc = match_score` | **0（逐位相同）** |
+| 离线：LogisticRegression | `explain` 报告的逐项贡献 | 0.3906 | `base + Σφ = logit` | **2.1e-14** |
+
+线上层是纯代数拆分：`c_i = w_i·达成度_i/Σw`，不训练第二个模型来解释规则打分，贡献恒为非负。
+离线层用线性模型 SHAP 的闭式解 `φ_i = β_i(x_i − E[x_i])`（`shap.LinearExplainer` 算的就是它），
+因此未引入 `shap` 库——引入只换来采样实现和 numba/llvmlite 一串重依赖。
+
+**全局重要性**（mean|SHAP|，3640 条验证样本，背景集为 1120 条训练样本）：
+
+| # | 特征 | 组 | mean&#124;SHAP&#124; |
+| ---: | --- | --- | ---: |
+| 1 | 平均达成度（聚合） | 聚合指标 | 6.63 |
+| 2 | 技能覆盖率（聚合） | 聚合指标 | 3.46 |
+| 3 | 加权覆盖率（聚合） | 聚合指标 | 2.95 |
+
+按组汇总：达成度 33.5% / 聚合指标 24.7% / 画像自评 16.3% / 技能权重 13.5% / 职业要求 11.9%。
+**排序信号主要来自「画像与职业要求的对齐程度」**，而非技能热度。
+
+**与置换重要性对照**：Spearman 秩相关 **0.947**，Top-15 完全重叠（15/15）。
+两种口径方向一致 → 归因可信。两者测的不是同一件事：mean|SHAP| 是模型内部归因（不重训、不看指标），
+置换重要性是预测性能对特征被打乱的敏感度（重算 ROC-AUC）。
+
+**共线性诊断（必读，否则会误判成算错）**：144 个特征里有 **85 个系数为负**，系数范围 −33.36 ~ +64.32，
+另有 9 个特征在样本上方差为 0（贡献恒为 0）。根因是 `达成度 = min(自评/要求,1)` 由自评与要求逐点构造、
+聚合项又是全技能求和，特征之间存在近乎确定的函数关系。逻辑回归面对共线特征会把同一份权重拆成一正一负的
+大系数——预测依然准确，但**单个特征的系数不再可读**。结论：**组级归因稳定，逐特征归因不稳定**，
+所以对外解释用 matcher 的代数分解，模型 SHAP 只作为特征设计的体检工具。
+
+图表产物：`reports/explain_global_bar.png`（mean|SHAP| 与置换重要性并排）、
+`reports/explain_beeswarm.png`（蜂群图，top 10）、`reports/explain_global.md`（人读报告）、
+`reports/explain_global.json`（全部数值，含 SHAP 矩阵）。
+
 ---
 
 ## 七、已知局限
@@ -290,6 +345,8 @@ Jaccard(A, B) = |A ∩ B| / |A ∪ B|         A、B 为职业技能集合
 4. **`required_level` 实际值域仅 1~3。** 契约定义 0~4，但 `IM >= 3.0` 筛选后本数据不出现 0 与 4 级。`gap` 理论上限为 3，不会出现 4；测试不宜按 0~4 全档位断言。
 5. **算法层的宽容策略不适用于 HTTP 边界。** matcher 遇到未知 `evidence_level` 只告警并按 `none` 处理，因为它可能被脚本、离线任务直接调用，不应因一个字段中断整批计算；HTTP 入口由 Pydantic `Literal` 拦成 422（2026-11-27 起生效，中文／拼写错误／大写均实测 422）。两层分工明确，但若有人绕过 service 层直接调 matcher，脏数据仍只告警不报错——这是刻意保留的离线宽容，不是遗漏。
 6. **中文名不在模型内。** 中英文映射由后端 `backend/data/reference/*_name_zh.csv` 提供，算法全程只用 ID 与数值字段。好处是映射可独立维护，代价是缺映射时前端会显示英文原名。
+7. **解释的是模型输出层，不是校准后的概率。** SHAP 贡献解释的是模型自己输出的 logit（预测类的对数几率）如何由各特征叠加而成，属于模型内部归因；模型未做概率校准，`predict.py` 输出的相对分数不能当作"录取概率/匹配概率"来读。若要对外声明概率含义，须先做校准并单独验证，当前版本不具备这一前提。
+   **可加性归因的边界**（`attribute.py`，见 6.7）：它回答「模型怎么算的」，不回答「提高这项技能就能提高匹配度」。四点随结果一并说明：①背景集只用 `train.py` 的训练集（1120 条），归因是相对训练平均的偏移；②相关特征会分摊贡献，85/144 个系数为负（见 6.7 共线性诊断）；③链条尽头是 matcher 规则与合成画像伪标签，不是真实招聘结果；④恒等式在 log-odds 空间成立，概率空间不可加；线上 `match_score` 是另一把尺子（代数分解，基准值 0）。
 
 ---
 
@@ -305,6 +362,8 @@ Jaccard(A, B) = |A ∩ B| / |A ∪ B|         A、B 为职业技能集合
 | 2026-11-27 | matcher-v1 | `evidence_level` 枚举冻结为 7 值（ADR-012），HTTP 层加 Pydantic `Literal` 硬校验：中文／拼写错误／大写／旧值 `verified` 由「静默归 `none` 返 200」改为 **422**，不传仍按 `self`。契约 §2.2.1、`api_spec` §3.5 同步；算法与分数未变 |
 | 2026-12-01 | matcher-v1 | 新增 `evaluation.py` 离线评估与 20 例弱标注集，首次给出排序质量指标（6.5）：Hit@5 95.0%、Top-1 90.0%、MRR@5 0.925，对照随机 17.9% 与技能热度 20.0%。**算法与分数未变**，本节 6.3 的分数区间不受影响 |
 | 2026-12-01 | matcher-v1 | 补 `scripts/train.py`：合成画像 → matcher 伪标签 → `StandardScaler+LogisticRegression`，Hit@5 97.5%、NDCG@5 0.9141（6.6）。线上推理仍走 matcher，学生模型只用于验证排序可学习性；新增依赖 `scikit-learn`。**算法与分数未变** |
+| 2026-12-01 | matcher-v1 | 超参外置为 `packages/training/model_config.py`（`MatcherConfig`：13 个字段 + 越界校验 + JSON 快照），`matcher.py` 改为只读该配置；模块级常量保留同名，既有引用不用改。默认值与历史硬编码逐字段相同，**算法与分数未变**：冒烟测试高 0.631~0.751 / 低 0.297~0.383 与 D4 基线一致 |
+| 2026-12-01 | matcher-v1 | 新增可加性归因（6.7）：`scripts/attribute.py` 一条命令产出 mean&#124;SHAP&#124;、蜂群图、置换重要性对照与单条解释，恒等式误差 2.1e-14；`SkillGap` 新增 `contribution` 字段（`Σc = match_score`，基准值 0），推理入口随响应返回。**算法与分数未变**，新增离线依赖 `matplotlib`（仅报告脚本使用） |
 
 > 验收口径（版本号确认方式、画像定义、`match_score` 取值范围、字段映射、边界行为）另见 `docs/algorithm_acceptance_brief.md`。
 
@@ -319,6 +378,15 @@ python backend/tests/smoke_test.py
 ```
 
 输出 10 项检查结果、Top-5 分数区间与 `MODEL_VERSION`。任一画像分数与本文档记录不一致，即说明算法被改动。
+
+**查看 / 导出当前生效参数**（第五节的参数表来自这里）：
+
+```bash
+cd backend && python -c "from packages.training import model_config as m; print(m.dump())"
+```
+
+需要复现某次调参实验时，把导出的 JSON 存盘，再用 `CAREEROS_MODEL_CONFIG=<路径>` 指回去；
+文件里出现未知参数名或越界值会直接报错，不会静默沿用默认值。
 
 **跑接口链路**：
 
@@ -336,6 +404,12 @@ cd backend && python -m packages.training.evaluation
 
 ```bash
 python backend/scripts/train.py
+```
+
+**生成可加性归因报告**（6.7，含恒等式自检，误差 >1e-6 会以非零退出）：
+
+```bash
+python backend/scripts/attribute.py
 ```
 
 **回归基线**：`backend/tests/profiles/d4_cases.json` 固定了输入画像与期望分数（容差 0.01），可脱离测试框架直接 POST 到 `/api/v1/recommendations` 复现。

@@ -21,9 +21,12 @@ recommend(profile, top_k=5, diversity_theta=0.90) -> list[dict]
 from __future__ import annotations
 
 import logging
+import os
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from packages.training.model_config import ACTIVE_CONFIG
 
 # 相对导入（.. = packages）而不是 from packages.core.settings import ...：
 # ruff 的 first-party 探测依赖目录结构，绝对写法在 Windows 与 CI 的 Linux 上
@@ -38,14 +41,34 @@ logger = logging.getLogger(__name__)
 # 因为 settings 是按 core/settings.py 的文件位置算的。
 DATA_DIR = get_settings().processed_dir
 
-# 模型版本号，供 service 层写入 RecommendResponse.model_version
-MODEL_VERSION = "matcher-v1"
+# 数据目录覆盖开关。默认不设置 → 用上面的 DATA_DIR（生产行为不变）；
+# 测试要用 tmp_path 里的三张小表时，设 KNOWLEDGE_DATA_DIR=<含三张 csv 的目录>。
+# 注意：覆盖逻辑只在 DATA_DIR 之上叠加运行时解析，不重新引入 parents[...] 推算——
+# 全仓推算点只剩 core/settings.py 一处，架构测试 test_data_dir_not_scattered 只放行它。
+DATA_DIR_ENV = "KNOWLEDGE_DATA_DIR"
 
-# ---- 算法超参：集中在这里，方便回归实验时调 ----
-TOP_K_DEFAULT = 5
-DIVERSITY_THETA = 0.90  # 两职业技能集合 Jaccard 超过该值，只保留分数高的那个
-LEVEL_MIN = 0  # 用户自评等级下限
-LEVEL_MAX = 4  # 用户自评等级上限（data_contract 2.2）
+
+def resolve_data_dir() -> Path:
+    """运行时解析三张冻结表所在目录（环境变量优先，未设则回退基线常量）。
+
+    之所以要做成函数而不是模块级常量：pytest 的 monkeypatch.setenv 发生在
+    import 之后，若目录在 import 时就固定，测试注入的小表根本读不到。
+    """
+    override = os.environ.get(DATA_DIR_ENV, "").strip()
+    return Path(override) if override else DATA_DIR
+
+
+# 模型版本号，供 service 层写入 RecommendResponse.model_version
+MODEL_VERSION = ACTIVE_CONFIG.model_version
+
+# ---- 算法超参：唯一来源是 model_config.py，本模块只读不写 ----
+# 这里保留同名模块级常量，是为了让 `from packages.training.matcher import
+# DIVERSITY_THETA` 这类既有引用（service、测试、脚本）不用改；
+# 值本身一律从 ACTIVE_CONFIG 取，禁止在此处另写字面量——两处各写一份就会漂。
+TOP_K_DEFAULT = ACTIVE_CONFIG.top_k_default
+DIVERSITY_THETA = ACTIVE_CONFIG.diversity_theta  # Jaccard 超过该值只保留分数高的
+LEVEL_MIN = ACTIVE_CONFIG.level_min  # 用户自评等级下限
+LEVEL_MAX = ACTIVE_CONFIG.level_max  # 用户自评等级上限（data_contract 2.2）
 
 # 状态枚举，与 data_contract.md 3.6 一致
 STATUS_MASTERED = "mastered"
@@ -72,8 +95,10 @@ EVIDENCE_LEVELS = frozenset(
     }
 )
 
-# 模块级缓存：首次调用时装载，之后直接复用，避免每个请求都读盘
-_CACHE: dict | None = None
+# 模块级缓存：首次调用时装载，之后直接复用，避免每个请求都读盘。
+# 按数据目录分键：KNOWLEDGE_DATA_DIR 在不同测试里指向不同 tmp_path，
+# 单值缓存会让后一份小表命中前一份的索引，golden 断言全部错位。
+_CACHE: dict[str, dict] = {}
 
 
 # --------------------------------------------------------------------------
@@ -97,15 +122,22 @@ def _build_index(relations: pd.DataFrame, names: dict, skill_names: dict) -> dic
     relations["skill_name"] = relations["skill_id"].map(skill_names)
 
     # ---- 权重 w = importance_norm × idf ----
-    # importance 归一化到 0~1：原始 O*NET IM 是 1~5，按 (IM-1)/4 压缩
-    relations["importance_norm"] = (relations["importance"] - 1.0) / 4.0
+    # importance 归一化到 0~1：原始 O*NET IM 是 1~5，按 (IM-1)/4 压缩。
+    # 端点取自 model_config，默认值与历史硬编码一致，故分数不变。
+    relations["importance_norm"] = (
+        relations["importance"] - ACTIVE_CONFIG.importance_min
+    ) / ACTIVE_CONFIG.importance_span
 
-    # IDF 用平滑写法 log((1+N)/(1+df))+1。
+    # IDF 用平滑写法 log((smooth+N)/(smooth+df))+offset。
     # 若直接用 log(N/(1+df))，覆盖全部职业的通用技能会得到负值（约 -0.035），
     # 意味着"掌握这项技能反而扣分"，逻辑上不成立。
     n_occupation = relations["occupation_id"].nunique()
     skill_occurrence = relations.groupby("skill_id")["occupation_id"].nunique()
-    idf = np.log((1 + n_occupation) / (1 + relations["skill_id"].map(skill_occurrence))) + 1.0
+    smooth = ACTIVE_CONFIG.idf_smooth
+    idf = (
+        np.log((smooth + n_occupation) / (smooth + relations["skill_id"].map(skill_occurrence)))
+        + ACTIVE_CONFIG.idf_offset
+    )
 
     relations["weight"] = relations["importance_norm"] * idf
 
@@ -125,10 +157,11 @@ def _build_index(relations: pd.DataFrame, names: dict, skill_names: dict) -> dic
 
 
 def _load_data() -> dict:
-    """读入三张表并完成权重预计算，结果缓存在模块级变量 _CACHE 中。
+    """读入三张表并完成权重预计算，按数据目录分键缓存在 _CACHE 中。
 
-    必须声明 global，否则函数内对 _CACHE 的赋值只会创建一个局部变量，
-    模块级的 _CACHE 永远是 None，缓存形同虚设（且不会报错）。
+    同为一份目录的重复调用返回同一对象（缓存命中）；不同目录（如各测试
+    的 tmp_path 小表）各存各的，不会串数据。写入用 _CACHE[key] = ... 原地
+    改字典，不需要 global——只有对变量整体重新赋值才需要声明。
 
     返回 dict：
         occupations  DataFrame  职业表
@@ -139,19 +172,20 @@ def _load_data() -> dict:
         names        dict[str, str]         occupation_id -> 职业名
         skill_names  dict[str, str]         skill_id -> 技能名
     """
-    global _CACHE
-    if _CACHE is not None:
-        return _CACHE
+    data_dir = resolve_data_dir()
+    cache_key = str(data_dir)
+    if cache_key in _CACHE:
+        return _CACHE[cache_key]
 
-    logger.info("首次加载职业技能知识库：%s", DATA_DIR)
+    logger.info("首次加载职业技能知识库：%s", data_dir)
 
     # 职业表和技能表整表按字符串读，避免 SOC 码、ElementID 被数值化
-    occupations = pd.read_csv(DATA_DIR / "occupations.csv", dtype=str)
-    skills = pd.read_csv(DATA_DIR / "skills.csv", dtype=str)
+    occupations = pd.read_csv(data_dir / "occupations.csv", dtype=str)
+    skills = pd.read_csv(data_dir / "skills.csv", dtype=str)
 
     # 关联表只把两个 ID 列设为 str，数值列让 pandas 自行推断
     relations = pd.read_csv(
-        DATA_DIR / "occupation_skills.csv",
+        data_dir / "occupation_skills.csv",
         dtype={"occupation_id": str, "skill_id": str},
     )
     relations["importance"] = relations["importance"].astype(float)
@@ -161,18 +195,19 @@ def _load_data() -> dict:
     skill_name_map = dict(zip(skills["skill_id"], skills["name"]))
     names_map = dict(zip(occupations["occupation_id"], occupations["name"]))
 
-    _CACHE = _build_index(relations, names_map, skill_name_map)
+    index = _build_index(relations, names_map, skill_name_map)
     # 这两张原始表只有冒烟测试用来看 shape，算法本身不依赖，补在索引上
-    _CACHE["occupations"] = occupations
-    _CACHE["skills"] = skills
+    index["occupations"] = occupations
+    index["skills"] = skills
 
     logger.info(
         "知识库加载完成：%d 个职业 / %d 个技能 / %d 条关联",
         len(occupations),
         len(skills),
-        len(_CACHE["relations"]),
+        len(index["relations"]),
     )
-    return _CACHE
+    _CACHE[cache_key] = index
+    return index
 
 
 # --------------------------------------------------------------------------
@@ -210,11 +245,13 @@ def _normalize_evidence(value) -> str:
 def _achievement(self_level: int, required_level: int) -> float:
     """技能达成度，取值 [0, 1]。
 
-    超过要求时封顶为 1.0——多出来的能力不给额外加分，避免"刷级"刷高匹配度。
+    超过要求时封顶（默认 1.0）——多出来的能力不给额外加分，避免"刷级"刷高匹配度。
+    封顶值来自 model_config.achievement_cap，默认与历史硬编码一致。
     """
+    cap = ACTIVE_CONFIG.achievement_cap
     if required_level <= 0:
-        return 1.0
-    return min(self_level / required_level, 1.0)
+        return cap
+    return min(self_level / required_level, cap)
 
 
 def _status_of(self_level: int, required_level: int, evidence_level: str) -> str:
@@ -245,17 +282,25 @@ def _score_occupation(group: pd.DataFrame, user_skills: dict) -> tuple[float, li
 
     match_score = Σ(w × 达标度) / Σw
     分母用「该职业挂载技能的权重和」，因此 1.0 是可达的（全部达标即为满分）。
+
+    每条 gap 附 `contribution = w_i × 达成度_i / Σw`，即该技能对总分的贡献。
+    这是纯代数拆分、不是近似：`Σ contribution == match_score`（浮点误差 1e-15 量级），
+    基准值为 0。线上解释直接用这份数字，不再训第二个模型来「解释」规则打分。
     """
     numerator = 0.0
     denominator = 0.0
     gaps = []
+    weighted: list[float] = []
 
     for row in group.itertuples(index=False):
         weight = row.weight
         denominator += weight
 
         self_level, evidence_level = user_skills.get(row.skill_id, (0, "none"))
-        numerator += weight * _achievement(self_level, row.required_level)
+        achievement = _achievement(self_level, row.required_level)
+        weighted_achievement = weight * achievement
+        numerator += weighted_achievement
+        weighted.append(weighted_achievement)
 
         gaps.append(
             {
@@ -269,6 +314,11 @@ def _score_occupation(group: pd.DataFrame, user_skills: dict) -> tuple[float, li
         )
 
     score = numerator / denominator if denominator > 0 else 0.0
+
+    # 第二遍才填贡献：分母要等全部技能累加完才知道
+    for gap, value in zip(gaps, weighted):
+        gap["contribution"] = (value / denominator) if denominator > 0 else 0.0
+
     return score, gaps
 
 
@@ -282,14 +332,22 @@ def _jaccard(occupation_a: str, occupation_b: str, skill_sets: dict) -> float:
     return len(set_a & set_b) / len(union)
 
 
-def _build_reasons(gaps: list, limit: int = 4) -> list:
-    """生成推荐依据：优先说已达标的，其次说缺口大的。"""
+def _build_reasons(gaps: list, limit: int | None = None) -> list:
+    """生成推荐依据：优先说已达标的，其次说缺口大的。
+
+    limit 为 None 时取 model_config.reason_limit；两条上限
+    （已达标条数、最小缺口）同样来自配置，默认与历史行为一致。
+    """
+    cap = ACTIVE_CONFIG.reason_limit if limit is None else limit
+    mastered_cap = ACTIVE_CONFIG.reason_mastered_limit
+    gap_threshold = ACTIVE_CONFIG.reason_gap_threshold
+
     reasons = []
     for item in gaps:
-        if item["status"] == STATUS_MASTERED and len(reasons) < 2:
+        if item["status"] == STATUS_MASTERED and len(reasons) < mastered_cap:
             reasons.append(f"{item['skill_name']} 已达标")
     for item in gaps:
-        if item["status"] == STATUS_IMPROVE and item["gap"] >= 2 and len(reasons) < limit:
+        if item["status"] == STATUS_IMPROVE and item["gap"] >= gap_threshold and len(reasons) < cap:
             reasons.append(f"{item['skill_name']} 还差 {item['gap']} 级")
     return reasons
 

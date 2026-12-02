@@ -51,8 +51,8 @@ python scripts/ci.py                   →  五步全绿（ruff / mypy / archite
 - 节点 `status` 已收口为 3 档（`not_started`/`in_progress`/`mastered`）：2026-11-25 代旭 PR#18 把 `data_contract.md §3.7` 从旧 5 档改为 3 档，与 `schemas.py` 和 Flutter 枚举一致。TC-DATA-12 与 TC-API-05/06 按 3 档断言；注意旧 5 档语义中 `needs_improvement`/`needs_verification` 属 SkillGap（能力状态），不与任务状态混用。
 - 技能列表口径（PR#18）：默认全量 35 条，`used_in_kb` 现算（33 true / 2 false），`description` 逐条对 `reference/skill_description.csv`，`?used_only=true` 返 33 条。TC-MAP-08 已覆盖。
 - 发展树口径（PR#18）：`/api/v1/tree/{id}` 为正式路径，旧 `/v1/tree/{id}` 保留并带 `Deprecation` 头；未知职业 404，不再返回 mock。TC-API-06 已按真实结构断言。
-- `user_id` 必填、`goal_description` 上限 2000 字：规则已定、代码 pending，相关用例暂按兜底断言，落地后收紧。
+- `user_id` 可选、缺省填 `anonymous`（2026-11-27 定稿，`data_contract.md` §8 第 1 条）；`goal_description` 长度上限未在契约定稿、生产层未做校验。两者用例均为主动降级的健壮性检查，不再表述为"规则已定、代码 pending"，详见 `docs/第5章_测试与评估.md` §5.3。
 
-> **口径升级已复测**：TC-API-06 / TC-MAP-08 / TC-DATA-12 按 PR#18 新口径升级的断言，已于 2026-11-26 在 `a36acd6` 真实后端上复跑通过（单跑 `3 passed`）；2026-11-27 赵新增 TC-EX-10（`evidence_level` 越界 422）后验收套件为 90 条、真实后端全过。自检模式因无真实 app 仍一律 skip，不对 stub 自证通过（P0-2）。
+> **口径升级已复测**：TC-API-06 / TC-MAP-08 / TC-DATA-12 按 PR#18 新口径升级的断言，已于 2026-11-26 在 `a36acd6` 真实后端上复跑通过（单跑 `3 passed`）；2026-11-27 赵新增 TC-EX-10（`evidence_level` 越界 422）后验收套件为 90 条，2026-12-02 现状 **92 条、真实后端全过**（权威数字见 `AGENTS.md` §3）。自检模式因无真实 app 仍一律 skip，不对 stub 自证通过（P0-2）。
 
 维护与决策理由见同目录外的《测试侧决策记录.md》。

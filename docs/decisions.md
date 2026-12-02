@@ -33,11 +33,12 @@ CareerOS 分为第一阶段课程实训 MVP 和第二阶段个人毕业设计扩
 
 ## ADR-002：第一阶段职业匹配算法
 
-状态：建议方案，待算法负责人确认
+状态：已确认（matcher-v1 已冻结交付，变更时间线见 `docs/model_card.md`）
 
-建议决策：
+决策：
 
-采用技能向量化、余弦相似度、加权职业排序和技能等级差值。
+采用 O*NET 技能重要性归一化 × IDF 加权求和计算职业匹配分，按分数降序做 Top-K 推荐，
+并用技能集合 Jaccard > 0.90 剔除高度同质职业；技能等级 0～4 级，区分用户自评与证据等级。
 
 原因：
 
@@ -45,13 +46,13 @@ CareerOS 分为第一阶段课程实训 MVP 和第二阶段个人毕业设计扩
 
 后续方向：
 
-评估 Sentence-BERT、多特征融合及其他推荐算法。
+评估技能向量化、余弦相似度、Sentence-BERT、多特征融合及其他推荐算法。
 
 ---
 
 ## ADR-003：职业知识库数据来源
 
-状态：初步确认，待数据负责人确认具体版本
+状态：已确认（O*NET 31.0（2026-08），manifest v0.5.0 frozen；见 docs/M1_字段确认清单.md C1）
 
 建议决策：
 
@@ -69,7 +70,7 @@ O*NET 不能直接代表中国就业市场，需要保留来源信息并进行�
 
 ## ADR-004：招聘市场数据
 
-状态：待确认
+状态：已确认（第一阶段不接入招聘数据，为有意取舍而非漏交；见 docs/data_card.md §6）
 
 建议决策：
 
@@ -91,7 +92,7 @@ O*NET 不能直接代表中国就业市场，需要保留来源信息并进行�
 
 ## ADR-005：技能等级体系
 
-状态：建议方案，待算法负责人确认
+状态：已确认（0～4 级 + 证据等级区分已冻结于 data_contract 2.2 / schemas.py，契约测试 23 passed）
 
 建议决策：
 
@@ -109,7 +110,7 @@ O*NET 不能直接代表中国就业市场，需要保留来源信息并进行�
 
 ## ADR-006：公共数据契约
 
-状态：待全体确认
+状态：已确认（data_contract.md V1.0 + packages/core/schemas.py 已实施，左右模块契约测试全过）
 
 决策：
 
@@ -129,7 +130,7 @@ O*NET 不能直接代表中国就业市场，需要保留来源信息并进行�
 
 ## ADR-007：后端接口规范
 
-状态：待后端与前端负责人确认
+状态：已确认（FastAPI + Pydantic、/api/v1 前缀、code/message/data/request_id 统一信封均已实现）
 
 建议决策：
 
@@ -147,7 +148,7 @@ O*NET 不能直接代表中国就业市场，需要保留来源信息并进行�
 
 ## ADR-008：发展路径生成方式
 
-状态：待确认
+状态：已确认（career_tree.py / learning_advice.py 后端构树 + Flutter 展示三件套已交付）
 
 建议决策：
 
@@ -165,7 +166,7 @@ O*NET 不能直接代表中国就业市场，需要保留来源信息并进行�
 
 ## ADR-009：工程模块边界
 
-状态：待全体确认
+状态：已确认（架构测试 test_service_not_import_training 已守门，越界收敛见 ADR-011）
 
 决策：
 
@@ -299,7 +300,8 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 3. **完整成长记录系统、增量更新与市场变化分析仍在第二阶段**（ADR-010 的这部分
    决策继续有效）。
 
-口径影响：`docs/答辩待办清单.md` 第七章口径五由「明确列为第二阶段」改为
+口径影响：当时的《答辩待办清单》（历史文件，已随 2026-12-01 整理删除，非现存文档）
+第七章口径五由「明确列为第二阶段」改为
 「ADR-010 的第一阶段不做已被最小实现推翻一半，完整系统仍在第二阶段」。
 实现物为 `backend/scripts/monitor.py` 与 `backend/scripts/drill.py`（2026-12-01 已落地），
 演练结论回填第 5 章 §5.7。
@@ -325,11 +327,13 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 | `pytest.mark.skipif` | `backend/tests/acceptance/test_name_mapping.py` | 1 | 中英映射文件未就位时整模块 skip（诚实表达无法验）；文件就位即执行 |
 | ruff `per-file-ignores` | `pyproject.toml [tool.ruff.lint.per-file-ignores]` | 按文件 | 仅 F401/F541/E731 等纯格式类，仅限他人存量文件，逐文件注明 M1/M2/M3 归属 |
 | mypy `ignore_errors` | `pyproject.toml [tool.mypy]` overrides | 4 模块 | schemas / matcher / recommend / health 四个存量类型债模块，注释注明"负责人修好后删除 override" |
+| `# type: ignore` | `backend/packages/service/logging_conf.py:82`（`[attr-defined]`）、`backend/scripts/check_feature_catalog.py:28`（裸 ignore） | 2 | ①运行时给 logging handler 挂自定义标记 `_careeros_json`，mypy 静态看不到动态属性，收窄为 `[attr-defined]` 而非裸 ignore；②`import yaml` 为可选依赖（缺失时脚本以退出码 2 给诊断），pyyaml 无 stub，裸 ignore 仅为该导入行。两处均不改变断言，M3 后端日志 / M1 数据校验脚本归属 |
 
 - **明确不存在的项**：全仓无 `xfail`、无用于跳过断言性用例的 `pytest.skip`、无全局
   `--noqa`、无 `continue-on-error`；`SKIP`/`XFAIL` 均不参与验收口径计算。
 - **复审条件**：对应模块重构或负责人清理类型债时删除相应豁免；每轮交付前用
-  `grep -rn "noqa\|pytest.mark.skip" backend scripts/ci.py` 对照本表核对数量。
+  `grep -rn "noqa\|pytest.mark.skip\|type: ignore" backend scripts/ci.py --include="*.py"`
+  对照本表核对数量（`type: ignore` 两类 2 处已登记于上表）。
 - **影响**：`pyproject.toml` 头部注释引用本 ADR；本表与 `docs/self-assessment.md`
   的"检查豁免"一节互为引用。
 
@@ -349,6 +353,3 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 | v8 | 2026-12-01 | ADR-014 登记数更新：E402 21→24（B 档 `evaluate_deep.py` 新增 3 处，属同一结构性原因） |
 
 
-说明：
-
-状态为「待确认」的事项，不能视为最终技术决定。由对应负责人讨论后更新状态和决策内容。

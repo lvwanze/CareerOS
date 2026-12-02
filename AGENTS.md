@@ -1,7 +1,6 @@
 # CareerOS 仓库协作规范（AGENTS.md）
 
-> 对应老师《diabetes-risk 项目架构设计方案》能力矩阵首行「规格卡 · ADR · AGENTS.md」（标「直接复用」）、
-> 组长《CareerOS 答辩验收清单》M5 P0-1。本文件与 `scripts/ci.py` 配套：
+> 本文件与 `scripts/ci.py` 配套：
 > **下面写的构建与测试命令，与质量门脚本实际执行的命令逐字一致**，改脚本 must 同步改这里。
 
 ## 1. 仓库结构
@@ -10,8 +9,9 @@
 backend/
 ├── packages/
 │   ├── core/         契约层：schemas.py、name_text.py
-│   ├── training/     算法层：matcher.py、inference.py、evaluation.py（matcher-v1 加权规则 + 离线评估）、
-│   │                 distill.py / explain.py（蒸馏与 SHAP）、deep_eval.py / explain_audit.py（X2 深入评估 / X4 解释审计）
+│   ├── training/     算法层：matcher.py、inference.py、model_config.py（参数注册表）、evaluation.py（matcher-v1 加权规则 + 离线评估）、
+│   │                 distill.py / explain.py（蒸馏与 SHAP）、attribution.py（可加性归因）、
+│   │                 deep_eval.py / explain_audit.py（X2 深入评估 / X4 解释审计）
 │   └── service/      服务层：main.py + routers/{health,occupations,recommend}.py
 ├── data/
 │   ├── manifest.json   M1 冻结包元数据（status=frozen, v0.5.0, 28/35/492 行 + sha256）
@@ -19,9 +19,10 @@ backend/
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
 ├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）+ monitor.json（PSI 阈值/基线模式，X12）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（14 个，含 monitor.py、drill.py、
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（15 个，含 monitor.py、drill.py、
 │                       build_profile_baseline.py——训练画像基线、predict.py、train.py——M2 收尾的
-│                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估）
+│                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估、
+│                       attribute.py——可加性归因 CLI）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；65 个 test_ 函数 / 参数化展开 90 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
@@ -70,14 +71,16 @@ CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、ho
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
 
-实测基线（2026-12-01 M3 收尾合入 B 档 X2/X4/X16/X18 后，分支 `feat/m3-closing`；本地 `backend/.venv` 实跑）：
-ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **289 passed**
-（`289 collected`）/ coverage **89%**（1861 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-记录集数：全仓 `backend/tests` 下 `def test_` **251** 个函数，参数化展开后 289 条；
-其中 acceptance 65 个函数展开为 90 条。M3 收尾这轮另加 22 条（已含在上面）：
-配置系统 8 条（`test_settings.py`）、预测记录回读 11 条（`test_prediction_log.py` 与 M2
-的写入用例合并后）、单条解释 CLI 3 条（`test_explain_cli.py`）。
-历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。
+实测基线（2026-12-02，main `157dc1b`；本地 `backend/.venv` 实跑）：
+ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **286 passed**
+（`286 collected`）/ coverage **89%**（1712 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+记录集数：全仓 `backend/tests` 下 `def test_` **245** 个函数，参数化展开后 286 条；
+其中 acceptance **67** 个函数展开为 **92** 条；B 档扩展新增 23 个函数
+（`test_deep_eval.py` 10 + `test_explain_audit.py` 7 + `test_e2e_synthetic.py` +1 +
+`architecture/test_guardrails.py` 5），X12 新增 `test_monitor_training_baseline.py` 8 条，
+M5–M9 新增训练/SHAP/模型包/合成 e2e 8 条，main 侧 M2 收尾另带入
+train/evaluation/monitor/prediction_log 等 47 个函数，均为普通用例。
+较 2026-12-01 快照（267 条 / 1691 stmts）的增量来自 M8 读取入口覆盖测试与 fixture/e2e 新增用例；历史换算口径（147 时代）见 `docs/测试执行结果.md` §2.2，该文为 2026-11-27 快照，引数前以本节实测为准。
 
 ## 4. 验收测试的两种模式（重要口径）
 

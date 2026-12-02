@@ -157,6 +157,7 @@ def _to_model(raw: dict, occ_name_zh: dict, skill_name_zh: dict, importance: dic
                 skill_name_zh=skill_name_zh.get(gap["skill_id"]),
                 gap=gap["gap"],
                 importance=importance.get((occupation_id, gap["skill_id"])),
+                contribution=gap.get("contribution"),
                 status=gap["status"],
                 current_level=gap["current_level"],
                 required_level=gap["required_level"],
