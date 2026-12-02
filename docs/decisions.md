@@ -299,7 +299,8 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 3. **完整成长记录系统、增量更新与市场变化分析仍在第二阶段**（ADR-010 的这部分
    决策继续有效）。
 
-口径影响：`docs/答辩待办清单.md` 第七章口径五由「明确列为第二阶段」改为
+口径影响：当时的《答辩待办清单》（历史文件，已随 2026-12-01 整理删除，非现存文档）
+第七章口径五由「明确列为第二阶段」改为
 「ADR-010 的第一阶段不做已被最小实现推翻一半，完整系统仍在第二阶段」。
 实现物为 `backend/scripts/monitor.py` 与 `backend/scripts/drill.py`（2026-12-01 已落地），
 演练结论回填第 5 章 §5.7。
@@ -325,11 +326,13 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 | `pytest.mark.skipif` | `backend/tests/acceptance/test_name_mapping.py` | 1 | 中英映射文件未就位时整模块 skip（诚实表达无法验）；文件就位即执行 |
 | ruff `per-file-ignores` | `pyproject.toml [tool.ruff.lint.per-file-ignores]` | 按文件 | 仅 F401/F541/E731 等纯格式类，仅限他人存量文件，逐文件注明 M1/M2/M3 归属 |
 | mypy `ignore_errors` | `pyproject.toml [tool.mypy]` overrides | 4 模块 | schemas / matcher / recommend / health 四个存量类型债模块，注释注明"负责人修好后删除 override" |
+| `# type: ignore` | `backend/packages/service/logging_conf.py:82`（`[attr-defined]`）、`backend/scripts/check_feature_catalog.py:28`（裸 ignore） | 2 | ①运行时给 logging handler 挂自定义标记 `_careeros_json`，mypy 静态看不到动态属性，收窄为 `[attr-defined]` 而非裸 ignore；②`import yaml` 为可选依赖（缺失时脚本以退出码 2 给诊断），pyyaml 无 stub，裸 ignore 仅为该导入行。两处均不改变断言，M3 后端日志 / M1 数据校验脚本归属 |
 
 - **明确不存在的项**：全仓无 `xfail`、无用于跳过断言性用例的 `pytest.skip`、无全局
   `--noqa`、无 `continue-on-error`；`SKIP`/`XFAIL` 均不参与验收口径计算。
 - **复审条件**：对应模块重构或负责人清理类型债时删除相应豁免；每轮交付前用
-  `grep -rn "noqa\|pytest.mark.skip" backend scripts/ci.py` 对照本表核对数量。
+  `grep -rn "noqa\|pytest.mark.skip\|type: ignore" backend scripts/ci.py --include="*.py"`
+  对照本表核对数量（`type: ignore` 两类 2 处已登记于上表）。
 - **影响**：`pyproject.toml` 头部注释引用本 ADR；本表与 `docs/self-assessment.md`
   的"检查豁免"一节互为引用。
 
