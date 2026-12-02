@@ -24,7 +24,7 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
 import numpy as np  # noqa: E402
-from packages.training import distill  # noqa: E402
+from packages.training import distill, train_config  # noqa: E402
 from packages.training.bundle import build_meta, save_bundle  # noqa: E402
 
 MODEL_VERSION = "distill-v1.0.0"
@@ -47,20 +47,36 @@ def parse_args(argv=None):
     )
     parser.add_argument("--models-dir", default=str(BACKEND / "models"), help="模型包输出目录")
     parser.add_argument("--reports-dir", default=str(BACKEND / "reports"), help="报告输出目录")
-    parser.add_argument("--per-occupation", type=int, default=150, help="每个职业生成的合成画像数（默认 150）")
-    parser.add_argument("--seed", type=int, default=distill.DEFAULT_SEED, help="随机种子")
+    parser.add_argument(
+        "--per-occupation",
+        type=int,
+        default=None,
+        help=f"每个职业生成的合成画像数（默认读配置，当前 {train_config.DEFAULTS.per_occupation}）",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help=f"随机种子（默认读配置，当前 {train_config.DEFAULTS.seed}）",
+    )
     parser.add_argument("--explain", action="store_true", help="生成 SHAP 全局解释、置换重要性对照与蜂群图")
     return parser.parse_args(argv)
 
 
-def build_config(args, per_occupation: int) -> dict:
+def build_config(config: train_config.TrainingConfig, seed: int, per_occupation: int) -> dict:
+    """报告/模型包里记录的训练配置；键与顺序保持历史格式，指纹可逐位复现。"""
     return {
-        "seed": args.seed,
+        "seed": seed,
         "per_occupation": per_occupation,
-        "split_ratios": [0.7, 0.15, 0.15],
-        "k_options": list(distill.K_OPTIONS),
-        "k_criterion": "验证集 Hit@K 达到 K=8 时 Hit 的 98% 的最小 K",
-        "model": {"type": "LogisticRegression", "max_iter": 2000, "C": 1.0, "scaler": "StandardScaler"},
+        "split_ratios": list(config.split_ratios),
+        "k_options": list(config.k_options),
+        "k_criterion": (f"验证集 Hit@K 达到 K={max(config.k_options)} 时 Hit 的 {config.k_efficiency:.0%} 的最小 K"),
+        "model": {
+            "type": "LogisticRegression",
+            "max_iter": config.logistic_max_iter,
+            "C": config.logistic_c,
+            "scaler": "StandardScaler",
+        },
         "features": "skills.csv 全列顺序，自评等级 0-4，未填写按 0",
         "label_source": distill.LABEL_SOURCE,
     }
@@ -68,32 +84,40 @@ def build_config(args, per_occupation: int) -> dict:
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    config = train_config.load()
+    seed = args.seed if args.seed is not None else config.seed
+    per_occupation = args.per_occupation if args.per_occupation is not None else config.per_occupation
     data_root = Path(args.data_root)
     models_dir = Path(args.models_dir)
     reports_dir = Path(args.reports_dir)
 
     assets = distill.load_assets(data_root)
     index = distill.build_scoring_index(assets)
-    profiles = distill.generate_profiles(assets, index, args.per_occupation, args.seed)
+    profiles = distill.generate_profiles(assets, index, per_occupation, seed)
     matrix = distill.build_feature_matrix(profiles, assets.skill_ids)
     teacher_scores = distill.teacher_score_matrix(matrix, index, assets.occupation_ids)
     teacher = distill.rank_rows(teacher_scores, assets.occupation_ids)
     labels = [ranking[0] for ranking in teacher]
     label_array = np.asarray(labels)
 
-    train_idx, val_idx, test_idx = distill.stratified_split(labels, args.seed)
+    train_idx, val_idx, test_idx = distill.stratified_split(labels, seed, ratios=config.split_ratios)
 
-    model = distill.build_pipeline(args.seed)
+    model = distill.build_pipeline(seed, max_iter=config.logistic_max_iter, c=config.logistic_c)
     model.fit(matrix[train_idx], label_array[train_idx])
     class_ids = tuple(str(label) for label in model.classes_)
 
     # X1：第二个学习模型（决策树），同切分同测试集同指标，只进报告不进模型包
-    comparison_tree = distill.build_comparison_tree(args.seed)
+    comparison_tree = distill.build_comparison_tree(seed, max_depth=config.tree_max_depth)
     comparison_tree.fit(matrix[train_idx], label_array[train_idx])
     tree_class_ids = tuple(str(label) for label in comparison_tree.classes_)
 
     val_rankings = distill.rank_rows(model.predict_proba(matrix[val_idx]), class_ids)
-    decision_rule = distill.select_k(val_rankings, [teacher[i] for i in val_idx])
+    decision_rule = distill.select_k(
+        val_rankings,
+        [teacher[i] for i in val_idx],
+        k_options=config.k_options,
+        efficiency=config.k_efficiency,
+    )
 
     test_rankings = distill.rank_rows(model.predict_proba(matrix[test_idx]), class_ids)
     tree_rankings = distill.rank_rows(comparison_tree.predict_proba(matrix[test_idx]), tree_class_ids)
@@ -105,14 +129,14 @@ def main(argv=None) -> int:
         "comparison_model": distill.evaluate_rankings(tree_rankings, test_teacher),
         "baselines": {
             "random": distill.evaluate_rankings(
-                distill.random_baseline_rankings(assets.occupation_ids, test_size, args.seed + 1),
+                distill.random_baseline_rankings(assets.occupation_ids, test_size, seed + 1),
                 test_teacher,
             ),
             "popularity": distill.evaluate_rankings([popularity] * test_size, test_teacher),
         },
     }
 
-    config = build_config(args, args.per_occupation)
+    config_dict = build_config(config, seed, per_occupation)
     fingerprint = distill.data_fingerprint(data_root)
     counts = Counter(labels)
     report = {
@@ -120,8 +144,8 @@ def main(argv=None) -> int:
             "model_name": "careeros-matcher-distill",
             "model_version": MODEL_VERSION,
             "label_source": distill.LABEL_SOURCE,
-            "seed": args.seed,
-            "per_occupation": args.per_occupation,
+            "seed": seed,
+            "per_occupation": per_occupation,
             "n_profiles": len(profiles),
             "generated_by": "backend/scripts/train_distill.py",
         },
@@ -138,8 +162,8 @@ def main(argv=None) -> int:
             "label_count_max": max(counts.values()),
             "fingerprint": fingerprint,
         },
-        "config": config,
-        "config_fingerprint": distill.config_fingerprint(config),
+        "config": config_dict,
+        "config_fingerprint": distill.config_fingerprint(config_dict),
         "dependencies": distill.dependency_versions(),
         "metrics": metrics,
         "decision_rule": decision_rule,
@@ -160,7 +184,7 @@ def main(argv=None) -> int:
             matrix[val_idx],
             label_array[val_idx],
             feature_names,
-            seed=args.seed,
+            seed=seed,
         )
         comparison, merged = explain_mod.compare_with_permutation(shap_top, perm_top)
         figure_path = reports_dir / "figures" / "shap_beeswarm.png"
@@ -196,7 +220,7 @@ def main(argv=None) -> int:
             "baselines": metrics["baselines"],
             "chosen_k": decision_rule["k"],
         },
-        config=config,
+        config=config_dict,
         config_fingerprint=report["config_fingerprint"],
         data_fingerprint=fingerprint,
         dependencies=report["dependencies"],

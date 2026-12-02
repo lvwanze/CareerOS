@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "per_occupation": 150,
+  "split_ratios": [0.7, 0.15, 0.15],
+  "k_options": [3, 5, 8],
+  "k_efficiency": 0.98,
+  "logistic_max_iter": 2000,
+  "logistic_c": 1.0,
+  "tree_max_depth": 12
+}
