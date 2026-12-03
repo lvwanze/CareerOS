@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CareerOS 唯一质量门（方案 A1 / 组长清单 P0-1）。
+"""CareerOS 唯一质量门。
 
 一条命令依次跑：ruff（lint + format）→ mypy → architecture → pytest → coverage，任一步失败即以非零码退出。
 本地与 CI（GitHub Actions）调用同一个脚本，杜绝"本地绿灯、CI 红灯"。
