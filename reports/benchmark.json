@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-12-07T10:37:49+08:00",
+  "endpoint": "POST /api/v1/recommendations",
+  "transport": "in-process TestClient（httpx ASGI，不含网络与前端渲染）",
+  "requests": 500,
+  "warmup": 50,
+  "latency_ms": {
+    "p50": 74.151,
+    "p95": 331.676,
+    "mean": 125.501,
+    "min": 31.708,
+    "max": 1984.031
+  },
+  "environment": {
+    "python": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0"
+  }
+}

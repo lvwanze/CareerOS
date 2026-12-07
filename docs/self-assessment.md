@@ -17,6 +17,8 @@
 
 ## 分工（按任务书 M1–M9）
 
+> 项目组长：吕宛泽（统筹分工、评审、集成与验收）。
+
 | 任务书模块 | 负责人 | 主要工作 | 证据位置 |
 | --- | --- | --- | --- |
 | M1 问题定义与设计文档 | 高帅龙（主笔）、赵帝臣（算法口径）、薛宏博（证据归档） | design.md 五问与四口径、主指标与朴素基线（随机 0.1979 / 热度 0.4505）、≥2 条 ADR；赵帝臣按数据契约确定算法输入 | §M1 |
@@ -197,7 +199,7 @@
 
 | 验收点 | 证据（文件路径） | 验证命令 | 预期输出 |
 | --- | --- | --- | --- |
-| Flutter 页面与数据模型 | `frontend/lib/`：`main.dart`、`questionnaire_page.dart`（画像录入）、`recommendation_page.dart`（推荐结果）、`skill_tree_page.dart`、`career_profile.dart`、`career_navigation.dart`；`frontend/lib/models/`（occupation / skill / recommendation / learning_advice / progress_review 等）、`frontend/lib/services/api_service.dart`（后端调用） | `cd frontend && flutter run -d chrome --web-port=8090`（Flutter 3.29.3 已装；2026-12-02 实测启动成功、Debug service 连接正常） | 三页可启动；后端 127.0.0.1:8000 同时运行时接口连通（同日样例画像经 API 返回 Top-5）；`flutter test` → **All tests passed!**（1 条 widget 用例：启动后加载知识库） |
+| Flutter 页面与数据模型 | `frontend/lib/`：`main.dart`、`questionnaire_page.dart`（画像录入）、`recommendation_page.dart`（推荐结果）、`skill_tree_page.dart`、`career_profile.dart`、`career_navigation.dart`；`frontend/lib/models/`（occupation / skill / recommendation / learning_advice / progress_review 等）、`frontend/lib/services/api_service.dart`（后端调用） | `cd frontend && flutter run -d chrome --web-port=8090`（Flutter 3.29.3 已装；2026-12-02 实测启动成功、Debug service 连接正常） | 三页可启动；后端 127.0.0.1:8000 同时运行时接口连通（同日样例画像经 API 返回 Top-5）；`flutter test` → **All tests passed!**（4 条 widget 用例：启动后加载知识库 + 推荐页空结果 / 接口错误 / 超时三态，2026-12-07 实跑） |
 | 前端与后端契约对齐 | `frontend/lib/models/evidence_level.dart`（证据等级枚举）、`frontend/lib/services/profile_storage.dart`（画像本地存储）；后端 `docs/data_contract.md` | `cd frontend && flutter test`（2026-12-02 实测通过） | 枚举与后端 7 值 `evidence_level` 一致；发展树节点状态两态（已完成/未完成）与契约 3 档的映射见三方核对报告 |
 | 部署配置 | `frontend/pubspec.yaml`、`pubspec.lock`、`analysis_options.yaml`、`android/`、`ios/`、`web/`、`linux/`、`macos/`、`windows/` | `flutter build` / 各平台构建（未实测） | 多平台工程完整；联调环境另见答辩手册设备段 |
 

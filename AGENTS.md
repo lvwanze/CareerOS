@@ -19,10 +19,11 @@ backend/
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
 ├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）+ monitor.json（PSI 阈值/基线模式，X12）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（15 个，含 monitor.py、drill.py、
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（16 个，含 monitor.py、drill.py、
 │                       build_profile_baseline.py——训练画像基线、predict.py、train.py——M2 收尾的
 │                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估、
-│                       attribute.py——可加性归因 CLI）
+│                       attribute.py——可加性归因 CLI、docker_smoke.sh——CI 第二段：镜像构建 + /ready 冒烟、
+│                       benchmark.py——推荐接口 p50/p95 基线、demo.sh——一键演示）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；67 个 test_ 函数 / 参数化展开 92 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
@@ -70,6 +71,22 @@ python scripts/ci.py
 CI 的 workflow 见 `.github/workflows/ci.yml`（push/PR 到 main、feature、hotfix 分支触发）。
 架构测试采用「基线 + 显式放行清单」：现状越界在 `backend/tests/architecture/baseline.py`
 登记放行，新增越界即构建失败；详见 `docs/架构测试交付说明.md`。
+
+**第二段——Docker 构建 + /ready 冒烟**（2026-12-07 接入；不在 `ci.py` 内，需 Docker 引擎，本地可选、CI 必跑）：
+
+```bash
+bash scripts/docker_smoke.sh
+```
+
+CI 中由独立 job `docker-smoke` 在 `quality-gate` 通过后执行（`needs: quality-gate`），
+链路为「质量门 → 镜像构建 → 健康检查」：构建 `backend/Dockerfile` 镜像 → 随机端口起容器 →
+轮询 `GET /ready`，断言 200、`status=ready`、`engine=real`，失败打印容器日志。
+退出码 0 通过 / 1 断言失败 / 2 环境不具备（无 docker 或引擎未启动）。
+命令、结果与已知缺口见 `docs/engineering.md`；人工 8 项取证仍用 `scripts/docker_evidence.sh`。
+
+**第三段——Flutter analyze + test**（2026-12-07 接入）：独立 job `flutter` 在 `frontend/`
+跑 `flutter pub get` → `flutter analyze` → `flutter test`，与本地同一条口径；
+当前 analyze 0 issue、4 条 widget 测试通过。质量门与镜像链路不变。
 
 实测基线（2026-12-02 收尾批次，`feat/final-completion` 基于 main `8da4990`；本地 `backend/.venv` 实跑）：
 ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **368 passed + 2 skipped**

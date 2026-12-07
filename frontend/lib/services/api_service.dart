@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:frontend/models/career_tree.dart';
@@ -21,9 +22,15 @@ class ApiException implements Exception {
 }
 
 class ApiService {
+  /// 可注入的 HTTP 客户端：生产用默认 Client，widget 测试换成 MockClient。
+  /// 测试结束后要还原，避免影响同一进程里的其他用例。
+  @visibleForTesting
+  static http.Client client = http.Client();
+
   /// 单次 HTTP 请求的等待上限。后端卡死时界面要在 8 秒内落到错误态，
   /// 不能无限转圈；该值与 `live_e2e_scratch.dart` 的「接受连接但不响应」用例配套。
-  static const Duration requestTimeout = Duration(seconds: 8);
+  /// 非 const 是为了让 widget 测试能临时调小，真实超时分支不必等满 8 秒。
+  static Duration requestTimeout = const Duration(seconds: 8);
 
   static String get baseUrl {
     final configuredUrl = dotenv.env['BASE_URL']?.trim();
@@ -42,10 +49,10 @@ class ApiService {
     final http.Response response;
     try {
       final future = body == null
-          ? http.get(uri, headers: const <String, String>{
+          ? client.get(uri, headers: const <String, String>{
               'Accept': 'application/json',
             })
-          : http.post(uri, headers: const <String, String>{
+          : client.post(uri, headers: const <String, String>{
               'Accept': 'application/json',
               'Content-Type': 'application/json',
             }, body: jsonEncode(body));

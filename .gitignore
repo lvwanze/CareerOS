@@ -14,6 +14,8 @@ backend/data/raw/
 !backend/data/reference/**
 _main_check/
 backend/predictions.jsonl
+# scripts/demo.sh 每次演示的后端日志（运行时产物，不入库）
+reports/demo-backend.log
 # 模型包（M7）：backend/models/ 下的 model.pkl / bundle_meta.json / samples.csv
 # 是**有意入库**的（clone 下来就能跑推理，不必先训练）。这里只挡训练/导出的中间产物。
 backend/models/*.tmp

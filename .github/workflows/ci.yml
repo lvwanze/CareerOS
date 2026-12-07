@@ -1,6 +1,11 @@
-name: CI — 唯一质量门
+name: CI — 质量门 → 镜像冒烟 / Flutter
 
-# 与本地 `python scripts/ci.py` 完全同一套检查，杜绝本地绿/CI 红。
+# 三条独立检查：
+#   [1] quality-gate：与本地 `python scripts/ci.py` 完全同一套检查，杜绝本地绿/CI 红；
+#   [2] docker-smoke：同一份 backend/Dockerfile 构建镜像、起容器、打 /ready，
+#       证明"质量过关的代码"同时"打得成镜像、起得来、三表读得到"（needs: quality-gate）；
+#   [3] flutter：前端 analyze + test，与本地 `cd frontend && flutter analyze && flutter test`
+#       同一条口径。三条的命令与实测结果见 docs/engineering.md。
 on:
   push:
     branches: [main, "feature/**", "hotfix/**"]
@@ -28,3 +33,44 @@ jobs:
 
       - name: Run quality gate
         run: python scripts/ci.py
+
+  docker-smoke:
+    name: Docker build + /ready smoke
+    runs-on: ubuntu-latest
+    needs: quality-gate
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 构建镜像（backend/Dockerfile）→ 随机端口起容器 → 轮询 /ready 断言
+      # status=ready、engine=real。失败时脚本打印容器日志并以非零码退出。
+      - name: Build image and smoke /ready
+        run: bash scripts/docker_smoke.sh
+
+  flutter:
+    name: Flutter analyze + test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 版本与本地实测一致（Flutter 3.29.3 / Dart 3.7.2）。
+      # 当前 analyze 为 0 issue，因此不加 --no-fatal-infos / --no-fatal-warnings。
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: frontend
+        run: flutter analyze
+
+      - name: Test
+        working-directory: frontend
+        run: flutter test

@@ -1,5 +1,7 @@
 # CareerOS
 
+[![CI](https://github.com/lvwanze/CareerOS/actions/workflows/ci.yml/badge.svg)](https://github.com/lvwanze/CareerOS/actions/workflows/ci.yml)
+
 > **个人能力画像与动态职业发展路径推荐系统**
 >
 > 机器学习项目实训 · 第一阶段 MVP
@@ -44,6 +46,25 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 - O*NET：职业信息及职业技能要求。
 - 招聘市场数据：根据实际可获取的数据源，采集或整理岗位及技能需求信息。
 
+### 1.4 工程证据（一页速览）
+
+> 口径：质量门与测试数字为 2026-12-02 收尾批次实测，唯一权威源为 `AGENTS.md` §3；
+> Docker 冒烟与 Flutter CI 于 2026-12-07 接入，首次 CI 运行后回填。
+> 面试时按「命令 → 输出」现场指认，不背无出处的数字；边界与缺口见 `docs/engineering.md` §3。
+
+| 证据 | 命令（仓库根） | 最新实测 |
+|---|---|---|
+| 唯一质量门（六项） | `python scripts/ci.py` | ruff lint/format、mypy、architecture、pytest、coverage 六项全 PASS |
+| 全量测试 | 同上 | 370 collected：368 passed + 2 skipped（未装 mlflow 时 2 条追踪用例跳过） |
+| 六层验收 | `python -m pytest backend/tests/acceptance -q` | 92 passed / 0 skipped（真实后端模式） |
+| 架构守门 | `python -m pytest backend/tests/architecture -q` | 9 passed（分层/路径约束 + 5 条规则守门） |
+| 覆盖率 | `python scripts/ci.py` | 87%（2281 stmts，观测值；`ci.py` 不设硬阈值） |
+| 破坏实验 | 改坏 SHAP 加和 → 复原 | `2 failed` → 复原后 `6 passed`，sha256 与破坏前一致（`docs/self-assessment.md` §M8） |
+| 镜像 + `/ready` | `bash scripts/docker_smoke.sh` | CI job `docker-smoke`：构建镜像 → 起容器 → 断言 200 + `status=ready` + `engine=real`；本机无 Docker，首次 CI 后回填 |
+| 前端 | `cd frontend && flutter analyze && flutter test` | analyze 0 issue；4 条 widget 测试全过（2026-12-07 实跑） |
+| 训练复现 | `python backend/scripts/train_distill.py` | 固定种子下 Hit@5 0.9696（教师排序一致性，不是准确率） |
+| 推荐延迟基线 | `python scripts/benchmark.py --requests 500 --warmup 50` | p50 74.2 ms / p95 331.7 ms（500 次，进程内 TestClient；Windows 11 + Python 3.14.6，观测值，口径见 `docs/engineering.md` §2） |
+
 ---
 
 ## 二、开发阶段与目标
@@ -84,7 +105,10 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 ---
 
 ## 三、团队分工（5人）
-负责人：高帅龙
+
+项目组长：吕宛泽（统筹分工、评审、集成与验收）
+
+数据负责人：高帅龙
 
 工作内容：
 1. 确定第一阶段使用的职业与技能数据来源。
@@ -291,7 +315,7 @@ CareerOS/
 │   ├── requirements.txt          # 区间号：CI 与 Docker 装它
 │   └── requirements-dev.txt      # 开发工具（ruff/mypy/coverage/pytest）
 ├── docs/
-├── scripts/                      # ci.py（唯一质量门）/ snapshot_openapi.py / docker_evidence.sh
+├── scripts/                      # ci.py（唯一质量门）/ docker_smoke.sh（镜像构建 + /ready 冒烟）/ snapshot_openapi.py / docker_evidence.sh / benchmark.py（推荐延迟 p50/p95）/ demo.sh（一键演示）
 ├── pyproject.toml                # 质量门配置 + [project] 包元数据
 ├── requirements.lock             # 运行时精确版本（uv pip compile 生成，干净环境复现用）
 ├── .python-version               # 3.11（与 CI / Dockerfile 对齐）
@@ -327,11 +351,27 @@ flutter pub get
 flutter run
 ```
 
-前端测试：`flutter test` 只跑默认 widget 用例；真实联调用例 `test/live_e2e_scratch.dart`
-文件名不匹配 `*_test.dart`，需手动执行 `flutter test test/live_e2e_scratch.dart` 才会跑。
-它不在 `flutter test` 与 CI 里的原因：用例要连真实后端（`setUpAll` 会用 `backend/.venv`
-的 python 自起自停 uvicorn，若 8000 端口已有服务则直接复用），而 CI 未装 Flutter SDK；
-答辩现场请在 `backend/.venv` 装好依赖后再跑这一条。
+前端测试：`flutter test` 跑 4 条 widget 用例（启动加载 + 推荐页空结果 / 接口错误 / 超时三态）；
+真实联调用例 `test/live_e2e_scratch.dart` 文件名不匹配 `*_test.dart`，需手动执行
+`flutter test test/live_e2e_scratch.dart` 才会跑。它不在 `flutter test` 与 CI 里的原因：
+用例要连真实后端（`setUpAll` 会用 `backend/.venv` 的 python 自起自停 uvicorn，
+若 8000 端口已有服务则直接复用），而 CI 的 flutter job 只跑 analyze + widget test，
+不起 uvicorn；答辩现场请在 `backend/.venv` 装好依赖后再跑这一条。
+
+一条命令演示（后端 + Flutter Web，Git Bash）：
+
+```bash
+bash scripts/demo.sh
+```
+
+脚本先起后端并轮询 `/ready`，再启动 Flutter Web（默认 8000 / 8090）；退出时自动停后端。
+后端需已按上面的步骤装好依赖。
+
+推荐接口延迟基线（进程内 TestClient，不含网络开销）：
+
+```bash
+python scripts/benchmark.py --requests 200
+```
 
 ### 从零复现（干净环境 → 跑出结果）
 
