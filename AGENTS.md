@@ -19,11 +19,10 @@ backend/
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
 ├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）+ monitor.json（PSI 阈值/基线模式，X12）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（16 个，含 monitor.py、drill.py、
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（19 个 .py，含 monitor.py、drill.py、
 │                       build_profile_baseline.py——训练画像基线、predict.py、train.py——M2 收尾的
 │                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估、
-│                       attribute.py——可加性归因 CLI、docker_smoke.sh——CI 第二段：镜像构建 + /ready 冒烟、
-│                       benchmark.py——推荐接口 p50/p95 基线、demo.sh——一键演示）
+│                       attribute.py——可加性归因 CLI、pack_bundle.py——模型包导出等）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；67 个 test_ 函数 / 参数化展开 92 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
@@ -32,6 +31,9 @@ backend/
 frontend/               Flutter 三页 + models + services
 docs/                   契约、数据卡、模型卡、ADR、测试报告
 scripts/ci.py           唯一质量门（本文件第 3 节）
+scripts/docker_smoke.sh 第二段：Docker 镜像构建 + /ready 冒烟
+scripts/benchmark.py    推荐接口 p50/p95 延迟基线
+scripts/demo.sh         一键演示（后端 + Flutter Web）
 .pre-commit-config.yaml 提交前快速检查（X18：ruff lint/format + mypy，与质量门前两步同命令）
 pyproject.toml          ruff / mypy / pytest / coverage 统一配置
 .github/workflows/ci.yml GitHub Actions，调用同一个 scripts/ci.py
