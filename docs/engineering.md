@@ -48,9 +48,11 @@ push / PR
 
 ## 2. 结果（最近一次实测）
 
-质量门为本仓库已记录基线（2026-12-02 收尾批次，基于 main `8da4990`，本地 `backend/.venv` 实跑）；
-Docker 冒烟为 2026-12-07 新增，本机无 Docker 引擎，**尚无实跑记录**，首次 CI 运行后回填本节；
-前端 analyze/test 与推荐延迟基线为 2026-12-07 本机实跑（Flutter 3.29.3 / Python 3.14.6 + 临时 venv）。
+质量门为已记录基线（2026-12-02 收尾批次，基于 main `8da4990`，本地 `backend/.venv` 实跑）；
+[run 47771469863](https://github.com/lvwanze/CareerOS/actions/runs/47771469863) 的
+`quality-gate`、`docker-smoke`、`flutter` 三个 job 于 2026-12-07 全绿，其中 Docker 冒烟
+job 71 秒（本机仍无 Docker 引擎）；前端 analyze/test 与推荐延迟基线为 2026-12-07 本机实跑
+（Flutter 3.29.3 / Python 3.14.6 + 临时 venv）。
 
 | 段 | 检查 | 实测值 | 结果 |
 |---|---|---|---|
@@ -59,9 +61,9 @@ Docker 冒烟为 2026-12-07 新增，本机无 Docker 引擎，**尚无实跑记
 | 质量门 | architecture | 架构约束 + 守门测试 | 9 passed |
 | 质量门 | pytest | 全量（370 collected） | 368 passed + 2 skipped |
 | 质量门 | coverage | 2281 stmts，不设硬阈值 | 87% |
-| 镜像 + 健康检查 | docker build + /ready 冒烟 | 脚本语法与 workflow 解析已校验；实跑待 CI | ⏳ 待首次运行 |
-| 前端 | `flutter analyze` | `frontend/lib` + `frontend/test` | 0 issue（2026-12-07 实跑） |
-| 前端 | `flutter test` | 4 条 widget 用例 | 4 passed（2026-12-07 实跑） |
+| 镜像 + 健康检查 | docker build + /ready 冒烟 | CI run 47771469863；镜像构建 → 起容器 → `/ready` 三项断言（200 / status=ready / engine=real） | PASS（2026-12-07，job 07:25:34→07:26:45 UTC，71s） |
+| 前端 | `flutter analyze` | `frontend/lib` + `frontend/test` | 0 issue（2026-12-07 本地；CI job `flutter` 同日通过） |
+| 前端 | `flutter test` | 4 条 widget 用例 | 4 passed（2026-12-07 本地；CI job `flutter` 同日通过） |
 | 延迟基线 | `python scripts/benchmark.py --requests 500 --warmup 50` | 进程内 TestClient，500 次 | **p50 74.2 ms / p95 331.7 ms**（mean 125.5 / min 31.7 / max 1984.0；Windows 11 + Python 3.14.6，2026-12-07 实跑，观测值） |
 
 2 条 skip 为未安装 mlflow 时的追踪用例（装齐 `requirements-dev` 后为 370 passed）。
@@ -86,7 +88,7 @@ p50 为 142.0 → 74.2 ms，差异来自文件缓存与 GC，因此报数时必�
 
 | # | 缺口 | 影响 | 下一步 |
 |---|---|---|---|
-| 1 | Docker 冒烟尚无实跑记录（本机无 docker/podman/wsl） | 镜像链路的结论只有静态校验 | 首次 CI 运行后，把镜像构建耗时与 `/ready` 响应体补进 §2 |
+| 1 | 本机仍无法复跑 Docker 冒烟（无 docker/podman/wsl） | 本地改 Dockerfile 只能等 CI 验证，不能当场取证 | 有 Docker 的机器跑 `bash scripts/docker_smoke.sh` / `docker_evidence.sh`；CI 已由 run 47771469863 覆盖 |
 | 2 | 基础镜像未锁 digest，依赖用区间号 | 同一 commit 不同时间重建可能拿到不同依赖 | 需要可复现时锁 `python:3.11-slim` digest，或改用仓库根 `requirements.lock` |
 | 3 | 无镜像漏洞扫描与 SBOM | 供应链风险不可见 | 后续在 docker-smoke 后加 trivy / docker scout（先非阻断） |
 | 4 | 镜像本身没有 `HEALTHCHECK` 指令 | 健康检查只在 compose 里；上 K8s 无镜像自述探针 | 迁移编排平台时把探针写进 Deployment |

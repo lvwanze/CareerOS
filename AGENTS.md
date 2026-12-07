@@ -85,10 +85,11 @@ CI 中由独立 job `docker-smoke` 在 `quality-gate` 通过后执行（`needs: 
 轮询 `GET /ready`，断言 200、`status=ready`、`engine=real`，失败打印容器日志。
 退出码 0 通过 / 1 断言失败 / 2 环境不具备（无 docker 或引擎未启动）。
 命令、结果与已知缺口见 `docs/engineering.md`；人工 8 项取证仍用 `scripts/docker_evidence.sh`。
+首次 CI 已于 2026-12-07 通过（run 47771469863，三个 job 全绿，Docker job 71s）。
 
 **第三段——Flutter analyze + test**（2026-12-07 接入）：独立 job `flutter` 在 `frontend/`
 跑 `flutter pub get` → `flutter analyze` → `flutter test`，与本地同一条口径；
-当前 analyze 0 issue、4 条 widget 测试通过。质量门与镜像链路不变。
+当前 analyze 0 issue、4 条 widget 测试通过；首次 CI 同日通过。质量门与镜像链路不变。
 
 实测基线（2026-12-02 收尾批次，`feat/final-completion` 基于 main `8da4990`；本地 `backend/.venv` 实跑）：
 ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **368 passed + 2 skipped**

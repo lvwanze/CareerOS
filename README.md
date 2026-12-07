@@ -49,7 +49,7 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 ### 1.4 工程证据（一页速览）
 
 > 口径：质量门与测试数字为 2026-12-02 收尾批次实测，唯一权威源为 `AGENTS.md` §3；
-> Docker 冒烟与 Flutter CI 于 2026-12-07 接入，首次 CI 运行后回填。
+> Docker 冒烟与 Flutter CI 于 2026-12-07 接入；首次 CI（run 47771469863）三个 job 全绿，Docker job 71 秒。
 > 面试时按「命令 → 输出」现场指认，不背无出处的数字；边界与缺口见 `docs/engineering.md` §3。
 
 | 证据 | 命令（仓库根） | 最新实测 |
@@ -60,8 +60,8 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 | 架构守门 | `python -m pytest backend/tests/architecture -q` | 9 passed（分层/路径约束 + 5 条规则守门） |
 | 覆盖率 | `python scripts/ci.py` | 87%（2281 stmts，观测值；`ci.py` 不设硬阈值） |
 | 破坏实验 | 改坏 SHAP 加和 → 复原 | `2 failed` → 复原后 `6 passed`，sha256 与破坏前一致（`docs/self-assessment.md` §M8） |
-| 镜像 + `/ready` | `bash scripts/docker_smoke.sh` | CI job `docker-smoke`：构建镜像 → 起容器 → 断言 200 + `status=ready` + `engine=real`；本机无 Docker，首次 CI 后回填 |
-| 前端 | `cd frontend && flutter analyze && flutter test` | analyze 0 issue；4 条 widget 测试全过（2026-12-07 实跑） |
+| 镜像 + `/ready` | `bash scripts/docker_smoke.sh` | CI job `docker-smoke` 实跑通过：构建镜像 → 起容器 → 断言 200 + `status=ready` + `engine=real`（run 47771469863，71s；本机无 Docker） |
+| 前端 | `cd frontend && flutter analyze && flutter test` | analyze 0 issue；4 条 widget 测试全过（2026-12-07 本地 + CI 均通过） |
 | 训练复现 | `python backend/scripts/train_distill.py` | 固定种子下 Hit@5 0.9696（教师排序一致性，不是准确率） |
 | 推荐延迟基线 | `python scripts/benchmark.py --requests 500 --warmup 50` | p50 74.2 ms / p95 331.7 ms（500 次，进程内 TestClient；Windows 11 + Python 3.14.6，观测值，口径见 `docs/engineering.md` §2） |
 
