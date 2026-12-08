@@ -1,0 +1,62 @@
+# CareerOS MLflow 平台（Postgres 元数据 + artifact 卷）
+#
+# 启动：
+#   docker compose -f docker-compose.mlflow.yml up -d --build
+#   python scripts/wait_for_mlflow.py --url http://127.0.0.1:5000
+#
+# 访问：http://127.0.0.1:5000
+# 训练/评估脚本用 CAREEROS_MLFLOW_TRACKING_URI=http://127.0.0.1:5000 连这里。
+#
+# 注意：
+#   * 默认账号密码仅是本地开发值；正式环境用 .env / secret 覆盖，别把密码写进镜像。
+#   * 本 compose 只跑治理面，不替代 docker-compose.yml 的 api 服务；两者可同时起。
+#   * 数据在命名卷 mlflow-db-data / mlflow-artifacts 里，down 不带 -v 不会删。
+#   * 生产考虑加认证反向代理；MLflow 自身不带用户体系。
+
+services:
+  mlflow-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${MLFLOW_DB_USER:-mlflow}
+      POSTGRES_PASSWORD: ${MLFLOW_DB_PASSWORD:-mlflow}
+      POSTGRES_DB: ${MLFLOW_DB_NAME:-mlflow}
+    volumes:
+      - mlflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MLFLOW_DB_USER:-mlflow} -d ${MLFLOW_DB_NAME:-mlflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  mlflow:
+    build:
+      context: ./deploy/mlflow
+      dockerfile: Dockerfile
+    image: careeros-mlflow:3
+    container_name: careeros-mlflow
+    ports:
+      - "5000:5000"
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql://${MLFLOW_DB_USER:-mlflow}:${MLFLOW_DB_PASSWORD:-mlflow}@mlflow-db:5432/${MLFLOW_DB_NAME:-mlflow}
+      MLFLOW_ARTIFACT_ROOT: /mlflow/artifacts
+    volumes:
+      - mlflow-artifacts:/mlflow/artifacts
+    depends_on:
+      mlflow-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  mlflow-db-data:
+  mlflow-artifacts:

@@ -320,7 +320,7 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 
 | 类别 | 位置 | 数量 | 理由与归属 |
 |---|---|---|---|
-| `# noqa: E402` | `backend/scripts/`（drill / predict / train / train_distill / build_profile_baseline / evaluate_deep / explain / attribute）与 `backend/tests/`（architecture / smoke_test / test_monitor_training_baseline） | 37 | 脚本被直接运行时，必须在导入包之前补 `sys.path`（`sys.path.insert` 语句本身也在导入区），属结构性原因而非风格问题；测试进程同理。M2/M5/组长脚本，无业务逻辑豁免。2026-12-01 B 档新增 `evaluate_deep.py` 3 处（21→24）；2026-12-02 新增 `attribute.py` 10 处（加分项一）与 `explain.py` 3 处（M3 单条解释 CLI，代旭），24→37 |
+| `# noqa: E402` | `backend/scripts/`（drill / predict / train / train_distill / build_profile_baseline / evaluate_deep / explain / attribute / promote_model / export_champion / list_models / mlops_pipeline）与 `backend/tests/`（architecture / smoke_test / test_monitor_training_baseline） | 44 | 脚本被直接运行时，必须在导入包之前补 `sys.path`（`sys.path.insert` 语句本身也在导入区），属结构性原因而非风格问题；测试进程同理。M2/M5/组长脚本，无业务逻辑豁免。2026-12-01 B 档新增 `evaluate_deep.py` 3 处（21→24）；2026-12-02 新增 `attribute.py` 10 处（加分项一）与 `explain.py` 3 处（M3 单条解释 CLI，代旭），24→37；2026-12-07 MLOps 新增 `promote_model.py` 1、`export_champion.py` 2、`list_models.py` 1、`mlops_pipeline.py` 1，连同此前已落地脚本的 2 处实测共 44（`grep -rn "noqa: E402" backend --include="*.py" \| wc -l`） |
 | `# noqa: BLE001` | `backend/scripts/check_feature_catalog.py` | 1 | YAML 解析入口的兜底：捕获后统一打印诊断并以退出码 2 结束，重抛会淹没现场。M1 数据校验脚本 |
 | `# noqa: SLF001` | `backend/tests/test_artifact_freshness.py` | 1 | 访问稳定内部函数做产物新鲜度比对，行内已注明。M5 测试 |
 | `pytest.mark.skip` | `backend/tests/acceptance/conftest.py`（`_STUB_SKIP_REASON`） | 1 处机制 | 自检模式（无后端）下依赖 `client` 的接口/端到端用例统一 skip，属 AGENTS.md §4 的"关闭假绿灯"政策：自检模式结论为 59 passed / 31 skipped，验收口径以真实后端 90 passed 为准。不掩盖失败，只跳过"无法验" |
@@ -339,6 +339,28 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 
 ---
 
+### ADR-015 MLOps 治理面与线上服务解耦（2026-12-07，组长）
+
+- **状态**：已确认
+- **背景**：训练、评估、模型包与漂移监控已存在，但"哪个模型被批准、凭什么批准、
+  导出物能不能复现"只能靠文件和口头说明；需要补注册表与晋升门禁，同时不能把
+  实验框架拖进生产镜像，也不能让自动晋升变成未审计的上线。
+- **决策**：
+  1. MLflow 只用于离线治理面（Tracking + Registry），服务侧继续不 import mlflow、
+     继续读 `backend/models/` 文件包；`test_service_layer_never_imports_mlflow` 守这条线。
+  2. 训练默认路径保持逐字节确定；`--track/--register` 才写 run 与注册版本。
+  3. 注册版本先打 `challenger`；`champion` 只能由 `promote_model.py` 过门禁后移动，
+     门禁比较候选与现役 champion 的 `hit_at_5`；失败 fail closed，`--force` 必须留标签。
+  4. `export_champion.py` 把 champion 下载、`load_bundle` 校验后导出文件包并写 sha256
+     清单；**不自动替换线上包、不自动重启服务**。
+  5. 平台编排（Postgres + MLflow）与定时流水线（`.github/workflows/mlops.yml`）是
+     可选治理设施；本地 SQLite 链路不依赖 Docker。
+- **影响**：上线仍是人工发布动作；注册表与导出清单提供可审计谱系。Docker 平台与
+  定时 workflow 的首次真实运行需在 CI/具备 Docker 的机器验证，登记在
+  `docs/mlops.md` §8 与 `docs/engineering.md` §3.2。
+
+---
+
 ## 变更记录
 
 | 版本 | 日期 | 修改内容 |
@@ -352,5 +374,6 @@ ADR-010 原文把「PSI 漂移监控」列入第一阶段不做，理由是缺�
 | v7 | 2026-12-01 | 新增 ADR-014（静态检查豁免的集中登记与复审口径，组长） |
 | v8 | 2026-12-01 | ADR-014 登记数更新：E402 21→24（B 档 `evaluate_deep.py` 新增 3 处，属同一结构性原因） |
 | v9 | 2026-12-02 | ADR-014 登记数更新：E402 24→37（`attribute.py` 10 处 + `explain.py` 3 处）、`type: ignore` 2→3（`test_settings.py` 1 处 `[misc]`） |
+| v10 | 2026-12-07 | 新增 ADR-015（MLOps 治理面与线上服务解耦）；ADR-014 E402 实测更新为 44（MLOps 新增 5 处 + 此前脚本 2 处） |
 
 

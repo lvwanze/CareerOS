@@ -19,6 +19,10 @@ services:
     environment:
       # 日志级别走环境变量，演示时改 DEBUG 不用重新构建镜像
       - LOG_LEVEL=INFO
+      # 预测记录落到命名卷，容器重建后 monitor.py 仍能读到历史画像
+      - CAREEROS_PREDICTIONS_FILE=/app/backend/predictions/predictions.jsonl
+    volumes:
+      - careeros-predictions:/app/backend/predictions
     restart: unless-stopped
     healthcheck:
       # 503 会让 urlopen 抛异常、进程非零退出，正好判为 unhealthy
@@ -31,3 +35,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+volumes:
+  careeros-predictions:

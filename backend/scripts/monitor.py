@@ -294,6 +294,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR), help="数据根目录（用于核对训练基线指纹）")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出，供脚本消费")
+    parser.add_argument(
+        "--fail-on-drift",
+        action="store_true",
+        help="任一维度达到显著漂移时退出码 2（定时任务告警用；默认只报告不失败）",
+    )
+    parser.add_argument(
+        "--fail-on-warn",
+        action="store_true",
+        help="任一维度非稳定（轻微漂移及以上）时退出码 2（更敏感，适合试点期）",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -340,6 +350,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(format_report(result, stable, warn))
+    levels = [item["level"] for item in result.get("dimensions", {}).values()]
+    if args.fail_on_warn and any(level != "稳定" for level in levels):
+        return 2
+    if args.fail_on_drift and any(level == "显著漂移" for level in levels):
+        return 2
     return 0
 
 

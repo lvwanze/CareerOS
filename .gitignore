@@ -19,7 +19,14 @@ reports/demo-backend.log
 # 模型包（M7）：backend/models/ 下的 model.pkl / bundle_meta.json / samples.csv
 # 是**有意入库**的（clone 下来就能跑推理，不必先训练）。这里只挡训练/导出的中间产物。
 backend/models/*.tmp
+backend/models_candidate/
+backend/models_champion/
 *.pkl.tmp
+
+# MLOps 流水线运行时报告/追踪结果（CI artifact 会另存；本地生成不入库）
+backend/reports/train_tracking.json
+backend/reports/mlops_pipeline.json
+backend/reports/mlops_pipeline.md
 
 # pip install -e . 的产物（pyproject 有 [project] 之后才会出现）
 *.egg-info/

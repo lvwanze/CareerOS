@@ -19,10 +19,12 @@ backend/
 │   ├── eval/           relevance_cases.json（20 例弱标注，离线评估用，见 model_card 6.5）
 │   └── reference/      中英映射两表（28 + 35 行）
 ├── configs/            feature_catalog.yaml（特征目录三表列名，M1 已交付）+ monitor.json（PSI 阈值/基线模式，X12）
-├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（19 个 .py，含 monitor.py、drill.py、
+├── scripts/            数据构建 / 清洗 / 校验 / 监控 / 训练与推理脚本（23 个 .py，含 monitor.py、drill.py、
 │                       build_profile_baseline.py——训练画像基线、predict.py、train.py——M2 收尾的
 │                       pointwise 实现、train_distill.py——M5 蒸馏入口、evaluate_deep.py——X2 深入评估、
-│                       attribute.py——可加性归因 CLI、pack_bundle.py——模型包导出等）
+│                       attribute.py——可加性归因 CLI、pack_bundle.py——模型包导出、
+│                       promote_model.py / export_champion.py / list_models.py——MLOps 晋升/导出/列表、
+│                       mlops_pipeline.py——训练→评估→晋升→导出编排等）
 └── tests/
     ├── acceptance/     六层验收测试（M5 交付；67 个 test_ 函数 / 参数化展开 92 条）
     │   └── reference/  契约模型、参考算法、stub、真实数据加载
@@ -34,9 +36,14 @@ scripts/ci.py           唯一质量门（本文件第 3 节）
 scripts/docker_smoke.sh 第二段：Docker 镜像构建 + /ready 冒烟
 scripts/benchmark.py    推荐接口 p50/p95 延迟基线
 scripts/demo.sh         一键演示（后端 + Flutter Web）
+scripts/wait_for_mlflow.py MLflow /health 轮询（流水线/CI 用）
+deploy/mlflow/Dockerfile 平台化 MLflow Tracking Server 镜像（Postgres + artifact 卷）
+docker-compose.mlflow.yml MLflow 治理面编排（与 docker-compose.yml 的 API 可同时起）
+docs/mlops.md           MLOps 平台化说明：Registry / 晋升门禁 / 导出 / 定时流水线 / 边界
 .pre-commit-config.yaml 提交前快速检查（X18：ruff lint/format + mypy，与质量门前两步同命令）
 pyproject.toml          ruff / mypy / pytest / coverage 统一配置
 .github/workflows/ci.yml GitHub Actions，调用同一个 scripts/ci.py
+.github/workflows/mlops.yml 每周/手动训练-评估-晋升流水线（失败开 mlops-alert issue）
 ```
 
 ## 2. 环境准备
@@ -91,16 +98,24 @@ CI 中由独立 job `docker-smoke` 在 `quality-gate` 通过后执行（`needs: 
 跑 `flutter pub get` → `flutter analyze` → `flutter test`，与本地同一条口径；
 当前 analyze 0 issue、4 条 widget 测试通过；首次 CI 同日通过。质量门与镜像链路不变。
 
-实测基线（2026-12-02 收尾批次，`feat/final-completion` 基于 main `8da4990`；本地 `backend/.venv` 实跑）：
-ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **368 passed + 2 skipped**
-（`370 collected`）/ coverage **87%**（2281 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
-2 条 skip 为未装 mlflow 的追踪用例（按 `requirements-dev` 装齐后为 370 passed）。
-记录集数：全仓 `backend/tests` 下 `def test_` **319** 个函数，参数化展开后 370 条；
-其中 acceptance **67** 个函数展开为 **92** 条。本轮 M3/M4 收尾新增 21 个函数
-（`test_train_config.py` 12 + `test_feature_catalog.py` 9）；此前已有 B 档扩展 23 个函数、
-X12 训练基线 8 条、M5–M9 训练/SHAP/模型包/合成 e2e 8 条等。
-历史换算口径：2026-12-01 为 267 条 / 1691 stmts，2026-12-02 上午 main `157dc1b` 为 286 条 / 1712 stmts，
-均已被本轮覆盖；引数前以本节实测为准。
+**第四段——MLOps 流水线**（2026-12-07 接入，不在 `ci.py` 内）：`.github/workflows/mlops.yml`
+每周一 02:00 UTC + 手动触发，起 `docker-compose.mlflow.yml`（Postgres + MLflow 3）→
+`backend/scripts/mlops_pipeline.py` 串「数据指纹预检 → 训练注册 challenger → 深入评估 →
+晋升门禁 → 导出 champion」；失败开/更新 `mlops-alert` issue，产物上传 Actions artifact。
+本地不依赖 Docker 的跑法用默认 SQLite：`train_distill.py --register` →
+`promote_model.py` → `export_champion.py`。**线上服务仍读 `backend/models/` 的 matcher
+文件包，不 import mlflow，也不自动发布 champion**；规则、回滚与未验证边界见 `docs/mlops.md`。
+
+实测基线（2026-12-07 MLOps 批次，本地临时 venv 实跑；Python 3.14.6 / mlflow 3.18.0 / shap 0.54.1）：
+ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **380 passed, 0 skipped**
+（`380 collected`）/ coverage **88%**（2421 stmts，观测值，`ci.py` 不设硬阈值）→ 质量门全绿。
+CI 只装 `requirements.txt`（无 mlflow）时为 **377 passed + 3 skipped**（2 条评估追踪 + 1 条注册表集成），
+按 `requirements-dev` 装齐后为 380 passed。
+记录集数：全仓 `backend/tests` 下 `def test_` **329** 个函数，参数化展开后 380 条；
+其中 acceptance **67** 个函数展开为 **92** 条。本轮 MLOps 新增 10 个函数
+（`test_model_registry.py` 8 + `test_settings.py` 2）；此前 2026-12-02 收尾批次为 319 函数 / 370 条，
+2026-12-01 为 267 条 / 1691 stmts，2026-12-02 上午 main `157dc1b` 为 286 条 / 1712 stmts。
+历史数字只作对照；引数前以本节实测为准。
 
 ## 4. 验收测试的两种模式（重要口径）
 

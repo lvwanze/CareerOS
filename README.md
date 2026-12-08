@@ -55,14 +55,15 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 | 证据 | 命令（仓库根） | 最新实测 |
 |---|---|---|
 | 唯一质量门（六项） | `python scripts/ci.py` | ruff lint/format、mypy、architecture、pytest、coverage 六项全 PASS |
-| 全量测试 | 同上 | 370 collected：368 passed + 2 skipped（未装 mlflow 时 2 条追踪用例跳过） |
+| 全量测试 | 同上 | 380 collected：本机装齐 mlflow/shap 为 380 passed；CI 无 mlflow 为 377 passed + 3 skipped（2 条评估追踪 + 1 条注册表集成） |
 | 六层验收 | `python -m pytest backend/tests/acceptance -q` | 92 passed / 0 skipped（真实后端模式） |
 | 架构守门 | `python -m pytest backend/tests/architecture -q` | 9 passed（分层/路径约束 + 5 条规则守门） |
-| 覆盖率 | `python scripts/ci.py` | 87%（2281 stmts，观测值；`ci.py` 不设硬阈值） |
+| 覆盖率 | `python scripts/ci.py` | 88%（2421 stmts，观测值；`ci.py` 不设硬阈值） |
 | 破坏实验 | 改坏 SHAP 加和 → 复原 | `2 failed` → 复原后 `6 passed`，sha256 与破坏前一致（`docs/self-assessment.md` §M8） |
 | 镜像 + `/ready` | `bash scripts/docker_smoke.sh` | CI job `docker-smoke` 实跑通过：构建镜像 → 起容器 → 断言 200 + `status=ready` + `engine=real`（run 47771469863，71s；本机无 Docker） |
 | 前端 | `cd frontend && flutter analyze && flutter test` | analyze 0 issue；4 条 widget 测试全过（2026-12-07 本地 + CI 均通过） |
 | 训练复现 | `python backend/scripts/train_distill.py` | 固定种子下 Hit@5 0.9696（教师排序一致性，不是准确率） |
+| MLOps 全链 | `python backend/scripts/mlops_pipeline.py` | 本机 SQLite 全链通过：训练注册 → 深入评估 → 晋升 → 导出；二次训练 v2 过门禁、v1 标 retired；门禁拒绝 exit=2（2026-12-07，详见 `docs/mlops.md`） |
 | 推荐延迟基线 | `python scripts/benchmark.py --requests 500 --warmup 50` | p50 74.2 ms / p95 331.7 ms（500 次，进程内 TestClient；Windows 11 + Python 3.14.6，观测值，口径见 `docs/engineering.md` §2） |
 
 ---
@@ -315,7 +316,10 @@ CareerOS/
 │   ├── requirements.txt          # 区间号：CI 与 Docker 装它
 │   └── requirements-dev.txt      # 开发工具（ruff/mypy/coverage/pytest）
 ├── docs/
-├── scripts/                      # ci.py（唯一质量门）/ docker_smoke.sh（镜像构建 + /ready 冒烟）/ snapshot_openapi.py / docker_evidence.sh / benchmark.py（推荐延迟 p50/p95）/ demo.sh（一键演示）
+├── scripts/                      # ci.py（唯一质量门）/ docker_smoke.sh（镜像构建 + /ready 冒烟）/ snapshot_openapi.py / docker_evidence.sh / benchmark.py（推荐延迟 p50/p95）/ demo.sh（一键演示）/ wait_for_mlflow.py（MLflow 健康等待）
+├── deploy/mlflow/                # 平台化 MLflow Tracking Server 镜像（Postgres + artifact 卷）
+├── docker-compose.yml            # API 单机编排（预测回流卷）
+├── docker-compose.mlflow.yml     # MLflow 治理面编排（与 API 可同时起）
 ├── pyproject.toml                # 质量门配置 + [project] 包元数据
 ├── requirements.lock             # 运行时精确版本（uv pip compile 生成，干净环境复现用）
 ├── .python-version               # 3.11（与 CI / Dockerfile 对齐）
@@ -424,8 +428,8 @@ python scripts/ci.py
 期望输出（末尾汇总必须六项全 PASS）：
 
 ```
-368 passed, 2 skipped, 2 warnings in 99.79s
-TOTAL                                                  2281    237    628    94    87%
+380 passed, 3 warnings in 123.98s
+TOTAL                                                  2421    229    686   109    88%
   PASS  ruff-lint (exit=0)
   PASS  ruff-format (exit=0)
   PASS  mypy (exit=0)
@@ -435,14 +439,15 @@ TOTAL                                                  2281    237    628    94 
 质量门全绿
 ```
 
-> 用例条数会随提交增长（2026-12-02 收尾批次为 370 collected / 2281 stmts / 本机 87%），
+> 用例条数会随提交增长（2026-12-07 MLOps 批次为 380 collected / 2421 stmts / 本机 88%），
 > 判定标准是**六项全 PASS**，不要把上面的具体条数当断言——条数对不上不代表失败，
 > 只有出现 `FAIL` 或非零退出才算不过。
 >
-> 上面是本机未装 mlflow 时的输出（2 条 mlflow 用例 skip，`tracking.py` 未覆盖）；
-> 按本节装齐 `requirements-dev` 后为 **370 passed / 0 skipped**，覆盖率相应略升。
+> 上面是装齐 `requirements-dev`（含 mlflow/shap）的本机输出；CI 只装 `requirements.txt` 时为
+> **377 passed + 3 skipped**（2 条评估追踪 + 1 条注册表集成），覆盖率会略低。
 
-`2 warnings` 是 `StarletteDeprecationWarning` 与名称映射脚本子进程的 GBK 解码告警，不影响结果。
+`3 warnings` 是 `StarletteDeprecationWarning`、名称映射脚本子进程的 GBK 解码告警与
+MLflow 3 的 `codecs.open` 弃用告警，不影响结果。
 
 **第 4 步 · 训练模型包（约 30 秒）**
 
@@ -509,6 +514,30 @@ base + Σ贡献 = +11.896882 ；模型原始输出 = +11.896882
 ```powershell
 $env:PYTHONPATH="backend"; python -m uvicorn packages.service.main:app --port 8010
 ```
+
+**可选 · MLOps 治理面（训练 → 评估 → 晋升 → 导出）**
+
+线上服务仍由 matcher-v1 规则引擎提供服务，不 import MLflow；MLflow 注册表只做离线治理：
+
+```powershell
+# 本地 SQLite：训练 + 记 run + 注册 challenger（不覆盖 backend/models/）
+python backend/scripts/train_distill.py --register --models-dir backend/models_candidate
+
+# 看版本 / 门禁预演 / 晋升 / 导出 champion
+python backend/scripts/list_models.py
+python backend/scripts/promote_model.py --version 1 --dry-run
+python backend/scripts/promote_model.py --version 1
+python backend/scripts/export_champion.py --output backend/models_champion
+
+# 平台化（Postgres + MLflow，需要 Docker）
+docker compose -f docker-compose.mlflow.yml up -d --build
+python scripts/wait_for_mlflow.py --url http://127.0.0.1:5000
+python backend/scripts/mlops_pipeline.py --tracking-uri http://127.0.0.1:5000
+```
+
+默认晋升门槛：候选测试集 Hit@5 ≥ 0.95，且不得比现役 champion 低超过 0.01；
+首次晋升无 champion 时只需满足绝对下限。`--force` 是人工兜底，会留下 `forced` 标签。
+完整架构、别名生命周期、发布/回滚、定时 CI 与未验证边界见 [`docs/mlops.md`](docs/mlops.md)。
 
 ### 数据来源与 sha256
 
@@ -672,7 +701,7 @@ FastAPI 接收请求
 
 第一阶段结束时，至少需要完成以下功能：
 
-> 勾选口径（2026-12-02 收尾批次复跑：验收 92 passed、全量 370 collected、质量门六项全 PASS；此前含 PR#20 前端接通、PR#21 后端可观测性）：
+> 勾选口径（2026-12-07 MLOps 批次复跑：验收 92 passed、全量 380 collected、质量门六项全 PASS；此前含 PR#20 前端接通、PR#21 后端可观测性）：
 > 只勾当前代码上有对应测试或可现场指认证据的功能。前端三页已全走真实接口。详见 `docs/测试执行结果.md`。
 
 - [x] 能够读取并使用职业—技能知识库。（数据层 21 条：28 职业 / 35 技能 / 492 关联，manifest 哈希与行数校验通过）
@@ -684,7 +713,7 @@ FastAPI 接收请求
 - [x] 能够生成基础职业发展路径。（TC-API-05/06 校验真实三层树结构与 `/api/v1/tree`，树页 `skill_tree_page.dart:41` 走真实接口，实测通过）
 - [x] FastAPI 能够正常接收请求并返回结果。（TC-API-01/02，`/health` 与 `/recommendations` 200，实测通过）
 - [x] Flutter 能够展示完整推荐结果。（三页全用 `ApiService`：`questionnaire_page.dart:52`、`recommendation_page.dart:40`、`skill_tree_page.dart:41`，响应模型已解析展示，PR#20 已合入 main）
-- [x] 核心算法与 API 测试通过。（`python -m pytest backend/tests/acceptance -q` → 92 passed / 0 skipped；全量 `370 collected`（本机 368 passed + 2 skipped）、覆盖率 87%，2026-12-02 收尾批次实测，口径以 `AGENTS.md` §3 为唯一权威源）
+- [x] 核心算法与 API 测试通过。（`python -m pytest backend/tests/acceptance -q` → 92 passed / 0 skipped；全量 `380 collected`（本机 380 passed）、覆盖率 88%，2026-12-07 MLOps 批次实测，口径以 `AGENTS.md` §3 为唯一权威源）
 - [x] 能够完成一次完整的系统演示。〔2026-12-02 实测：后端 8000 + Flutter Web 8090，填报页 → 推荐页（后端 matcher-v1 真实结果：已掌握 2 / 待提升 20 / 待验证 0）→ 发展树（真实 25 节点 · 3 层，达标 2/22），三页点击走通；演示录屏可按答辩需要补录〕
 
 ---

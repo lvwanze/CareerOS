@@ -79,3 +79,14 @@ python backend/scripts/predict.py --input backend/models/samples.csv --explain
   配置指纹 `551e0b92…` / 训练指标 / 依赖版本）。
 - 加载核对：特征清单严格比对；scikit-learn 主版本不一致拒绝加载，次版本仅告警（策略写在 `bundle_meta.load_policy`）。
 - 依赖基线：`scikit-learn==1.9.1`、`shap==0.54.1`、`matplotlib==3.11.2`（Python 3.12.16）。
+
+## 七、MLOps 治理（2026-12-07）
+
+- 训练可显式记入 MLflow：`train_distill.py --track` / `--register`；默认路径仍逐字节确定，
+  不受追踪影响。训练 run 在 `careeros-training`，记测试集四项指标、配置/数据指纹与
+  `reports/`、`bundle/` artifact，注册版本打 `challenger` 别名。
+- 晋升为 `champion` 必须过门禁：候选 `hit_at_5 ≥ 0.95`，且相对现役 champion 回退不超过
+  `0.01`；champion 指标缺失时拒绝。晋升/回滚命令、champion 导出与定时流水线见
+  [`docs/mlops.md`](mlops.md)。
+- **边界不变**：线上推荐仍由 `matcher-v1` 规则引擎服务，本蒸馏模型与注册表均为离线资产；
+  champion 导出物需要按发布流程替换服务包，不自动上线。
