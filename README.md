@@ -64,6 +64,7 @@ CareerOS 希望将个人能力画像、职业技能知识库和就业市场数�
 | 前端 | `cd frontend && flutter analyze && flutter test` | analyze 0 issue；4 条 widget 测试全过（2026-12-07 本地 + CI 均通过） |
 | 训练复现 | `python backend/scripts/train_distill.py` | 固定种子下 Hit@5 0.9696（教师排序一致性，不是准确率） |
 | MLOps 全链 | `python backend/scripts/mlops_pipeline.py` | 本机 SQLite 全链通过：训练注册 → 深入评估 → 晋升 → 导出；二次训练 v2 过门禁、v1 标 retired；门禁拒绝 exit=2（2026-12-07，详见 `docs/mlops.md`） |
+| MLOps 平台（CI） | `mlops.yml` workflow_dispatch | Docker 构建 Postgres 16 + MLflow 3 → `/health` → bootstrap 300 全链；v1 challenger → champion → 导出（run 47978243236，2026-12-08） |
 | 推荐延迟基线 | `python scripts/benchmark.py --requests 500 --warmup 50` | p50 74.2 ms / p95 331.7 ms（500 次，进程内 TestClient；Windows 11 + Python 3.14.6，观测值，口径见 `docs/engineering.md` §2） |
 
 ---

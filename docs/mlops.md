@@ -189,13 +189,22 @@ python backend/scripts/export_champion.py --version <good-version> --output back
   `export_champion.py` 下载后先 `load_bundle` 校验再落盘。
 - `backend/tests/test_model_registry.py` 纯策略 7 条 + MLflow 集成 1 条，本机 **8 passed**。
 
+GitHub Actions 实跑（2026-12-08）：
+
+- `mlops.yml` 手动触发 [run 47978243236](https://github.com/lvwanze/CareerOS/actions/runs/47978243236)：
+  Docker 构建 Postgres 16 + MLflow 3 成功，`/health` 就绪；bootstrap 300 全链
+  `train-register → deep-eval → promote → export` 全部 exit 0，注册 v1（challenger）
+  → 晋升 champion → 导出，工件 `mlops-pipeline-47978243236` 上传。
+- 同分支首次运行暴露并修复两个平台问题：SQLAlchemy 2.1 的 `postgresql://`
+  默认方言改为 psycopg（v3），镜像补 `psycopg[binary]`；`--serve-artifacts` 下
+  `--default-artifact-root` 会把 artifact URI 写成容器内绝对路径，客户端在 runner
+  写 `/mlflow` 报 Permission denied，改用 `--artifacts-destination`。
+- CI 每次 `down -v`，注册表不跨 run 保留；这是流水线验证，不是持久注册表部署。
+
 未本地验证（需环境）：
 
-- **Docker 平台未在本机跑过**：开发机没有 docker/podman/wsl；`docker-compose.mlflow.yml`
-  与 `deploy/mlflow/Dockerfile` 的首次真实构建/健康检查需在 CI 或具备 Docker 的机器上完成。
-- **`.github/workflows/mlops.yml` 未在 GitHub 上实际触发过**：首次运行前需确认仓库
-  Actions 允许 `issues: write`、Docker 可用、`mlflow-alert` 标签存在（不存在时
-  `create` 会报错，可先手动建标签或去掉 labels）。
+- **本机仍无 Docker**：本地改 Dockerfile 不能当场复跑，需靠 CI 或具备 Docker 的机器；
+  平台构建、`/health` 与全链已由上述 CI run 覆盖。
 - **线上服务未接入注册表**：促销/导出是离线动作；把 champion 包替换到服务需要人工发布。
 - **MLflow 无认证**：默认 compose 只适合本地/内网；公网部署必须加反向代理与 TLS。
 - **artifact 卷未做备份策略**：`down -v` 会删数据；生产需定期备份 Postgres 与卷。
