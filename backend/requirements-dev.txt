@@ -15,11 +15,11 @@ ruff>=0.6,<1.0
 mypy>=1.11
 coverage>=7.0,<8.0
 
-# 实验追踪（加分项四）。**只给离线评估用**，服务侧不接：
+# 实验追踪与模型注册（离线治理面）。**服务侧不接**：
 # backend/packages/training/tracking.py 里延迟导入，生产镜像（按 requirements.txt
-# 装）没有它也能正常起服务；只有在跑 backend/scripts/mlflow_smoke.py 或
-# M2 的 evaluation.py 时才需要。
-# 装完之后 `mlflow ui --backend-store-uri sqlite:///backend/mlflow/mlflow.db` 可看实验。
-# 2026-12-01 实测版本：mlflow==3.18.0（Python 3.13.14）。
+# 装）没有它也能正常起服务；只有跑 mlflow_smoke.py、离线评估、train_distill.py
+# --track/--register、promote_model.py、export_champion.py 与 MLOps 流水线时才需要。
+# 装完之后 `mlflow ui --backend-store-uri sqlite:///backend/.mlflow/mlflow.db` 可看实验。
+# 2026-12-01 实测版本：mlflow==3.18.0（Python 3.13.14）；2026-12-07 训练注册链路同版本复测。
 # ⚠️ 体积不小（含 sqlalchemy/alembic 一串），别加进主清单，否则镜像白胖几十 MB。
 mlflow>=2.14,<4.0

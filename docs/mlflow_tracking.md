@@ -1,8 +1,11 @@
-# MLflow 追踪（离线评估用）
+# MLflow 追踪（离线评估 + 训练注册）
 
 > 归属：M3 代旭（收尾清单「加分项四：MLflow 追踪适配」，第 11 条）
-> 落地日期：2026-12-01｜对应代码：`backend/packages/training/tracking.py`
-> 一句话：**服务侧不接 MLflow，只在离线评估里记 run**；当前链路已通，但 run 里的指标是"输出分布"，不是准确率——真实 Hit@5 / MRR 要等 M2 的标注集与 `evaluation.py`。
+> 落地日期：2026-12-01；训练追踪/模型注册扩展：2026-12-07
+> 对应代码：`backend/packages/training/{tracking,registry}.py`
+> 一句话：**服务侧不接 MLflow，只在离线评估与训练里记 run**；评估 run 里是"输出分布"，
+> 训练 run 里是测试集 Hit@5 / MRR / Top-1。平台化 Registry、晋升门禁与定时流水线见
+> [`docs/mlops.md`](mlops.md)。
 
 ## 1. 为什么只在离线评估里记
 
@@ -67,6 +70,24 @@ curl -s -X POST -H "Content-Type: application/json" \
 
 **为什么两份画像。** 参数相同、输入不同，才看得出"输入变了输出跟不跟着变"：单技能画像首位 0.092、三技能 0.242，正是"少而高 / 多而平"两种形态。
 
+### 3.1 训练 run 与模型注册（2026-12-07 扩展）
+
+`train_distill.py` 默认仍只落文件；加 `--track` 记训练 run，加 `--register` 同时登记
+模型版本（隐含 `--track`）。训练 run 在实验 `careeros-training`，评估 run 仍在
+`careeros-evaluation`——两者指标口径不同，混在一起按指标筛 run 会把"输出分布"和
+"测试集 Hit@5"混为一谈。
+
+| 类别 | 键（节选） |
+|---|---|
+| param | `seed` / `per_occupation` / `split_ratios` / `k_options` / `config_fingerprint` / `dataset_version` / 三表 sha256 |
+| metric | `test_top1_agreement` / `test_hit_at_5` / `test_mrr` / `test_ndcg_at_5` / 决策树对照 / 两条基线 / 验证集各 K 的 Hit |
+| artifact | `model/`（sklearn Pipeline）、`reports/`、`bundle/`（含 `bundle_meta.json`） |
+| 注册表 | 新版本打 `challenger` 别名；`bundle_meta.json` 写回 `registry`（run_id / version / alias / tracking_uri） |
+
+`--register` 不会自动移动 `champion`：晋升必须显式跑 `promote_model.py` 过门禁
+（规则与回滚见 `docs/mlops.md` §4–§5）。MLflow 2.x 用 `artifact_path="model"`，
+3.x 用 `name="model"`，`_log_sklearn_model` 按主版本分支。
+
 ## 4. 给 `evaluation.py` 的接入方式（M2）
 
 标注集有了以后，`evaluation.py` 里只需要三行：
@@ -91,7 +112,10 @@ run_id = log_evaluation_run(
 
 ## 5. 边界与待办
 
-- 真实指标：等 M2 第 5 条 `evaluation.py` + 20 例标注集；届时用第 4 节的片段接入，本模块不改。
-- CI：`.github/workflows/ci.yml` 只装 `requirements.txt`，所以 `test_mlflow_tracking.py` 的三条用例在 CI 里 skip。这是设计如此（不在 CI 里装几十 MB 的实验框架），本地装了 mlflow 就必须真跑。
+- 评估指标已由 `evaluation.py` + 20 例弱标注集落地；第 4 节保留为接入痕迹。
+- CI：`.github/workflows/ci.yml` 只装 `requirements.txt`，所以 `test_mlflow_tracking.py` 与
+  `test_model_registry.py` 里依赖 mlflow 的用例在质量门里 skip；MLOps 流水线由
+  `.github/workflows/mlops.yml` 单独装 mlflow 跑。本地装齐 `requirements-dev` 后这些用例会真跑。
 - `backend/.mlflow/` 与仓库根的 `mlruns/` 都已进 `.gitignore`，属本地实验目录，不入库。
-- 答辩口径：不能说"我们用 MLflow 做了模型追踪"，准确说法是"**离线评估的模型谱系可追溯到 run**，服务侧不接追踪"。
+- 答辩口径：不能说"我们用 MLflow 做了线上模型追踪"，准确说法是"**离线评估/训练的模型谱系
+  可追溯到 run，注册表有 challenger/champion 门禁**，服务侧不接追踪、仍读文件包"。

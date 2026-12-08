@@ -1,0 +1,139 @@
+name: MLOps — 训练 → 评估 → 晋升 → 导出
+
+# 平台化 MLOps 的定时/手动编排：
+#   * 每周一 02:00 UTC 自动跑一次（可改 cron）；
+#   * 也可在 Actions 页面手动触发。
+# 流水线在临时 runner 上起 docker-compose.mlflow.yml（Postgres + MLflow），
+# 训练产物写 backend/models_candidate/，通过门禁后导出到 backend/models_champion/。
+# 失败会开/更新一个 mlops-alert issue，同时 GitHub 自身也会给仓库管理员发失败通知。
+#
+# 注意：本工作流不发布线上服务。线上仍读 backend/models/ 的 matcher 文件包；
+# champion 导出物需要按发布流程替换（见 docs/mlops.md「发布与回滚」）。
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  model-pipeline:
+    name: Model pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install pipeline dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt "mlflow>=2.14,<4.0"
+
+      - name: Start MLflow platform
+        run: docker compose -f docker-compose.mlflow.yml up -d --build
+
+      - name: Wait for MLflow health
+        run: python scripts/wait_for_mlflow.py --url http://127.0.0.1:5000 --timeout 180
+
+      - name: Run training / evaluation / promotion pipeline
+        env:
+          CAREEROS_MLFLOW_TRACKING_URI: http://127.0.0.1:5000
+        run: |
+          python backend/scripts/mlops_pipeline.py \
+            --tracking-uri http://127.0.0.1:5000 \
+            --bootstrap 300
+
+      - name: Upload pipeline artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlops-pipeline-${{ github.run_id }}
+          path: |
+            backend/reports/
+            backend/models_candidate/
+            backend/models_champion/
+          if-no-files-found: warn
+
+      - name: Show MLflow logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.mlflow.yml logs --no-color
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## MLOps pipeline"
+            echo ""
+            echo "- Status: ${{ job.status }}"
+            echo "- Trigger: ${{ github.event_name }}"
+            echo "- SHA: ${{ github.sha }}"
+            echo "- Report: backend/reports/mlops_pipeline.md (artifact)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update alert issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "MLOps pipeline failed";
+            const body = [
+              "Scheduled/manual MLOps pipeline failed.",
+              "",
+              `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              `SHA: ${context.sha}`,
+              "",
+              "Artifacts include backend/reports/mlops_pipeline.md when available.",
+            ].join("\n");
+            // GitHub 不会自动创建 issue label；不存在时先建，避免 create issue 422。
+            try {
+              await github.rest.issues.getLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: "mlops-alert",
+              });
+            } catch (error) {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: "mlops-alert",
+                color: "d93f0b",
+                description: "CareerOS MLOps pipeline failure",
+              });
+            }
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: "mlops-alert",
+            });
+            if (existing.data.length > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.data[0].number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ["mlops-alert"],
+              });
+            }
+
+      - name: Stop MLflow platform
+        if: always()
+        run: docker compose -f docker-compose.mlflow.yml down -v

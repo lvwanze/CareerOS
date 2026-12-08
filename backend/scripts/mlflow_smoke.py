@@ -57,11 +57,12 @@ def main() -> int:
     from packages.service.knowledge import load_occupation_requirements, load_skill_options
     from packages.training.inference import MODEL_VERSION, generate_recommendations
     from packages.training.matcher import DIVERSITY_THETA, TOP_K_DEFAULT
-    from packages.training.tracking import log_evaluation_run
+    from packages.training.tracking import log_evaluation_run, resolve_tracking_uri
 
     settings = get_settings()
     manifest = json.loads((settings.data_dir / "manifest.json").read_text(encoding="utf-8"))
     requirements = load_occupation_requirements()
+    tracking_uri = resolve_tracking_uri()
 
     # 技能 ID 从知识库现取，不硬编码：写死的 ID 一旦改表就静默变成"技能不存在"，
     # 脚本还会照常记一个 0 分的 run，看不出错。
@@ -78,7 +79,7 @@ def main() -> int:
     for name, info in manifest["files"].items():
         base_params[f"sha256_{name.replace('.csv', '')}"] = info["sha256"]
 
-    print(f"tracking 目标：{settings.mlflow_dir / 'mlflow.db'}")
+    print(f"tracking 目标：{tracking_uri}")
     print(f"数据版本：{manifest['version']}（{len(requirements)} 个职业）\n")
 
     for label, skill_count in PROFILES:
@@ -98,8 +99,12 @@ def main() -> int:
         print(f"  {label:<22} run_id={run_id}  {metrics}")
 
     print("\n查看方式：")
-    print(f"  mlflow ui --backend-store-uri sqlite:///{(settings.mlflow_dir / 'mlflow.db').as_posix()}")
-    print("  （浏览器打开 http://127.0.0.1:5000 ，实验 careeros-evaluation）")
+    if tracking_uri.startswith("sqlite:///"):
+        database = tracking_uri.removeprefix("sqlite:///")
+        print(f"  mlflow ui --backend-store-uri sqlite:///{database}")
+        print("  （浏览器打开 http://127.0.0.1:5000 ，实验 careeros-evaluation）")
+    else:
+        print(f"  {tracking_uri} → 实验 careeros-evaluation")
     print("\n说明：以上是输出分布指标，不是 Hit@5 / MRR —— 准确率要等 M2 的标注集与 evaluation.py。")
     return 0
 

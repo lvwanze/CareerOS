@@ -81,6 +81,26 @@ def test_env_override_takes_effect(env, tmp_path):
     assert settings.processed_dir == tmp_path / "processed"
 
 
+def test_predictions_file_override(env, tmp_path):
+    """预测记录可指到挂载卷：容器重建不丢监控数据。"""
+    target = tmp_path / "predictions" / "predictions.jsonl"
+    env.setenv("CAREEROS_PREDICTIONS_FILE", str(target))
+    settings = reload_settings()
+
+    assert settings.predictions_path == target
+
+
+def test_mlflow_tracking_uri_override(env):
+    """平台化 MLflow：显式 URI 优先于本地 SQLite，标准键也认。"""
+    env.delenv("MLFLOW_TRACKING_URI", raising=False)
+    env.setenv("CAREEROS_MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
+    assert reload_settings().mlflow_tracking_uri == "http://127.0.0.1:5000"
+
+    env.delenv("CAREEROS_MLFLOW_TRACKING_URI")
+    env.setenv("MLFLOW_TRACKING_URI", "http://mlflow:5000")
+    assert reload_settings().mlflow_tracking_uri == "http://mlflow:5000"
+
+
 def test_legacy_and_new_log_level_keys(env):
     """日志级别两个键都认：老键 LOG_LEVEL（compose 在用）与新键 CAREEROS_LOG_LEVEL。"""
     env.delenv("LOG_LEVEL", raising=False)

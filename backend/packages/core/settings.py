@@ -100,6 +100,19 @@ class Settings(BaseSettings):
     # 留这个可写项是给测试（临时目录）和以后的镜像/挂载目录用的。
     data_dir: Path = BACKEND_DIR / "data"
 
+    # 预测记录路径。默认 backend/predictions.jsonl；容器里把卷挂到
+    # /app/backend/predictions 后，用 CAREEROS_PREDICTIONS_FILE 指到卷内，
+    # 容器重建才不会丢监控数据（见 docker-compose.yml 的 api.volumes）。
+    predictions_file: Path | None = None
+
+    # MLflow tracking URI。默认 None = 本地 SQLite（backend/.mlflow/mlflow.db）。
+    # 平台化部署时指向 http://mlflow:5000；也兼容 MLflow 自己的标准键
+    # MLFLOW_TRACKING_URI（不带 CAREEROS_ 前缀），两者按顺序取。
+    mlflow_tracking_uri: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(f"{ENV_PREFIX}MLFLOW_TRACKING_URI", "MLFLOW_TRACKING_URI"),
+    )
+
     @property
     def processed_dir(self) -> Path:
         """三张冻结表所在目录（occupations / skills / occupation_skills）。"""
@@ -112,7 +125,13 @@ class Settings(BaseSettings):
 
     @property
     def predictions_path(self) -> Path:
-        """预测记录 JSONL：与 data/ 同级放在 backend/ 下（运行时产物，不入库）。"""
+        """预测记录 JSONL：默认与 data/ 同级放在 backend/ 下。
+
+        显式配置了 predictions_file 时以它为准（容器挂卷、测试临时目录）。
+        未配置时保持历史默认：backend/predictions.jsonl（运行时产物，不入库）。
+        """
+        if self.predictions_file is not None:
+            return self.predictions_file
         return self.data_dir.parent / "predictions.jsonl"
 
     @property

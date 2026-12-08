@@ -24,7 +24,8 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
 import numpy as np  # noqa: E402
-from packages.training import distill, train_config  # noqa: E402
+import pandas as pd  # noqa: E402
+from packages.training import distill, tracking, train_config  # noqa: E402
 from packages.training.bundle import build_meta, save_bundle  # noqa: E402
 
 MODEL_VERSION = "distill-v1.0.0"
@@ -60,6 +61,36 @@ def parse_args(argv=None):
         help=f"随机种子（默认读配置，当前 {train_config.DEFAULTS.seed}）",
     )
     parser.add_argument("--explain", action="store_true", help="生成 SHAP 全局解释、置换重要性对照与蜂群图")
+    parser.add_argument(
+        "--track",
+        action="store_true",
+        help="把训练 run 记入 MLflow（默认不记，保持报告/模型包逐字节确定）",
+    )
+    parser.add_argument(
+        "--register",
+        action="store_true",
+        help="记录训练 run 并把模型登记为注册表新版本（隐含 --track；默认打 challenger 别名）",
+    )
+    parser.add_argument(
+        "--model-name",
+        default=tracking.DEFAULT_REGISTRY_MODEL,
+        help="MLflow 注册表模型名，默认 careeros-matcher-distill",
+    )
+    parser.add_argument(
+        "--tracking-uri",
+        default=None,
+        help="MLflow tracking URI；缺省读 CAREEROS_MLFLOW_TRACKING_URI，再缺省用本地 SQLite",
+    )
+    parser.add_argument(
+        "--tracking-alias",
+        default=tracking.DEFAULT_CHALLENGER_ALIAS,
+        help="注册后打的别名，默认 challenger；传空串则不打别名",
+    )
+    parser.add_argument(
+        "--tracking-result",
+        default=None,
+        help="把 run_id / 注册版本 / 指标写成 JSON（供 mlops_pipeline.py 消费）",
+    )
     return parser.parse_args(argv)
 
 
@@ -227,6 +258,51 @@ def main(argv=None) -> int:
     )
     paths = save_bundle(model, meta, models_dir)
 
+    # 平台化 MLOps：默认不碰 MLflow；--track/--register 才记录 run，注册时把
+    # run_id 与注册版本写回 bundle_meta.json。默认路径的产物保持逐字节确定。
+    tracking_result = None
+    if args.track or args.register:
+        if not tracking.mlflow_available():
+            print(f"错误：未安装 mlflow，无法记录训练 run。安装：{tracking.INSTALL_HINT}", file=sys.stderr)
+            return 2
+        if args.register and not args.track:
+            print("说明：--register 隐含 --track。")
+        tracking_metrics = _tracking_metrics(metrics, decision_rule)
+        try:
+            tracking_result = tracking.log_training_run(
+                model=model,
+                meta=meta,
+                bundle_dir=models_dir,
+                reports_dir=reports_dir,
+                params=_tracking_params(args, config, seed, per_occupation, report, assets, fingerprint),
+                metrics=tracking_metrics,
+                input_example=pd.DataFrame([{skill_id: 0.0 for skill_id in assets.skill_ids}]),
+                model_name=args.model_name,
+                register=args.register,
+                alias=args.tracking_alias or None,
+                run_name=f"train-{args.model_name}-{MODEL_VERSION}-seed{seed}",
+                tracking_uri=args.tracking_uri,
+            )
+        except Exception as exc:
+            print(f"错误：MLflow 记录/注册失败：{exc}", file=sys.stderr)
+            return 2
+
+        result_path = Path(args.tracking_result) if args.tracking_result else None
+        if result_path is not None:
+            result_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "run_id": tracking_result["run_id"],
+                "model_uri": tracking_result["model_uri"],
+                "registry": tracking_result["registry"],
+                "model_version": MODEL_VERSION,
+                "metrics": tracking_metrics,
+                "data_fingerprint": fingerprint,
+            }
+            result_path.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+
     model_metrics = metrics["model"]
     print(f"训练完成：{len(profiles)} 条合成画像，训练/验证/测试 = {len(train_idx)}/{len(val_idx)}/{len(test_idx)}")
     print(
@@ -248,7 +324,63 @@ def main(argv=None) -> int:
     print(f"模型包：{paths['meta']}")
     if args.explain:
         print(f"解释图：{reports_dir / 'figures' / 'shap_beeswarm.png'}")
+    if tracking_result is not None:
+        registry = tracking_result["registry"]
+        print(f"MLflow run：{tracking_result['run_id']}（{registry['tracking_uri']}）")
+        if registry["version"]:
+            print(
+                f"注册模型：{registry['model_name']} v{registry['version']}"
+                f"（alias {registry['alias']}；champion 需经门禁晋升）"
+            )
+        else:
+            print("模型注册：未启用（只记录了 run）")
+        if args.tracking_result:
+            print(f"追踪结果：{args.tracking_result}")
     return 0
+
+
+def _tracking_params(args, config, seed, per_occupation, report, assets, fingerprint):
+    """MLflow 参数：放"这次跑的是哪套配置和哪份数据"，便于按 run 横向比较。"""
+    computed = fingerprint.get("sha256_computed") or {}
+    return {
+        "model_name": args.model_name,
+        "model_version": MODEL_VERSION,
+        "seed": seed,
+        "per_occupation": per_occupation,
+        "split_ratios": list(config.split_ratios),
+        "k_options": list(config.k_options),
+        "k_efficiency": config.k_efficiency,
+        "logistic_max_iter": config.logistic_max_iter,
+        "logistic_c": config.logistic_c,
+        "tree_max_depth": config.tree_max_depth,
+        "config_fingerprint": report["config_fingerprint"],
+        "dataset_version": fingerprint.get("manifest_version"),
+        "sha256_occupations": computed.get("occupations.csv"),
+        "sha256_skills": computed.get("skills.csv"),
+        "sha256_occupation_skills": computed.get("occupation_skills.csv"),
+        "label_source": distill.LABEL_SOURCE,
+        "feature_count": len(assets.skill_ids),
+        "occupation_count": len(assets.occupation_ids),
+    }
+
+
+def _tracking_metrics(metrics, decision_rule):
+    """MLflow 指标：测试集四项 + 验证集 K 选择依据 + 两条基线与决策树对照。"""
+    model_metrics = metrics["model"]
+    comparison = metrics["comparison_model"]
+    baselines = metrics["baselines"]
+    tracked = {
+        "test_top1_agreement": model_metrics["top1_agreement"],
+        "test_hit_at_5": model_metrics["hit_at_5"],
+        "test_mrr": model_metrics["mrr"],
+        "test_ndcg_at_5": model_metrics["ndcg_at_5"],
+        "comparison_tree_hit_at_5": comparison["hit_at_5"],
+        "baseline_random_hit_at_5": baselines["random"]["hit_at_5"],
+        "baseline_popularity_hit_at_5": baselines["popularity"]["hit_at_5"],
+    }
+    for k, value in (decision_rule.get("hit_at_k_on_validation") or {}).items():
+        tracked[f"validation_hit_at_{k}"] = float(value)
+    return tracked
 
 
 def _background_mean(model, train_matrix):
