@@ -26,9 +26,12 @@ HEALTHCHECK --interval=10s --timeout=5s --retries=12 --start-period=20s \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"
 
 # shell form 才能展开 compose 注入的两个环境变量（exec form 不会展开 $VAR）
+# 注意：--serve-artifacts 下应使用 --artifacts-destination 指定卷内落点；
+# 若同时传 --default-artifact-root=/mlflow/artifacts，run 的 artifact URI 会变成
+# 本地绝对路径，客户端在 runner 上写 /mlflow 直接 Permission denied。
 CMD mlflow server \
     --host 0.0.0.0 \
     --port 5000 \
     --backend-store-uri "$MLFLOW_BACKEND_STORE_URI" \
-    --default-artifact-root "$MLFLOW_ARTIFACT_ROOT" \
+    --artifacts-destination "$MLFLOW_ARTIFACT_ROOT" \
     --serve-artifacts
