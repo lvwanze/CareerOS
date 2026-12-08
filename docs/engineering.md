@@ -63,7 +63,8 @@ push / PR
 [run 47771469863](https://github.com/lvwanze/CareerOS/actions/runs/47771469863) 的
 `quality-gate`、`docker-smoke`、`flutter` 三个 job 于 2026-12-07 全绿，其中 Docker 冒烟
 job 71 秒（本机仍无 Docker 引擎）；前端 analyze/test 与推荐延迟基线为 2026-12-07 本机实跑
-（Flutter 3.29.3 / Python 3.14.6 + 临时 venv）。
+（Flutter 3.29.3 / Python 3.14.6 + 临时 venv）。2026-12-08 MLOps 平台 workflow
+首次在 GitHub Actions 实跑通过（[run 47978243236](https://github.com/lvwanze/CareerOS/actions/runs/47978243236)）。
 
 | 段 | 检查 | 实测值 | 结果 |
 |---|---|---|---|
@@ -77,6 +78,7 @@ job 71 秒（本机仍无 Docker 引擎）；前端 analyze/test 与推荐延迟
 | 前端 | `flutter test` | 4 条 widget 用例 | 4 passed（2026-12-07 本地；CI job `flutter` 同日通过） |
 | 延迟基线 | `python scripts/benchmark.py --requests 500 --warmup 50` | 进程内 TestClient，500 次 | **p50 74.2 ms / p95 331.7 ms**（mean 125.5 / min 31.7 / max 1984.0；Windows 11 + Python 3.14.6，2026-12-07 实跑，观测值） |
 | MLOps（本地 SQLite） | `mlops_pipeline.py` 全链（bootstrap 50） | Python 3.14.6 / sklearn 1.9.1 / mlflow 3.18.0 | **通过**：v1 首次晋升并导出；二次训练 v2（Hit@5 0.9726）过门禁，v1 标 retired；导出清单 sha256 已核对 |
+| MLOps 平台（CI） | `mlops.yml` workflow_dispatch | run 47978243236：Docker 构建 Postgres 16 + MLflow 3 → `/health` → bootstrap 300 全链 | **PASS**：v1 challenger → champion → 导出，工件已上传（2026-12-08） |
 | MLOps 门禁拒绝 | `promote_model.py --min-metric 0.99` | 同上 | **exit=2**；champion 别名未移动 |
 
 3 条 skip 为未安装 mlflow 时的追踪/注册集成用例（2 条评估追踪 + 1 条注册表集成）；
@@ -112,5 +114,5 @@ p50 为 142.0 → 74.2 ms，差异来自文件缓存与 GC，因此报数时必�
 | 6 | `.dockerignore` 数据白名单靠人工同步 | 将来新增读表若未同步，容器内 `/ready` 会 503 | 改数据依赖时同步白名单，以本冒烟作兜底拦截 |
 | 7 | coverage 不设硬阈值 | 覆盖率回退不会让流水线变红 | 视情况设下限（如 85%）或改 diff 覆盖 |
 | 8 | CI 无定时构建；docker 冒烟不含 compose healthcheck（前端已由 `flutter` job 覆盖） | 基础镜像漂移、编排问题不会主动暴露 | 加 `schedule` 周期跑 docker-smoke；compose 全链仍用 `docker_evidence.sh` 人工取证 |
-| 9 | MLflow 平台未在本机跑过（无 Docker） | `docker-compose.mlflow.yml` / `deploy/mlflow/Dockerfile` 只经代码审查，未做本机构建与 `/health` 取证 | 在 CI 或具备 Docker 的机器跑一次 `docker compose -f docker-compose.mlflow.yml up -d --build` + `wait_for_mlflow.py`；`mlops.yml` 首次触发即验证 |
+| 9 | MLflow 平台本机仍无法复跑（无 Docker） | 本地改 Dockerfile 不能当场取证；CI 已覆盖平台构建、`/health` 与全链 | CI [run 47978243236](https://github.com/lvwanze/CareerOS/actions/runs/47978243236) 已实跑通过（2026-12-08）；本地复跑仍需 Docker |
 | 10 | MLflow 无认证、artifact 卷无备份策略 | 公网暴露会裸奔；`down -v` 会删数据 | 生产前置认证反向代理 + 定期备份 Postgres/卷；本地仅内网使用 |

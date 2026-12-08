@@ -105,6 +105,8 @@ CI 中由独立 job `docker-smoke` 在 `quality-gate` 通过后执行（`needs: 
 本地不依赖 Docker 的跑法用默认 SQLite：`train_distill.py --register` →
 `promote_model.py` → `export_champion.py`。**线上服务仍读 `backend/models/` 的 matcher
 文件包，不 import mlflow，也不自动发布 champion**；规则、回滚与未验证边界见 `docs/mlops.md`。
+2026-12-08 首次手动实跑通过（run 47978243236）：平台构建、`/health`、bootstrap 300
+全链晋升导出均 PASS；本机仍无 Docker，平台复跑仍需 CI 或具备 Docker 的机器。
 
 实测基线（2026-12-07 MLOps 批次，本地临时 venv 实跑；Python 3.14.6 / mlflow 3.18.0 / shap 0.54.1）：
 ruff lint + format PASS / mypy PASS / architecture **9 passed** / pytest **380 passed, 0 skipped**
